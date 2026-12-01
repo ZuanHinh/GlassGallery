@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 
 // Original vector drawings (24x24 viewport).
 
-/** "Thư viện": a photo card (frame, mountain, sun) in front of a second card. */
+/** "Thư viện": a 4:3 photo (frame, mountains, sun) in front of a second 4:3 photo. */
 internal val LibraryTabIcon: ImageVector by lazy {
     ImageVector.Builder(
         name = "Library",
@@ -19,35 +19,35 @@ internal val LibraryTabIcon: ImageVector by lazy {
         viewportWidth = 24f,
         viewportHeight = 24f
     ).apply {
-        // Back card: only the part that peeks out behind the front card
+        // Back photo: only the part that peeks out behind the front photo
         addPath(
             pathData = addPathNodes(
-                "M8,16 H7 A2.5,2.5 0 0 1 4.5,13.5 V6.5 A2.5,2.5 0 0 1 7,4 " +
-                    "H16.5 A2.5,2.5 0 0 1 19,6.5 V9"
+                "M7,14.5 H5.2 A2.2,2.2 0 0 1 3,12.3 V6.2 A2.2,2.2 0 0 1 5.2,4 " +
+                    "H14.8 A2.2,2.2 0 0 1 17,6.2 V10"
             ),
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.8f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round
         )
-        // Front card frame
+        // Front photo frame (14 x 10.5 = 4:3)
         addPath(
             pathData = addPathNodes(
-                "M10.4,9 H17.6 A2.4,2.4 0 0 1 20,11.4 V17.6 A2.4,2.4 0 0 1 17.6,20 " +
-                    "H10.4 A2.4,2.4 0 0 1 8,17.6 V11.4 A2.4,2.4 0 0 1 10.4,9 Z"
+                "M9.2,10 H18.8 A2.2,2.2 0 0 1 21,12.2 V18.3 A2.2,2.2 0 0 1 18.8,20.5 " +
+                    "H9.2 A2.2,2.2 0 0 1 7,18.3 V12.2 A2.2,2.2 0 0 1 9.2,10 Z"
             ),
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.8f,
             strokeLineJoin = StrokeJoin.Round
         )
-        // Mountain
+        // Mountains
         addPath(
-            pathData = addPathNodes("M9.6,20 L12.3,14.4 L14.6,17.4 L16,15.9 L18.6,20 Z"),
+            pathData = addPathNodes("M9.3,20.5 L12.5,14.8 L15,18.1 L16.4,16.6 L18.8,20.5 Z"),
             fill = SolidColor(Color.Black)
         )
         // Sun
         addPath(
-            pathData = addPathNodes("M16.9,11.3 a1.3,1.3 0 1 0 0.001,0 Z"),
+            pathData = addPathNodes("M17.6,12.4 a1.2,1.2 0 1 0 0.001,0 Z"),
             fill = SolidColor(Color.Black)
         )
     }.build()

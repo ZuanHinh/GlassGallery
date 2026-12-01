@@ -1,21 +1,26 @@
 package com.kyant.backdrop.catalog.destinations
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,13 +29,16 @@ import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -38,8 +46,13 @@ import com.kyant.backdrop.catalog.BackdropDemoScaffold
 import com.kyant.backdrop.catalog.CollectionsTabIcon
 import com.kyant.backdrop.catalog.LibraryTabIcon
 import com.kyant.backdrop.catalog.PhotoGrid
+import com.kyant.backdrop.catalog.PhotoGridController
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
+import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.runtimeShaderEffect
+import com.kyant.backdrop.isRuntimeShaderSupported
 
 private class StoreTab(val title: String, val icon: ImageVector)
 
@@ -51,6 +64,62 @@ private val storeTabs = listOf(
 private val DockBottomMargin = 12.dp
 private val DockHeight = 64.dp
 
+/** Height of the status bar + title zone that gets the full blur. */
+private val TitleZone = 64.dp
+
+/** The blur fades out over this distance below the title (strong blur layer / light blur layer). */
+private val StrongFade = 40.dp
+private val LightFade = 64.dp
+
+// Alpha-masks the blurred backdrop: fully visible down to `fullY`, then fading to nothing at `endY`.
+private const val HEADER_BLUR_MASK = """
+    uniform shader content;
+
+    uniform float fullY;
+    uniform float endY;
+    layout(color) uniform half4 tint;
+    uniform float tintIntensity;
+
+    half4 main(float2 coord) {
+        float a = 1.0 - smoothstep(fullY, endY, coord.y);
+        return mix(content.eval(coord), tint, tintIntensity) * a;
+    }"""
+
+@Composable
+private fun HeaderBlur(
+    backdrop: Backdrop,
+    statusBarHeight: Dp,
+    blurRadius: Dp,
+    fadeLength: Dp,
+    tint: Color,
+    tintIntensity: Float
+) {
+    val fullY = statusBarHeight + TitleZone
+    val endY = fullY + fadeLength
+    Box(
+        Modifier
+            .drawPlainBackdrop(
+                backdrop = backdrop,
+                shape = { RectangleShape },
+                effects = {
+                    // Without shader support the fade can't be drawn, so skip the blur entirely
+                    // rather than show a hard-edged blurred band.
+                    if (isRuntimeShaderSupported()) {
+                        blur(blurRadius.toPx())
+                        runtimeShaderEffect("HeaderBlurMask", HEADER_BLUR_MASK, "content") {
+                            setFloatUniform("fullY", fullY.toPx())
+                            setFloatUniform("endY", endY.toPx())
+                            setColorUniform("tint", tint)
+                            setFloatUniform("tintIntensity", tintIntensity)
+                        }
+                    }
+                }
+            )
+            .height(endY)
+            .fillMaxWidth()
+    )
+}
+
 @Composable
 fun BottomTabsContent() {
     val isLightTheme = !isSystemInDarkTheme()
@@ -59,10 +128,13 @@ fun BottomTabsContent() {
 
     BackdropDemoScaffold { backdrop ->
         var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+        val photoController = remember { PhotoGridController() }
 
-        // The content is recorded too, so the glass dock can see through to it
+        // The content is recorded too, so the glass dock and the header blur can see it
         val contentBackdrop = rememberLayerBackdrop()
-        val dockBackdrop = rememberCombinedBackdrop(backdrop, contentBackdrop)
+        val glassBackdrop = rememberCombinedBackdrop(backdrop, contentBackdrop)
+
+        val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
         // Keep the newest photos reachable above the dock
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -70,6 +142,7 @@ fun BottomTabsContent() {
 
         if (selectedTabIndex == 0) {
             PhotoGrid(
+                photoController,
                 Modifier.fillMaxSize().layerBackdrop(contentBackdrop),
                 contentPadding = gridPadding
             )
@@ -77,7 +150,15 @@ fun BottomTabsContent() {
             Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop))
         }
 
-        // Large page title (changes with the selected tab), with a soft shadow to stay readable
+        // Live progressive blur from the top edge down past the title: strong over the status bar
+        // and title, then softening gradually. Two layers (strong + light) make the ramp smooth.
+        val blurTint = if (isLightTheme) Color.White else Color.Black
+        Box(Modifier.align(Alignment.TopStart)) {
+            HeaderBlur(glassBackdrop, statusBarHeight, 6.dp, LightFade, blurTint, 0.10f)
+            HeaderBlur(glassBackdrop, statusBarHeight, 18.dp, StrongFade, blurTint, 0.25f)
+        }
+
+        // Large page title (changes with the selected tab)
         BasicText(
             storeTabs[selectedTabIndex].title,
             Modifier
@@ -96,16 +177,32 @@ fun BottomTabsContent() {
             )
         )
 
+        // Tap just above the title (the status bar strip) to jump to the oldest photo.
+        // It ends above the title text, so tapping "Thư viện" itself does nothing.
+        if (selectedTabIndex == 0) {
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .height(statusBarHeight + 12.dp)
+                    .clickable(interactionSource = null, indication = null) {
+                        photoController.scrollToOldest()
+                    }
+            )
+        }
+
         LiquidBottomTabs(
             selectedTabIndex = { selectedTabIndex },
             onTabSelected = { selectedTabIndex = it },
-            backdrop = dockBackdrop,
+            backdrop = glassBackdrop,
             tabsCount = storeTabs.size,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
                 .padding(start = 20f.dp, bottom = DockBottomMargin)
-                .width(208f.dp)
+                .width(208f.dp),
+            // Tapping "Thư viện" while already on it jumps to the newest photo
+            onSelectedTabClick = { if (it == 0) photoController.scrollToNewest() }
         ) {
             storeTabs.forEachIndexed { index, tab ->
                 val painter = rememberVectorPainter(tab.icon)

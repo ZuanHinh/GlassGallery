@@ -16,9 +16,15 @@ import android.util.LruCache
 import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +34,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -35,28 +42,39 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.ln
 
 /** Bumped by the activity on every resume so the library re-checks permission and re-scans. */
 object PhotoLibraryState {
@@ -65,7 +83,14 @@ object PhotoLibraryState {
 
 private class Photo(val id: Long, val uri: Uri, val orientation: Int)
 
-private const val THUMB_SIZE = 288
+/** Photos per row for each zoom level, from the biggest photos to the smallest. */
+private val COLUMN_LEVELS = intArrayOf(1, 3, 5, 10, 20)
+private const val DEFAULT_LEVEL = 2 // 5 per row
+
+/** Thumbnail edge (px) requested for each level, so big photos stay sharp and tiny ones stay cheap. */
+private val THUMB_SIZES = intArrayOf(1000, 400, 288, 160, 96)
+
+private fun spacingFor(columns: Int) = if (columns >= 10) 1.dp else 2.dp
 
 // Decode at most 4 thumbnails at once. Without this limit, every visible/scrolled-past cell
 // starts its own decode at the same time and the CPU and storage are overwhelmed.
@@ -75,6 +100,19 @@ private val thumbCache = object : LruCache<Long, ImageBitmap>(
     (Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()
 ) {
     override fun sizeOf(key: Long, value: ImageBitmap): Int = value.width * value.height * 4 / 1024
+}
+
+private fun cacheKey(id: Long, level: Int) = id * 8 + level
+
+/** The thumbnail for this level, or any other resolution as a stand-in while the right one loads. */
+private fun cachedThumb(id: Long, level: Int): ImageBitmap? {
+    thumbCache.get(cacheKey(id, level))?.let { return it }
+    for (d in 1 until COLUMN_LEVELS.size) {
+        for (l in intArrayOf(level + d, level - d)) {
+            if (l in COLUMN_LEVELS.indices) thumbCache.get(cacheKey(id, l))?.let { return it }
+        }
+    }
+    return null
 }
 
 private fun readPermissions(): Array<String> = when {
@@ -129,17 +167,17 @@ private fun queryPhotos(context: Context): List<Photo> {
     return result
 }
 
-private fun loadThumbnail(context: Context, photo: Photo): Bitmap? = try {
+private fun loadThumbnail(context: Context, photo: Photo, edge: Int): Bitmap? = try {
     if (Build.VERSION.SDK_INT >= 29) {
-        context.contentResolver.loadThumbnail(photo.uri, Size(THUMB_SIZE, THUMB_SIZE), null)
+        context.contentResolver.loadThumbnail(photo.uri, Size(edge, edge), null)
     } else {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(photo.uri)?.use {
             BitmapFactory.decodeStream(it, null, bounds)
         }
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= THUMB_SIZE &&
-            bounds.outHeight / (sample * 2) >= THUMB_SIZE
+        while (bounds.outWidth / (sample * 2) >= edge &&
+            bounds.outHeight / (sample * 2) >= edge
         ) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val bitmap = context.contentResolver.openInputStream(photo.uri)?.use {
@@ -155,7 +193,11 @@ private fun loadThumbnail(context: Context, photo: Photo): Bitmap? = try {
 }
 
 @Composable
-actual fun PhotoGrid(modifier: Modifier, contentPadding: PaddingValues) {
+actual fun PhotoGrid(
+    controller: PhotoGridController,
+    modifier: Modifier,
+    contentPadding: PaddingValues
+) {
     val context = LocalContext.current
     val textColor = if (isSystemInDarkTheme()) Color.White else Color.Black
 
@@ -218,42 +260,228 @@ actual fun PhotoGrid(modifier: Modifier, contentPadding: PaddingValues) {
         return
     }
 
-    val gridState = rememberLazyGridState()
-    var didInitialScroll by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+
+    var levelIndex by rememberSaveable { mutableIntStateOf(DEFAULT_LEVEL) }
+    // One scroll state per zoom level, so the level being faded in can be positioned first
+    val gridStates = COLUMN_LEVELS.map { rememberLazyGridState() }
+
+    // Pinch state: the level being faded in, how far along the fade is, and whether it is positioned
+    var pinchTarget by remember { mutableStateOf<Int?>(null) }
+    var pinchSynced by remember { mutableStateOf(false) }
+    var pinchProgress by remember { mutableFloatStateOf(0f) }
+    val startLevel = remember { intArrayOf(0) }
+    val jobs = remember { arrayOfNulls<Job>(2) } // 0 = release animation, 1 = positioning
+
     // Open at the newest photo (last item = bottom of the list)
+    var didInitialScroll by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(photos.size) {
         if (!didInitialScroll && photos.isNotEmpty()) {
-            gridState.scrollToItem(photos.lastIndex)
+            gridStates[levelIndex].scrollToItem(photos.lastIndex)
             didInitialScroll = true
         }
     }
 
+    // Scroll requests from the rest of the UI (linear 0.5 s)
+    var handledNewest by remember { mutableIntStateOf(controller.newestRequest) }
+    LaunchedEffect(controller.newestRequest) {
+        if (controller.newestRequest != handledNewest) {
+            handledNewest = controller.newestRequest
+            val columns = COLUMN_LEVELS[levelIndex]
+            scrollLinear(
+                gridStates[levelIndex], columns, photos.size,
+                with(density) { spacingFor(columns).toPx() }, toBottom = true
+            )
+        }
+    }
+    var handledOldest by remember { mutableIntStateOf(controller.oldestRequest) }
+    LaunchedEffect(controller.oldestRequest) {
+        if (controller.oldestRequest != handledOldest) {
+            handledOldest = controller.oldestRequest
+            val columns = COLUMN_LEVELS[levelIndex]
+            scrollLinear(
+                gridStates[levelIndex], columns, photos.size,
+                with(density) { spacingFor(columns).toPx() }, toBottom = false
+            )
+        }
+    }
+
+    // Put the grid of level `target` where the grid of the starting level currently is
+    suspend fun syncTarget(target: Int) {
+        val source = gridStates[startLevel[0]]
+        val destination = gridStates[target]
+        val columns = COLUMN_LEVELS[target]
+        if (!source.canScrollForward) {
+            destination.scrollToItem(photos.lastIndex) // staying at the newest photo
+        } else {
+            destination.scrollToItem(source.firstVisibleItemIndex / columns * columns)
+        }
+    }
+
+    fun onPinchStart() {
+        jobs[0]?.cancel()
+        jobs[1]?.cancel()
+        startLevel[0] = levelIndex
+        pinchTarget = null
+        pinchSynced = false
+        pinchProgress = 0f
+    }
+
+    fun onPinchScale(ratio: Float) {
+        // Fingers apart (ratio > 1) = bigger photos = fewer columns; fingers together = more columns
+        val direction = when {
+            ratio > 1.02f -> -1
+            ratio < 0.98f -> 1
+            else -> 0
+        }
+        val target = (startLevel[0] + direction)
+            .takeIf { direction != 0 && it in COLUMN_LEVELS.indices }
+        if (target != pinchTarget) {
+            pinchTarget = target
+            pinchSynced = false
+            jobs[1]?.cancel()
+            if (target != null) {
+                jobs[1] = scope.launch {
+                    syncTarget(target)
+                    if (pinchTarget == target) pinchSynced = true
+                }
+            }
+        }
+        // The fade follows the fingers and never completes until they are lifted
+        pinchProgress = if (target == null) 0f else
+            (abs(ln(ratio)) / ln(1.5f)).coerceIn(0f, 0.999f)
+    }
+
+    fun onPinchEnd() {
+        val target = pinchTarget
+        jobs[0] = scope.launch {
+            if (target != null && pinchSynced) {
+                val commit = pinchProgress >= 0.5f
+                animate(pinchProgress, if (commit) 1f else 0f, animationSpec = tween(180)) { v, _ ->
+                    pinchProgress = v
+                }
+                if (commit) levelIndex = target
+            }
+            pinchTarget = null
+            pinchSynced = false
+            pinchProgress = 0f
+        }
+    }
+
+    Box(
+        modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var pinching = false
+                var finished = false
+                var startDistance = 1f
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val pressed = event.changes.filter { it.pressed }
+                    if (!finished && pressed.size >= 2) {
+                        val distance = (pressed[0].position - pressed[1].position).getDistance()
+                        if (!pinching) {
+                            pinching = true
+                            startDistance = distance.coerceAtLeast(1f)
+                            onPinchStart()
+                        } else {
+                            onPinchScale(distance / startDistance)
+                        }
+                        event.changes.forEach { it.consume() }
+                    } else if (pinching) {
+                        // A finger was lifted: end the pinch, ignore the rest of this touch
+                        if (!finished) {
+                            finished = true
+                            onPinchEnd()
+                        }
+                        event.changes.forEach { it.consume() }
+                    }
+                } while (event.changes.any { it.pressed })
+            }
+        }
+    ) {
+        key(levelIndex) {
+            PhotoLevelGrid(photos, levelIndex, gridStates[levelIndex], contentPadding) { 1f }
+        }
+        pinchTarget?.let { target ->
+            key(target) {
+                PhotoLevelGrid(photos, target, gridStates[target], contentPadding) {
+                    if (pinchSynced) pinchProgress else 0f
+                }
+            }
+        }
+    }
+}
+
+/** Scrolls to the newest (bottom) or oldest (top) photo in 0.5 s at constant speed. */
+private suspend fun scrollLinear(
+    state: LazyGridState,
+    columns: Int,
+    count: Int,
+    spacingPx: Float,
+    toBottom: Boolean
+) {
+    if (count == 0) return
+    val info = state.layoutInfo
+    val first = info.visibleItemsInfo.firstOrNull() ?: return
+    val rowHeight = first.size.height + spacingPx
+    val rows = (count + columns - 1) / columns
+    val contentHeight =
+        rows * rowHeight - spacingPx + info.beforeContentPadding + info.afterContentPadding
+    val maxScroll = (contentHeight - info.viewportSize.height).coerceAtLeast(0f)
+    val current = first.row * rowHeight - first.offset.y + info.beforeContentPadding
+    val target = if (toBottom) maxScroll else 0f
+    val distance = target - current
+    if (abs(distance) > 1f) {
+        state.animateScrollBy(distance, tween(durationMillis = 500, easing = LinearEasing))
+    }
+    // Land exactly on the end, in case the estimate was a pixel or two off
+    state.scrollToItem(if (toBottom) count - 1 else 0)
+}
+
+@Composable
+private fun PhotoLevelGrid(
+    photos: List<Photo>,
+    level: Int,
+    state: LazyGridState,
+    contentPadding: PaddingValues,
+    alpha: () -> Float
+) {
+    val columns = COLUMN_LEVELS[level]
+    val spacing = spacingFor(columns)
     LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        modifier = modifier,
-        state = gridState,
+        columns = GridCells.Fixed(columns),
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { this.alpha = alpha() },
+        state = state,
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        verticalArrangement = Arrangement.spacedBy(spacing)
     ) {
         items(photos, key = { it.id }, contentType = { "photo" }) { photo ->
-            PhotoCell(photo)
+            PhotoCell(photo, level)
         }
     }
 }
 
 @Composable
-private fun PhotoCell(photo: Photo) {
+private fun PhotoCell(photo: Photo, level: Int) {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(thumbCache.get(photo.id), photo.id) {
-        if (value == null) {
-            value = withContext(Dispatchers.IO) {
+    val bitmap by produceState<ImageBitmap?>(cachedThumb(photo.id, level), photo.id, level) {
+        val key = cacheKey(photo.id, level)
+        if (thumbCache.get(key) == null) {
+            val loaded = withContext(Dispatchers.IO) {
                 decodeGate.withPermit {
                     // The cell may have scrolled away while waiting in line: skip the work
                     ensureActive()
-                    loadThumbnail(context, photo)?.asImageBitmap()
-                        ?.also { thumbCache.put(photo.id, it) }
+                    loadThumbnail(context, photo, THUMB_SIZES[level])?.asImageBitmap()
                 }
+            }
+            if (loaded != null) {
+                thumbCache.put(key, loaded)
+                value = loaded
             }
         }
     }

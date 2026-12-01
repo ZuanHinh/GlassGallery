@@ -6,5 +6,9 @@ import androidx.compose.ui.Modifier
 
 // The photo library only exists on Android.
 @Composable
-actual fun PhotoGrid(modifier: Modifier, contentPadding: PaddingValues) {
+actual fun PhotoGrid(
+    controller: PhotoGridController,
+    modifier: Modifier,
+    contentPadding: PaddingValues
+) {
 }
