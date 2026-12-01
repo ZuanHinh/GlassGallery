@@ -99,7 +99,10 @@ fun LiquidBottomTabs(
         val offsetAnimation = remember { Animatable(0f) }
         val panelOffset by remember(density) {
             derivedStateOf {
-                val fraction = (offsetAnimation.value / constraints.maxWidth).fastCoerceIn(-1f, 1f)
+                // Measured against a fixed reference width (not the dock's own width), so a
+                // narrow dock with few tabs doesn't wobble more than a wide one
+                val referenceWidth = with(density) { 320f.dp.toPx() }
+                val fraction = (offsetAnimation.value / referenceWidth).fastCoerceIn(-1f, 1f)
                 with(density) {
                     4f.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction))
                 }
@@ -291,7 +294,11 @@ fun LiquidBottomTabs(
                     layerBlock = {
                         scaleX = dampedDragAnimation.scaleX
                         scaleY = dampedDragAnimation.scaleY
-                        val velocity = dampedDragAnimation.velocity / 10f
+                        // The animation's velocity is relative to the whole travel (tabs - 1 tab
+                        // widths). Convert it to real finger speed so the squash-and-stretch feels
+                        // the same whether the dock has 2 tabs or 4.
+                        val travelPx = (tabsCount - 1) * tabWidth
+                        val velocity = dampedDragAnimation.velocity * travelPx / 240f.dp.toPx() / 10f
                         scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
                         scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
                     },
