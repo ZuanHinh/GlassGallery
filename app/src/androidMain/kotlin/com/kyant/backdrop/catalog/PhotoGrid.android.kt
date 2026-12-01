@@ -53,6 +53,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /** Bumped by the activity on every resume so the library re-checks permission and re-scans. */
@@ -62,7 +65,11 @@ object PhotoLibraryState {
 
 private class Photo(val id: Long, val uri: Uri, val orientation: Int)
 
-private const val THUMB_SIZE = 320
+private const val THUMB_SIZE = 288
+
+// Decode at most 4 thumbnails at once. Without this limit, every visible/scrolled-past cell
+// starts its own decode at the same time and the CPU and storage are overwhelmed.
+private val decodeGate = Semaphore(4)
 
 private val thumbCache = object : LruCache<Long, ImageBitmap>(
     (Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()
@@ -229,7 +236,7 @@ actual fun PhotoGrid(modifier: Modifier, contentPadding: PaddingValues) {
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        items(photos, key = { it.id }) { photo ->
+        items(photos, key = { it.id }, contentType = { "photo" }) { photo ->
             PhotoCell(photo)
         }
     }
@@ -241,7 +248,12 @@ private fun PhotoCell(photo: Photo) {
     val bitmap by produceState<ImageBitmap?>(thumbCache.get(photo.id), photo.id) {
         if (value == null) {
             value = withContext(Dispatchers.IO) {
-                loadThumbnail(context, photo)?.asImageBitmap()?.also { thumbCache.put(photo.id, it) }
+                decodeGate.withPermit {
+                    // The cell may have scrolled away while waiting in line: skip the work
+                    ensureActive()
+                    loadThumbnail(context, photo)?.asImageBitmap()
+                        ?.also { thumbCache.put(photo.id, it) }
+                }
             }
         }
     }
