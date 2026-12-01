@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -42,11 +43,9 @@ import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.catalog.AppsTabIcon
 import com.kyant.backdrop.catalog.BackdropDemoScaffold
-import com.kyant.backdrop.catalog.HomeTabIcon
-import com.kyant.backdrop.catalog.SearchTabIcon
-import com.kyant.backdrop.catalog.UpdatesTabIcon
+import com.kyant.backdrop.catalog.CollectionsTabIcon
+import com.kyant.backdrop.catalog.LibraryTabIcon
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
 
@@ -59,10 +58,8 @@ private val placeholderGradients = listOf(
 )
 
 private val storeTabs = listOf(
-    StoreTab("Trang chủ", HomeTabIcon),
-    StoreTab("Ứng dụng", AppsTabIcon),
-    StoreTab("Cập nhật", UpdatesTabIcon),
-    StoreTab("Tìm kiếm", SearchTabIcon)
+    StoreTab("Thư viện", LibraryTabIcon),
+    StoreTab("Bộ sưu tập", CollectionsTabIcon)
 )
 
 @Composable
@@ -75,7 +72,7 @@ fun BottomTabsContent() {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Dock width never exceeds its portrait width (shorter screen side minus margins)
             val horizontalMargin = 36f.dp
-            val maxDockWidth = min(maxWidth, maxHeight) - horizontalMargin * 2
+            val maxImageWidth = min(maxWidth, maxHeight) - horizontalMargin * 2
 
             var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
 
@@ -108,7 +105,7 @@ fun BottomTabsContent() {
                     Box(
                         Modifier
                             .padding(horizontal = horizontalMargin)
-                            .widthIn(max = maxDockWidth)
+                            .widthIn(max = maxImageWidth)
                             .fillMaxWidth()
                             .aspectRatio(3f / 4f)
                             .clip(RoundedCornerShape(20f.dp))
@@ -123,10 +120,10 @@ fun BottomTabsContent() {
                 backdrop = dockBackdrop,
                 tabsCount = storeTabs.size,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.BottomStart)
                     .navigationBarsPadding()
-                    .padding(start = horizontalMargin, end = horizontalMargin, bottom = 24f.dp)
-                    .widthIn(max = maxDockWidth)
+                    .padding(start = 20f.dp, bottom = 24f.dp)
+                    .width(208f.dp)
             ) {
                 storeTabs.forEachIndexed { index, tab ->
                     val painter = rememberVectorPainter(tab.icon)
