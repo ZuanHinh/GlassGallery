@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
@@ -64,6 +65,7 @@ fun LiquidBottomTabs(
     backdrop: Backdrop,
     tabsCount: Int,
     modifier: Modifier = Modifier,
+    dockHeight: Dp = 64f.dp,
     onSelectedTabClick: (index: Int) -> Unit = {},
     content: @Composable RowScope.() -> Unit
 ) {
@@ -204,7 +206,7 @@ fun LiquidBottomTabs(
                     }
                 )
                 .then(interactiveHighlight.modifier)
-                .height(64f.dp)
+                .height(dockHeight)
                 .fillMaxWidth()
                 .padding(4f.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -246,7 +248,7 @@ fun LiquidBottomTabs(
                         }
                     )
                     .then(interactiveHighlight.modifier)
-                    .height(56f.dp)
+                    .height(dockHeight - 8f.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 4f.dp)
                     .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
@@ -315,7 +317,7 @@ fun LiquidBottomTabs(
                         )
                     }
                 )
-                .height(56f.dp)
+                .height(dockHeight - 8f.dp)
                 .fillMaxWidth(1f / tabsCount)
         )
     }

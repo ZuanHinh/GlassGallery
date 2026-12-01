@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -63,7 +64,6 @@ private val storeTabs = listOf(
 )
 
 private val DockBottomMargin = 12.dp
-private val DockHeight = 64.dp
 
 /** Height of the status bar + title zone that gets the full blur. */
 private val TitleZone = 64.dp
@@ -137,9 +137,15 @@ fun BottomTabsContent() {
 
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
+        // The dock grows with the icon and label so they always fit
+        val dockHeight = maxOf(
+            64.dp,
+            (DockSettings.iconSizeDp + 2f + DockSettings.labelSizeSp * 1.3f + 16f).dp
+        )
+
         // Keep the newest photos reachable above the dock
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val gridPadding = PaddingValues(bottom = navBottom + DockBottomMargin + DockHeight + 8.dp)
+        val gridPadding = PaddingValues(bottom = navBottom + DockBottomMargin + dockHeight + 8.dp)
 
         if (selectedTabIndex == 0) {
             PhotoGrid(
@@ -200,6 +206,7 @@ fun BottomTabsContent() {
             onTabSelected = { selectedTabIndex = it },
             backdrop = glassBackdrop,
             tabsCount = storeTabs.size,
+            dockHeight = dockHeight,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
@@ -214,7 +221,7 @@ fun BottomTabsContent() {
                     Box(
                         Modifier
                             .size(DockSettings.iconSizeDp.dp)
-                            .paint(painter, colorFilter = iconColorFilter)
+                            .paint(painter, colorFilter = iconColorFilter, contentScale = ContentScale.Fit)
                     )
                     BasicText(
                         tab.title,
