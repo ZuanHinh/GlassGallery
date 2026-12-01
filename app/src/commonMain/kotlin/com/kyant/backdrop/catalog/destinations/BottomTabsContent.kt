@@ -44,6 +44,7 @@ import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.BackdropDemoScaffold
 import com.kyant.backdrop.catalog.CollectionsTabIcon
+import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.backdrop.catalog.LibraryTabIcon
 import com.kyant.backdrop.catalog.PhotoGrid
 import com.kyant.backdrop.catalog.PhotoGridController
@@ -154,8 +155,11 @@ fun BottomTabsContent() {
         // and title, then softening gradually. Two layers (strong + light) make the ramp smooth.
         val blurTint = if (isLightTheme) Color.White else Color.Black
         Box(Modifier.align(Alignment.TopStart)) {
-            HeaderBlur(glassBackdrop, statusBarHeight, 6.dp, LightFade, blurTint, 0.10f)
-            HeaderBlur(glassBackdrop, statusBarHeight, 18.dp, StrongFade, blurTint, 0.25f)
+            val strongBlur = DockSettings.headerBlurDp
+            if (strongBlur > 0f) {
+                HeaderBlur(glassBackdrop, statusBarHeight, (strongBlur / 3f).dp, LightFade, blurTint, 0.10f)
+                HeaderBlur(glassBackdrop, statusBarHeight, strongBlur.dp, StrongFade, blurTint, 0.25f)
+            }
         }
 
         // Large page title (changes with the selected tab)
@@ -209,12 +213,12 @@ fun BottomTabsContent() {
                 LiquidBottomTab({ selectedTabIndex = index }) {
                     Box(
                         Modifier
-                            .size(28f.dp)
+                            .size(DockSettings.iconSizeDp.dp)
                             .paint(painter, colorFilter = iconColorFilter)
                     )
                     BasicText(
                         tab.title,
-                        style = TextStyle(contentColor, 12f.sp)
+                        style = TextStyle(contentColor, DockSettings.labelSizeSp.sp)
                     )
                 }
             }

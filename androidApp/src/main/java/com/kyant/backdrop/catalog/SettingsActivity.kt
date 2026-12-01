@@ -7,6 +7,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -14,9 +15,11 @@ import androidx.core.view.WindowInsetsCompat
 
 /**
  * Opened from the system "App info" page ("Additional settings in the app").
- * Lets the user choose how transparent the dock and the floating thumb are.
+ * Tuning screen for the dock and the header.
  */
 class SettingsActivity : Activity() {
+
+    private lateinit var summary: TextView
 
     private fun dp(v: Int) = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics
@@ -26,14 +29,27 @@ class SettingsActivity : Activity() {
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
     )
 
+    private fun refreshSummary() {
+        val p = getSharedPreferences(PREFS, MODE_PRIVATE)
+        summary.text = "Số liệu hiện tại: " +
+            "dock ${p.getInt(KEY_DOCK_TRANSPARENCY, DockSettings.DEFAULT_DOCK_TRANSPARENCY_PERCENT)}%, " +
+            "bóng nổi ${p.getInt(KEY_THUMB_TRANSPARENCY, DockSettings.DEFAULT_THUMB_TRANSPARENCY_PERCENT)}%, " +
+            "icon ${p.getInt(KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP)}dp, " +
+            "chữ ${p.getInt(KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP)}sp, " +
+            "mờ tiêu đề ${p.getInt(KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP)}dp"
+    }
+
     private fun LinearLayout.addSlider(
         label: String,
         hintText: String,
         key: String,
-        default: Int
+        default: Int,
+        min: Int,
+        max: Int,
+        unit: String
     ) {
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        var percent = prefs.getInt(key, default)
+        var current = prefs.getInt(key, default).coerceIn(min, max)
 
         val title = TextView(context).apply {
             text = label
@@ -41,28 +57,29 @@ class SettingsActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
         }
         val value = TextView(context).apply {
-            text = "$percent%"
+            text = "$current$unit"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             gravity = Gravity.END
         }
         val seek = SeekBar(context).apply {
-            max = 100
-            progress = percent
+            this.max = max - min
+            progress = current - min
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar, p: Int, fromUser: Boolean) {
-                    percent = p
-                    value.text = "$p%"
+                    current = min + p
+                    value.text = "$current$unit"
                 }
 
                 override fun onStartTrackingTouch(sb: SeekBar) {}
 
                 override fun onStopTrackingTouch(sb: SeekBar) {
-                    prefs.edit().putInt(key, percent).apply()
+                    prefs.edit().putInt(key, current).apply()
+                    refreshSummary()
                 }
             })
         }
         val hint = TextView(context).apply {
-            text = "$hintText Mặc định: $default%."
+            text = "$hintText Mặc định: $default$unit."
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             alpha = 0.7f
         }
@@ -76,41 +93,67 @@ class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        summary = TextView(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextIsSelectable(true)
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(24), dp(24), dp(24))
 
             addView(TextView(context).apply {
-                text = "Cài đặt thanh dock"
+                text = "Cài đặt giao diện"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
                 typeface = Typeface.DEFAULT_BOLD
             })
+            addView(summary, matchWrap().apply { topMargin = dp(12) })
+
             addSlider(
                 "Độ trong suốt của thanh dock",
                 "0% = đặc nhất, 100% = trong suốt hoàn toàn.",
-                KEY_DOCK_TRANSPARENCY,
-                DockSettings.DEFAULT_DOCK_TRANSPARENCY_PERCENT
+                KEY_DOCK_TRANSPARENCY, DockSettings.DEFAULT_DOCK_TRANSPARENCY_PERCENT, 0, 100, "%"
             )
             addSlider(
                 "Độ trong suốt của bóng nổi",
                 "Phần bong bóng hiện ra khi ấn giữ vào thanh dock.",
-                KEY_THUMB_TRANSPARENCY,
-                DockSettings.DEFAULT_THUMB_TRANSPARENCY_PERCENT
+                KEY_THUMB_TRANSPARENCY, DockSettings.DEFAULT_THUMB_TRANSPARENCY_PERCENT, 0, 100, "%"
+            )
+            addSlider(
+                "Cỡ icon của thanh dock",
+                "Kích thước icon.",
+                KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP, 16, 48, "dp"
+            )
+            addSlider(
+                "Cỡ chữ của thanh dock",
+                "Kích thước chữ dưới icon.",
+                KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP, 6, 20, "sp"
+            )
+            addSlider(
+                "Độ mờ của phần tiêu đề (trên cùng)",
+                "Bán kính mờ mạnh nhất, ở chỗ thanh trạng thái và chữ \"Thư viện\". 0 = tắt mờ.",
+                KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP, 0, 60, "dp"
             )
         }
+        refreshSummary()
+
+        val scroll = ScrollView(this).apply { addView(root) }
         // Keep content clear of the status bar / navigation bar (edge-to-edge)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(dp(24), dp(24) + bars.top, dp(24), dp(24) + bars.bottom)
+            root.setPadding(dp(24), dp(24) + bars.top, dp(24), dp(24) + bars.bottom)
             insets
         }
-        setContentView(root)
+        setContentView(scroll)
     }
 
     companion object {
         const val PREFS = "dock_settings"
-        // Same key as the earlier single-slider version, so a saved value carries over
+        // Same keys as earlier versions, so saved values carry over
         const val KEY_DOCK_TRANSPARENCY = "transparency_percent"
         const val KEY_THUMB_TRANSPARENCY = "thumb_transparency_percent"
+        const val KEY_ICON_SIZE = "icon_size_dp"
+        const val KEY_LABEL_SIZE = "label_size_sp"
+        const val KEY_HEADER_BLUR = "header_blur_dp"
     }
 }

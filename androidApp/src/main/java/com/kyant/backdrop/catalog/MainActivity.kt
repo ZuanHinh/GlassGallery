@@ -39,5 +39,14 @@ class MainActivity : ComponentActivity() {
                 DockSettings.DEFAULT_THUMB_TRANSPARENCY_PERCENT
             )
         )
+        DockSettings.iconSizeDp = prefs.getInt(
+            SettingsActivity.KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP
+        ).toFloat()
+        DockSettings.labelSizeSp = prefs.getInt(
+            SettingsActivity.KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP
+        ).toFloat()
+        DockSettings.headerBlurDp = prefs.getInt(
+            SettingsActivity.KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP
+        ).toFloat()
     }
 }

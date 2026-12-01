@@ -4,16 +4,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 
-/** Live settings for the bottom dock. Updated by the host app (see MainActivity). */
+/** Live settings for the bottom dock and header. Updated by the host app (see MainActivity). */
 object DockSettings {
     const val DEFAULT_DOCK_TRANSPARENCY_PERCENT = 90
     const val DEFAULT_THUMB_TRANSPARENCY_PERCENT = 75
+    const val DEFAULT_ICON_SIZE_DP = 28
+    const val DEFAULT_LABEL_SIZE_SP = 12
+    const val DEFAULT_HEADER_BLUR_DP = 18
 
     /** Opacity of the dock's glass tint: 0f = fully transparent, 1f = opaque. */
     var containerAlpha by mutableFloatStateOf(1f - DEFAULT_DOCK_TRANSPARENCY_PERCENT / 100f)
 
     /** Opacity of the tint seen by the floating thumb (the bubble shown while pressing). */
     var thumbAlpha by mutableFloatStateOf(1f - DEFAULT_THUMB_TRANSPARENCY_PERCENT / 100f)
+
+    /** Size of the icons in the dock, in dp. */
+    var iconSizeDp by mutableFloatStateOf(DEFAULT_ICON_SIZE_DP.toFloat())
+
+    /** Size of the labels in the dock, in sp. */
+    var labelSizeSp by mutableFloatStateOf(DEFAULT_LABEL_SIZE_SP.toFloat())
+
+    /** Blur radius of the strongest header layer, in dp (0 = no blur). */
+    var headerBlurDp by mutableFloatStateOf(DEFAULT_HEADER_BLUR_DP.toFloat())
 
     fun setDockTransparencyPercent(percent: Int) {
         containerAlpha = 1f - percent.coerceIn(0, 100) / 100f
