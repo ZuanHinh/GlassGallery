@@ -63,10 +63,10 @@ dependencies {
 android {
     signingConfigs {
         getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            storeFile = file("gallery.keystore")
+            storePassword = "LrRSYlpbuZ3kKsXy73cW"
+            keyAlias = "gallery"
+            keyPassword = "LrRSYlpbuZ3kKsXy73cW"
         }
     }
     defaultConfig {
