@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 
 /** Live settings for the bottom dock. Updated by the host app (see MainActivity). */
 object DockSettings {
-    const val DEFAULT_DOCK_TRANSPARENCY_PERCENT = 60
-    const val DEFAULT_THUMB_TRANSPARENCY_PERCENT = 80
+    const val DEFAULT_DOCK_TRANSPARENCY_PERCENT = 90
+    const val DEFAULT_THUMB_TRANSPARENCY_PERCENT = 75
 
     /** Opacity of the dock's glass tint: 0f = fully transparent, 1f = opaque. */
     var containerAlpha by mutableFloatStateOf(1f - DEFAULT_DOCK_TRANSPARENCY_PERCENT / 100f)

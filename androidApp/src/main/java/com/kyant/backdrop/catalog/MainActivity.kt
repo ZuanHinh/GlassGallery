@@ -21,6 +21,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Picks up changes made in the settings screen
         loadSettings()
+        // Re-check photo permission and re-scan the library
+        PhotoLibraryState.refreshTick++
     }
 
     private fun loadSettings() {
