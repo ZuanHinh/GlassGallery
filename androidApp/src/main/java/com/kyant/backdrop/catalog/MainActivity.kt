@@ -52,6 +52,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.labelSizeSp = prefs.getInt(
             SettingsActivity.KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP
         ).toFloat()
+        DockSettings.subtitleSizeSp = prefs.getInt(
+            SettingsActivity.KEY_SUBTITLE_SIZE, DockSettings.DEFAULT_SUBTITLE_SIZE_SP
+        ).toFloat()
         DockSettings.titleWeight = prefs.getInt(
             SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT
         )

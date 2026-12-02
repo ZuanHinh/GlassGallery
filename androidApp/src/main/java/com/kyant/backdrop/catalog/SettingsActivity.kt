@@ -55,6 +55,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HEADER_BLUR_DP, 0, 60, "dp"
         ),
         SettingSpec(
+            KEY_SUBTITLE_SIZE,
+            AppStrings.pick("Cỡ chữ dòng phụ dưới tiêu đề", "Subtitle size"),
+            AppStrings.pick("chữ phụ", "subtitle"),
+            AppStrings.pick("Dòng chữ nhỏ dưới \"Thư viện\" (số mục / khoảng ngày).", "The small line under the title (item count / date range)."),
+            DockSettings.DEFAULT_SUBTITLE_SIZE_SP, 8, 24, "sp"
+        ),
+        SettingSpec(
             KEY_TITLE_WEIGHT,
             AppStrings.pick("Độ đậm chữ tiêu đề (trên cùng)", "Title font weight (top)"),
             AppStrings.pick("đậm tiêu đề", "title weight"),
@@ -104,6 +111,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_ICON_OFFSET = "icon_offset_dp"
         const val KEY_HEADER_BLUR = "header_blur_dp"
         const val KEY_TITLE_WEIGHT = "title_weight"
+        const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
         const val KEY_LABEL_WEIGHT = "label_weight"
     }
 }

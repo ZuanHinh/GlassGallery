@@ -15,6 +15,7 @@ object DockSettings {
     const val DEFAULT_ICON_OFFSET_DP = 0
     const val DEFAULT_TITLE_WEIGHT = 700
     const val DEFAULT_LABEL_WEIGHT = 400
+    const val DEFAULT_SUBTITLE_SIZE_SP = 14
 
     /** Opacity of the dock's glass tint: 0f = fully transparent, 1f = opaque. */
     var containerAlpha by mutableFloatStateOf(1f - DEFAULT_DOCK_TRANSPARENCY_PERCENT / 100f)
@@ -39,6 +40,9 @@ object DockSettings {
 
     /** Font weight (100..900) of the dock labels. */
     var labelWeight by mutableIntStateOf(DEFAULT_LABEL_WEIGHT)
+
+    /** Size of the small line under the page title, in sp. */
+    var subtitleSizeSp by mutableFloatStateOf(DEFAULT_SUBTITLE_SIZE_SP.toFloat())
 
     fun setDockTransparencyPercent(percent: Int) {
         containerAlpha = 1f - percent.coerceIn(0, 100) / 100f

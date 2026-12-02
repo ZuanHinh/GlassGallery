@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,19 +70,23 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
+import java.util.Calendar
 
 /** Bumped by the activity on every resume so the library re-checks permission and re-scans. */
 object PhotoLibraryState {
     var refreshTick by mutableIntStateOf(0)
 }
 
-private class Photo(val id: Long, val uri: Uri, val orientation: Int)
+private class Photo(val id: Long, val uri: Uri, val orientation: Int, val dateMillis: Long)
 
 /** Photos per row for each zoom level, from the biggest photos to the smallest. */
 private val COLUMN_LEVELS = intArrayOf(1, 3, 5, 10, 20)
@@ -143,7 +148,9 @@ private fun queryPhotos(context: Context): List<Photo> {
     val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
     val projection = arrayOf(
         MediaStore.Images.Media._ID,
-        MediaStore.Images.Media.ORIENTATION
+        MediaStore.Images.Media.ORIENTATION,
+        MediaStore.Images.Media.DATE_TAKEN,
+        MediaStore.Images.Media.DATE_ADDED
     )
     val sort = "${MediaStore.Images.Media.DATE_ADDED} ASC, ${MediaStore.Images.Media._ID} ASC"
     val result = ArrayList<Photo>()
@@ -151,13 +158,18 @@ private fun queryPhotos(context: Context): List<Photo> {
         context.contentResolver.query(collection, projection, null, null, sort)?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             val orientationCol = c.getColumnIndex(MediaStore.Images.Media.ORIENTATION)
+            val takenCol = c.getColumnIndex(MediaStore.Images.Media.DATE_TAKEN)
+            val addedCol = c.getColumnIndex(MediaStore.Images.Media.DATE_ADDED)
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
                 result.add(
                     Photo(
                         id,
                         ContentUris.withAppendedId(collection, id),
-                        if (orientationCol >= 0) c.getInt(orientationCol) else 0
+                        if (orientationCol >= 0) c.getInt(orientationCol) else 0,
+                        // Date taken if known, otherwise the date it was added
+                        (if (takenCol >= 0) c.getLong(takenCol) else 0L).takeIf { it > 0 }
+                            ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L)
                     )
                 )
             }
@@ -217,6 +229,7 @@ actual fun PhotoGrid(
     LaunchedEffect(granted, refreshTick) {
         granted = hasPhotoAccess(context)
         photos = if (granted) withContext(Dispatchers.IO) { queryPhotos(context) } else emptyList()
+        controller.totalCount = photos.size
         loaded = true
     }
 
@@ -307,6 +320,48 @@ actual fun PhotoGrid(
                 gridStates[levelIndex], columns, photos.size,
                 with(density) { spacingFor(columns).toPx() }, toBottom = false
             )
+        }
+    }
+
+    // Keep the title's subtitle and "at the top" flag up to date
+    val vietnamese = AppStrings.vietnamese
+    LaunchedEffect(levelIndex, photos, vietnamese) {
+        val state = gridStates[levelIndex]
+        snapshotFlow {
+            val info = state.layoutInfo
+            val top = info.beforeContentPadding
+            val bottom = info.viewportSize.height - info.afterContentPadding
+            var lo = Int.MAX_VALUE
+            var hi = -1
+            for (item in info.visibleItemsInfo) {
+                if (item.offset.y + item.size.height > top && item.offset.y < bottom) {
+                    lo = min(lo, item.index)
+                    hi = max(hi, item.index)
+                }
+            }
+            GridTrack(lo, hi, !state.canScrollForward, !state.canScrollBackward)
+        }.distinctUntilChanged().collect { t ->
+            controller.atTop = t.atTop
+            controller.subtitle = when {
+                photos.isEmpty() -> ""
+                t.atNewest -> {
+                    val n = photos.size
+                    if (vietnamese) "$n mục" else if (n == 1) "1 item" else "$n items"
+                }
+
+                t.hi >= t.lo && t.hi < photos.size -> {
+                    var oldest = Long.MAX_VALUE
+                    var newest = Long.MIN_VALUE
+                    for (i in t.lo..t.hi) {
+                        val d = photos[i].dateMillis
+                        if (d < oldest) oldest = d
+                        if (d > newest) newest = d
+                    }
+                    dateRangeText(oldest, newest, vietnamese)
+                }
+
+                else -> ""
+            }
         }
     }
 
@@ -414,6 +469,36 @@ actual fun PhotoGrid(
                 }
             }
         }
+    }
+}
+
+private class GridTrack(val lo: Int, val hi: Int, val atNewest: Boolean, val atTop: Boolean) {
+    override fun equals(other: Any?) = other is GridTrack && lo == other.lo && hi == other.hi &&
+        atNewest == other.atNewest && atTop == other.atTop
+
+    override fun hashCode() = ((lo * 31 + hi) * 31 + atNewest.hashCode()) * 31 + atTop.hashCode()
+}
+
+private val EN_MONTHS = arrayOf(
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+)
+
+/** "3 thg 11–7 thg 11, 2026" (Vietnamese) or "3 Nov – 7 Nov, 2026" (English). */
+private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String {
+    val a = Calendar.getInstance().apply { timeInMillis = fromMs }
+    val b = Calendar.getInstance().apply { timeInMillis = toMs }
+    val ad = a.get(Calendar.DAY_OF_MONTH)
+    val am = a.get(Calendar.MONTH)
+    val ay = a.get(Calendar.YEAR)
+    val bd = b.get(Calendar.DAY_OF_MONTH)
+    val bm = b.get(Calendar.MONTH)
+    val by = b.get(Calendar.YEAR)
+    fun day(d: Int, m: Int) = if (vietnamese) "$d thg ${m + 1}" else "$d ${EN_MONTHS[m]}"
+    val dash = if (vietnamese) "–" else " – "
+    return when {
+        ad == bd && am == bm && ay == by -> "${day(ad, am)}, $ay"
+        ay == by -> "${day(ad, am)}$dash${day(bd, bm)}, $ay"
+        else -> "${day(ad, am)}, $ay$dash${day(bd, bm)}, $by"
     }
 }
 

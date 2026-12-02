@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
@@ -13,6 +14,12 @@ class PhotoGridController {
         private set
     var oldestRequest by mutableIntStateOf(0)
         private set
+
+    /** True while the list is scrolled all the way to the oldest photo. */
+    var atTop by mutableStateOf(false)
+
+    /** Small line under the title: item count at the newest page, date range elsewhere. */
+    var subtitle by mutableStateOf("")
 
     fun scrollToNewest() {
         newestRequest++
