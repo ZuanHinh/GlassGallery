@@ -2,6 +2,7 @@ package com.kyant.backdrop.catalog
 
 import android.app.Activity
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -10,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
@@ -20,6 +22,15 @@ import androidx.core.view.WindowInsetsCompat
 class SettingsActivity : Activity() {
 
     private lateinit var summary: TextView
+
+    // Pretendard everywhere in this screen too
+    private val regularFace: Typeface by lazy {
+        ResourcesCompat.getFont(this, R.font.pretendard) ?: Typeface.DEFAULT
+    }
+    private val boldFace: Typeface by lazy {
+        if (Build.VERSION.SDK_INT >= 28) Typeface.create(regularFace, 700, false)
+        else Typeface.create(regularFace, Typeface.BOLD)
+    }
 
     private fun dp(v: Int) = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics
@@ -55,11 +66,12 @@ class SettingsActivity : Activity() {
         val title = TextView(context).apply {
             text = label
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = boldFace
         }
         val value = TextView(context).apply {
             text = "$current$unit"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = regularFace
             gravity = Gravity.END
         }
         val seek = SeekBar(context).apply {
@@ -82,6 +94,7 @@ class SettingsActivity : Activity() {
         val hint = TextView(context).apply {
             text = "$hintText Mặc định: $default$unit."
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            typeface = regularFace
             alpha = 0.7f
         }
 
@@ -96,6 +109,7 @@ class SettingsActivity : Activity() {
 
         summary = TextView(this).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = regularFace
             setTextIsSelectable(true)
         }
 
@@ -106,7 +120,7 @@ class SettingsActivity : Activity() {
             addView(TextView(context).apply {
                 text = "Cài đặt giao diện"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = boldFace
             })
             addView(summary, matchWrap().apply { topMargin = dp(12) })
 
@@ -140,6 +154,24 @@ class SettingsActivity : Activity() {
                 "Bán kính mờ mạnh nhất, ở chỗ thanh trạng thái và chữ \"Thư viện\". 0 = tắt mờ.",
                 KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP, 0, 60, "dp"
             )
+
+            // Font license (SIL Open Font License), bundled with the app
+            addView(TextView(context).apply {
+                text = "Giấy phép phông chữ Pretendard"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                typeface = boldFace
+            }, matchWrap().apply { topMargin = dp(36) })
+            addView(TextView(context).apply {
+                text = try {
+                    assets.open("licenses/Pretendard-OFL.txt").bufferedReader().use { it.readText() }
+                } catch (_: Exception) {
+                    "Pretendard, SIL Open Font License 1.1"
+                }
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                typeface = regularFace
+                alpha = 0.7f
+                setTextIsSelectable(true)
+            }, matchWrap().apply { topMargin = dp(8) })
         }
         refreshSummary()
 

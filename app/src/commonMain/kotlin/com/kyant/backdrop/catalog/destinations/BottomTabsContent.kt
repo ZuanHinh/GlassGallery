@@ -45,6 +45,7 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.catalog.AppFonts
 import com.kyant.backdrop.catalog.BackdropDemoScaffold
 import com.kyant.backdrop.catalog.CollectionsTabIcon
 import com.kyant.backdrop.catalog.DockSettings
@@ -176,6 +177,7 @@ fun BottomTabsContent() {
                 contentColor,
                 34f.sp,
                 FontWeight.Bold,
+                fontFamily = AppFonts.bold,
                 shadow = Shadow(
                     color = (if (isLightTheme) Color.White else Color.Black).copy(alpha = 0.6f),
                     offset = Offset.Zero,
@@ -230,7 +232,11 @@ fun BottomTabsContent() {
                     }
                     BasicText(
                         tab.title,
-                        style = TextStyle(contentColor, DockSettings.labelSizeSp.sp)
+                        style = TextStyle(
+                            contentColor,
+                            DockSettings.labelSizeSp.sp,
+                            fontFamily = AppFonts.regular
+                        )
                     )
                 }
             }

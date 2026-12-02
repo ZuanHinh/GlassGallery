@@ -229,12 +229,12 @@ actual fun PhotoGrid(
             ) {
                 BasicText(
                     "Cần quyền truy cập ảnh để hiển thị và quản lý thư viện.",
-                    style = TextStyle(textColor, 16.sp, textAlign = TextAlign.Center)
+                    style = TextStyle(textColor, 16.sp, textAlign = TextAlign.Center, fontFamily = AppFonts.regular)
                 )
                 BasicText(
                     "Cấp quyền",
                     Modifier.clickable { permissionLauncher.launch(readPermissions()) },
-                    style = TextStyle(Color(0xFF0088FF), 17.sp)
+                    style = TextStyle(Color(0xFF0088FF), 17.sp, fontFamily = AppFonts.regular)
                 )
                 BasicText(
                     "Mở cài đặt ứng dụng",
@@ -246,7 +246,7 @@ actual fun PhotoGrid(
                             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                     },
-                    style = TextStyle(Color(0xFF0088FF), 15.sp)
+                    style = TextStyle(Color(0xFF0088FF), 15.sp, fontFamily = AppFonts.regular)
                 )
             }
         }
@@ -255,7 +255,10 @@ actual fun PhotoGrid(
 
     if (loaded && photos.isEmpty()) {
         Box(modifier.padding(contentPadding), contentAlignment = Alignment.Center) {
-            BasicText("Chưa có ảnh nào.", style = TextStyle(textColor, 16.sp))
+            BasicText(
+                "Chưa có ảnh nào.",
+                style = TextStyle(textColor, 16.sp, fontFamily = AppFonts.regular)
+            )
         }
         return
     }

@@ -3,6 +3,10 @@ package com.kyant.backdrop.catalog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.core.view.WindowCompat
 
 class MainActivity : ComponentActivity() {
@@ -11,6 +15,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         loadSettings()
+
+        // Pretendard (variable font): one file, any weight
+        AppFonts.regular = FontFamily(
+            Font(
+                R.font.pretendard,
+                FontWeight.Normal,
+                variationSettings = FontVariation.Settings(FontVariation.weight(400))
+            )
+        )
+        AppFonts.bold = FontFamily(
+            Font(
+                R.font.pretendard,
+                FontWeight.Bold,
+                variationSettings = FontVariation.Settings(FontVariation.weight(700))
+            )
+        )
 
         setContent {
             MainContent()
