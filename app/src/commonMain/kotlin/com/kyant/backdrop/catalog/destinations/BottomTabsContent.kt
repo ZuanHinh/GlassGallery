@@ -180,7 +180,7 @@ fun BottomTabsContent() {
                 .statusBarsPadding()
                 .padding(start = 20f.dp, top = 16f.dp),
             style = TextStyle(
-                Color.White, // always white, in every theme
+                if (selectedTabIndex == 0) Color.White else Color.Black, // Library: white, Collections: black
                 34f.sp,
                 FontWeight.Normal,
                 fontFamily = AppFonts.family(DockSettings.titleWeight),
