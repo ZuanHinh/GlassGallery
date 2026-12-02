@@ -177,7 +177,7 @@ fun BottomTabsContent() {
                 contentColor,
                 34f.sp,
                 FontWeight.Bold,
-                fontFamily = AppFonts.bold,
+                fontFamily = AppFonts.family(DockSettings.titleWeight),
                 shadow = Shadow(
                     color = (if (isLightTheme) Color.White else Color.Black).copy(alpha = 0.6f),
                     offset = Offset.Zero,
@@ -235,7 +235,7 @@ fun BottomTabsContent() {
                         style = TextStyle(
                             contentColor,
                             DockSettings.labelSizeSp.sp,
-                            fontFamily = AppFonts.regular
+                            fontFamily = AppFonts.family(DockSettings.labelWeight)
                         )
                     )
                 }

@@ -19,11 +19,20 @@ class MainActivity : ComponentActivity() {
         // Pretendard (variable font): one file, any weight
         val baseFace = ResourcesCompat.getFont(this, R.font.pretendard)
             ?: android.graphics.Typeface.DEFAULT
-        val boldFace = if (Build.VERSION.SDK_INT >= 28)
-            android.graphics.Typeface.create(baseFace, 700, false)
-        else android.graphics.Typeface.create(baseFace, android.graphics.Typeface.BOLD)
-        AppFonts.regular = FontFamily(ComposeTypeface(baseFace))
-        AppFonts.bold = FontFamily(ComposeTypeface(boldFace))
+        val cache = HashMap<Int, FontFamily>()
+        AppFonts.factory = { w ->
+            val weight = w.coerceIn(100, 900)
+            cache.getOrPut(weight) {
+                val face = if (Build.VERSION.SDK_INT >= 28)
+                    android.graphics.Typeface.create(baseFace, weight, false)
+                else android.graphics.Typeface.create(
+                    baseFace,
+                    if (weight >= 600) android.graphics.Typeface.BOLD
+                    else android.graphics.Typeface.NORMAL
+                )
+                FontFamily(ComposeTypeface(face))
+            }
+        }
 
         setContent {
             MainContent()
@@ -61,6 +70,12 @@ class MainActivity : ComponentActivity() {
         DockSettings.labelSizeSp = prefs.getInt(
             SettingsActivity.KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP
         ).toFloat()
+        DockSettings.titleWeight = prefs.getInt(
+            SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT
+        )
+        DockSettings.labelWeight = prefs.getInt(
+            SettingsActivity.KEY_LABEL_WEIGHT, DockSettings.DEFAULT_LABEL_WEIGHT
+        )
         DockSettings.headerBlurDp = prefs.getInt(
             SettingsActivity.KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP
         ).toFloat()

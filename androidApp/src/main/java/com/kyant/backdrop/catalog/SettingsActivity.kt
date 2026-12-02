@@ -48,7 +48,9 @@ class SettingsActivity : Activity() {
             "icon ${p.getInt(KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP)}dp, " +
             "dịch icon ${p.getInt(KEY_ICON_OFFSET, DockSettings.DEFAULT_ICON_OFFSET_DP)}dp, " +
             "chữ ${p.getInt(KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP)}sp, " +
-            "mờ tiêu đề ${p.getInt(KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP)}dp"
+            "mờ tiêu đề ${p.getInt(KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP)}dp, " +
+            "đậm tiêu đề ${p.getInt(KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT)}, " +
+            "đậm chữ dock ${p.getInt(KEY_LABEL_WEIGHT, DockSettings.DEFAULT_LABEL_WEIGHT)}"
     }
 
     private fun LinearLayout.addSlider(
@@ -154,6 +156,16 @@ class SettingsActivity : Activity() {
                 "Bán kính mờ mạnh nhất, ở chỗ thanh trạng thái và chữ \"Thư viện\". 0 = tắt mờ.",
                 KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP, 0, 60, "dp"
             )
+            addSlider(
+                "Độ đậm chữ tiêu đề (trên cùng)",
+                "100 = rất mỏng, 400 = regular, 500 = medium, 600 = semibold, 700 = bold, 900 = rất đậm.",
+                KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT, 100, 900, ""
+            )
+            addSlider(
+                "Độ đậm chữ thanh dock",
+                "Cùng thang 100–900 như trên.",
+                KEY_LABEL_WEIGHT, DockSettings.DEFAULT_LABEL_WEIGHT, 100, 900, ""
+            )
 
             // Font license (SIL Open Font License), bundled with the app
             addView(TextView(context).apply {
@@ -194,5 +206,7 @@ class SettingsActivity : Activity() {
         const val KEY_LABEL_SIZE = "label_size_sp"
         const val KEY_ICON_OFFSET = "icon_offset_dp"
         const val KEY_HEADER_BLUR = "header_blur_dp"
+        const val KEY_TITLE_WEIGHT = "title_weight"
+        const val KEY_LABEL_WEIGHT = "label_weight"
     }
 }

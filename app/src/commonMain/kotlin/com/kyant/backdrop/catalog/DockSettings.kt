@@ -2,6 +2,7 @@ package com.kyant.backdrop.catalog
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 
 /** Live settings for the bottom dock and header. Updated by the host app (see MainActivity). */
@@ -12,6 +13,8 @@ object DockSettings {
     const val DEFAULT_LABEL_SIZE_SP = 12
     const val DEFAULT_HEADER_BLUR_DP = 18
     const val DEFAULT_ICON_OFFSET_DP = 0
+    const val DEFAULT_TITLE_WEIGHT = 700
+    const val DEFAULT_LABEL_WEIGHT = 400
 
     /** Opacity of the dock's glass tint: 0f = fully transparent, 1f = opaque. */
     var containerAlpha by mutableFloatStateOf(1f - DEFAULT_DOCK_TRANSPARENCY_PERCENT / 100f)
@@ -30,6 +33,12 @@ object DockSettings {
 
     /** Blur radius of the strongest header layer, in dp (0 = no blur). */
     var headerBlurDp by mutableFloatStateOf(DEFAULT_HEADER_BLUR_DP.toFloat())
+
+    /** Font weight (100..900) of the big title at the top. */
+    var titleWeight by mutableIntStateOf(DEFAULT_TITLE_WEIGHT)
+
+    /** Font weight (100..900) of the dock labels. */
+    var labelWeight by mutableIntStateOf(DEFAULT_LABEL_WEIGHT)
 
     fun setDockTransparencyPercent(percent: Int) {
         containerAlpha = 1f - percent.coerceIn(0, 100) / 100f
