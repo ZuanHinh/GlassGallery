@@ -139,8 +139,8 @@ class SettingsActivity : Activity() {
                 KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP, 16, 48, "dp"
             )
             addSlider(
-                "Dịch icon lên / xuống",
-                "Âm = lên (xa chữ hơn), dương = xuống (gần chữ hơn). Không làm đổi cỡ thanh dock.",
+                "Khoảng cách giữa icon và chữ",
+                "Âm = icon và chữ sát nhau hơn, dương = xa nhau hơn. Cả cụm icon + chữ luôn tự căn giữa thanh dock, cách đều trên và dưới.",
                 KEY_ICON_OFFSET, DockSettings.DEFAULT_ICON_OFFSET_DP, -20, 20, "dp"
             )
             addSlider(

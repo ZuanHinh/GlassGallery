@@ -3,6 +3,7 @@ package com.kyant.backdrop.catalog.destinations
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -222,7 +224,6 @@ fun BottomTabsContent() {
                         Box(
                             Modifier
                                 .requiredSize(DockSettings.iconSizeDp.dp)
-                                .offset(y = DockSettings.iconOffsetDp.dp)
                                 .paint(
                                     painter,
                                     colorFilter = iconColorFilter,
@@ -230,12 +231,20 @@ fun BottomTabsContent() {
                                 )
                         )
                     }
+                    // Gap between icon and label. The icon + label block is always centred
+                    // vertically in the dock, so the space above and below stays equal.
+                    Spacer(Modifier.height((6f + DockSettings.iconOffsetDp).coerceIn(0f, 40f).dp))
                     BasicText(
                         tab.title,
                         style = TextStyle(
                             contentColor,
                             DockSettings.labelSizeSp.sp,
-                            fontFamily = AppFonts.family(DockSettings.labelWeight)
+                            fontFamily = AppFonts.family(DockSettings.labelWeight),
+                            lineHeight = DockSettings.labelSizeSp.sp,
+                            lineHeightStyle = LineHeightStyle(
+                                LineHeightStyle.Alignment.Center,
+                                LineHeightStyle.Trim.Both
+                            )
                         )
                     )
                 }
