@@ -3,6 +3,12 @@ package com.kyant.backdrop.catalog.destinations
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -149,7 +155,18 @@ fun BottomTabsContent() {
 
         // Keep the newest photos reachable above the dock
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val gridPadding = PaddingValues(bottom = navBottom + DockBottomMargin + DockHeight + 8.dp)
+        // Space for the title + subtitle, so the oldest photo rests below them with a small margin
+        val headerHeight = statusBarHeight + (16f + 41f + 2f + DockSettings.subtitleSizeSp * 1.3f + 12f).dp
+        val gridPadding = PaddingValues(
+            top = headerHeight,
+            bottom = navBottom + DockBottomMargin + DockHeight + 8.dp
+        )
+
+        // At the oldest photo the title turns black on a white band (animated)
+        val topTarget = if (selectedTabIndex == 0 && photoController.atTop) 1f else 0f
+        val topProgress by animateFloatAsState(topTarget, tween(300))
+        val titleColor =
+            if (selectedTabIndex == 0) lerp(Color.White, Color.Black, topProgress) else Color.Black
 
         if (selectedTabIndex == 0) {
             PhotoGrid(
@@ -172,22 +189,47 @@ fun BottomTabsContent() {
             }
         }
 
-        // Large page title (changes with the selected tab)
-        BasicText(
-            storeTabs[selectedTabIndex].title,
+        // White band behind the title, visible only at the oldest photo
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .height(headerHeight)
+                .graphicsLayer { alpha = topProgress }
+                .background(Color.White)
+        )
+
+        // Large page title + small subtitle (change with the selected tab)
+        Column(
             Modifier
                 .align(Alignment.TopStart)
                 .statusBarsPadding()
-                .padding(start = 20f.dp, top = 16f.dp),
-            style = TextStyle(
-                if (selectedTabIndex == 0) Color.White else Color.Black, // Library: white, Collections: black
-                34f.sp,
-                FontWeight.Normal,
-                fontFamily = AppFonts.family(DockSettings.titleWeight),
-                // The weight comes from the variable font itself; no fake bold on top
-                fontSynthesis = FontSynthesis.None
+                .padding(start = 20f.dp, top = 16f.dp)
+        ) {
+            BasicText(
+                storeTabs[selectedTabIndex].title,
+                style = TextStyle(
+                    titleColor,
+                    34f.sp,
+                    FontWeight.Normal,
+                    fontFamily = AppFonts.family(DockSettings.titleWeight),
+                    // The weight comes from the variable font itself; no fake bold on top
+                    fontSynthesis = FontSynthesis.None
+                )
             )
-        )
+            if (selectedTabIndex == 0 && photoController.subtitle.isNotEmpty()) {
+                BasicText(
+                    photoController.subtitle,
+                    Modifier.padding(top = 2.dp),
+                    style = TextStyle(
+                        titleColor.copy(alpha = 0.8f),
+                        DockSettings.subtitleSizeSp.sp,
+                        fontFamily = AppFonts.family(400),
+                        fontSynthesis = FontSynthesis.None
+                    )
+                )
+            }
+        }
 
         // Tap just above the title (the status bar strip) to jump to the oldest photo.
         // It ends above the title text, so tapping "Thư viện" itself does nothing.
