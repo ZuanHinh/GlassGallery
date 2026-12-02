@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -179,15 +180,12 @@ fun BottomTabsContent() {
                 .statusBarsPadding()
                 .padding(start = 20f.dp, top = 16f.dp),
             style = TextStyle(
-                contentColor,
+                Color.White, // always white, in every theme
                 34f.sp,
-                FontWeight.Bold,
+                FontWeight.Normal,
                 fontFamily = AppFonts.family(DockSettings.titleWeight),
-                shadow = Shadow(
-                    color = (if (isLightTheme) Color.White else Color.Black).copy(alpha = 0.6f),
-                    offset = Offset.Zero,
-                    blurRadius = 16f
-                )
+                // The weight comes from the variable font itself; no fake bold on top
+                fontSynthesis = FontSynthesis.None
             )
         )
 
@@ -243,6 +241,7 @@ fun BottomTabsContent() {
                             contentColor,
                             DockSettings.labelSizeSp.sp,
                             fontFamily = AppFonts.family(DockSettings.labelWeight),
+                            fontSynthesis = FontSynthesis.None,
                             lineHeight = DockSettings.labelSizeSp.sp,
                             lineHeightStyle = LineHeightStyle(
                                 LineHeightStyle.Alignment.Center,

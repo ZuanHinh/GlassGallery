@@ -15,6 +15,7 @@ object PretendardFace {
                 try {
                     Typeface.Builder(context.applicationContext.assets, "fonts/pretendard.ttf")
                         .setFontVariationSettings("'wght' $w")
+                        .setWeight(w)
                         .build()
                         ?: Typeface.DEFAULT
                 } catch (_: Exception) {
