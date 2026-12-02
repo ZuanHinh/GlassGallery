@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -64,6 +66,7 @@ private val storeTabs = listOf(
 )
 
 private val DockBottomMargin = 12.dp
+private val DockHeight = 64.dp
 
 /** Height of the status bar + title zone that gets the full blur. */
 private val TitleZone = 64.dp
@@ -137,15 +140,9 @@ fun BottomTabsContent() {
 
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
-        // The dock grows with the icon and label so they always fit
-        val dockHeight = maxOf(
-            64.dp,
-            (DockSettings.iconSizeDp + 2f + DockSettings.labelSizeSp * 1.3f + 16f).dp
-        )
-
         // Keep the newest photos reachable above the dock
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        val gridPadding = PaddingValues(bottom = navBottom + DockBottomMargin + dockHeight + 8.dp)
+        val gridPadding = PaddingValues(bottom = navBottom + DockBottomMargin + DockHeight + 8.dp)
 
         if (selectedTabIndex == 0) {
             PhotoGrid(
@@ -206,7 +203,6 @@ fun BottomTabsContent() {
             onTabSelected = { selectedTabIndex = it },
             backdrop = glassBackdrop,
             tabsCount = storeTabs.size,
-            dockHeight = dockHeight,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
@@ -218,11 +214,20 @@ fun BottomTabsContent() {
             storeTabs.forEachIndexed { index, tab ->
                 val painter = rememberVectorPainter(tab.icon)
                 LiquidBottomTab({ selectedTabIndex = index }) {
-                    Box(
-                        Modifier
-                            .size(DockSettings.iconSizeDp.dp)
-                            .paint(painter, colorFilter = iconColorFilter, contentScale = ContentScale.Fit)
-                    )
+                    // The slot keeps its size, so the dock layout never changes; the icon is drawn
+                    // at the chosen size around the slot's centre and shifted by the chosen offset.
+                    Box(Modifier.size(28f.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .requiredSize(DockSettings.iconSizeDp.dp)
+                                .offset(y = DockSettings.iconOffsetDp.dp)
+                                .paint(
+                                    painter,
+                                    colorFilter = iconColorFilter,
+                                    contentScale = ContentScale.Fit
+                                )
+                        )
+                    }
                     BasicText(
                         tab.title,
                         style = TextStyle(contentColor, DockSettings.labelSizeSp.sp)

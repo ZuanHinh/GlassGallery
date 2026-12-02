@@ -11,6 +11,7 @@ object DockSettings {
     const val DEFAULT_ICON_SIZE_DP = 28
     const val DEFAULT_LABEL_SIZE_SP = 12
     const val DEFAULT_HEADER_BLUR_DP = 18
+    const val DEFAULT_ICON_OFFSET_DP = 0
 
     /** Opacity of the dock's glass tint: 0f = fully transparent, 1f = opaque. */
     var containerAlpha by mutableFloatStateOf(1f - DEFAULT_DOCK_TRANSPARENCY_PERCENT / 100f)
@@ -20,6 +21,9 @@ object DockSettings {
 
     /** Size of the icons in the dock, in dp. */
     var iconSizeDp by mutableFloatStateOf(DEFAULT_ICON_SIZE_DP.toFloat())
+
+    /** Vertical shift of the dock icons in dp: positive = down (closer to the label). */
+    var iconOffsetDp by mutableFloatStateOf(DEFAULT_ICON_OFFSET_DP.toFloat())
 
     /** Size of the labels in the dock, in sp. */
     var labelSizeSp by mutableFloatStateOf(DEFAULT_LABEL_SIZE_SP.toFloat())

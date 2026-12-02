@@ -42,6 +42,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.iconSizeDp = prefs.getInt(
             SettingsActivity.KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP
         ).toFloat()
+        DockSettings.iconOffsetDp = prefs.getInt(
+            SettingsActivity.KEY_ICON_OFFSET, DockSettings.DEFAULT_ICON_OFFSET_DP
+        ).toFloat()
         DockSettings.labelSizeSp = prefs.getInt(
             SettingsActivity.KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP
         ).toFloat()

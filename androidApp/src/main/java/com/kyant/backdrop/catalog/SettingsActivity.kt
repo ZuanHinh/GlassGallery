@@ -35,6 +35,7 @@ class SettingsActivity : Activity() {
             "dock ${p.getInt(KEY_DOCK_TRANSPARENCY, DockSettings.DEFAULT_DOCK_TRANSPARENCY_PERCENT)}%, " +
             "bóng nổi ${p.getInt(KEY_THUMB_TRANSPARENCY, DockSettings.DEFAULT_THUMB_TRANSPARENCY_PERCENT)}%, " +
             "icon ${p.getInt(KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP)}dp, " +
+            "dịch icon ${p.getInt(KEY_ICON_OFFSET, DockSettings.DEFAULT_ICON_OFFSET_DP)}dp, " +
             "chữ ${p.getInt(KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP)}sp, " +
             "mờ tiêu đề ${p.getInt(KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP)}dp"
     }
@@ -125,6 +126,11 @@ class SettingsActivity : Activity() {
                 KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP, 16, 48, "dp"
             )
             addSlider(
+                "Dịch icon lên / xuống",
+                "Âm = lên (xa chữ hơn), dương = xuống (gần chữ hơn). Không làm đổi cỡ thanh dock.",
+                KEY_ICON_OFFSET, DockSettings.DEFAULT_ICON_OFFSET_DP, -20, 20, "dp"
+            )
+            addSlider(
                 "Cỡ chữ của thanh dock",
                 "Kích thước chữ dưới icon.",
                 KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP, 6, 20, "sp"
@@ -154,6 +160,7 @@ class SettingsActivity : Activity() {
         const val KEY_THUMB_TRANSPARENCY = "thumb_transparency_percent"
         const val KEY_ICON_SIZE = "icon_size_dp"
         const val KEY_LABEL_SIZE = "label_size_sp"
+        const val KEY_ICON_OFFSET = "icon_offset_dp"
         const val KEY_HEADER_BLUR = "header_blur_dp"
     }
 }
