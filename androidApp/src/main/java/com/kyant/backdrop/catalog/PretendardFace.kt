@@ -26,3 +26,16 @@ object PretendardFace {
         }
     }
 }
+
+/** Makes Compose text use Pretendard. Safe to call from every activity. */
+fun installAppFonts(context: Context) {
+    val appContext = context.applicationContext
+    val cache = HashMap<Int, androidx.compose.ui.text.font.FontFamily>()
+    AppFonts.factory = { w ->
+        cache.getOrPut(w.coerceIn(100, 900)) {
+            androidx.compose.ui.text.font.FontFamily(
+                androidx.compose.ui.text.font.Typeface(PretendardFace.get(appContext, w))
+            )
+        }
+    }
+}
