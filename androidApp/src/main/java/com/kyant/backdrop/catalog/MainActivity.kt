@@ -3,10 +3,8 @@ package com.kyant.backdrop.catalog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import android.os.Build
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Typeface as ComposeTypeface
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.WindowCompat
 
 class MainActivity : ComponentActivity() {
@@ -17,20 +15,11 @@ class MainActivity : ComponentActivity() {
         loadSettings()
 
         // Pretendard (variable font): one file, any weight
-        val baseFace = ResourcesCompat.getFont(this, R.font.pretendard)
-            ?: android.graphics.Typeface.DEFAULT
+        val appContext = applicationContext
         val cache = HashMap<Int, FontFamily>()
         AppFonts.factory = { w ->
-            val weight = w.coerceIn(100, 900)
-            cache.getOrPut(weight) {
-                val face = if (Build.VERSION.SDK_INT >= 28)
-                    android.graphics.Typeface.create(baseFace, weight, false)
-                else android.graphics.Typeface.create(
-                    baseFace,
-                    if (weight >= 600) android.graphics.Typeface.BOLD
-                    else android.graphics.Typeface.NORMAL
-                )
-                FontFamily(ComposeTypeface(face))
+            cache.getOrPut(w.coerceIn(100, 900)) {
+                FontFamily(ComposeTypeface(PretendardFace.get(appContext, w)))
             }
         }
 

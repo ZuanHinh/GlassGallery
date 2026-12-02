@@ -2,7 +2,6 @@ package com.kyant.backdrop.catalog
 
 import android.app.Activity
 import android.graphics.Typeface
-import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -11,7 +10,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
@@ -25,11 +23,10 @@ class SettingsActivity : Activity() {
 
     // Pretendard everywhere in this screen too
     private val regularFace: Typeface by lazy {
-        ResourcesCompat.getFont(this, R.font.pretendard) ?: Typeface.DEFAULT
+        PretendardFace.get(this, 400)
     }
     private val boldFace: Typeface by lazy {
-        if (Build.VERSION.SDK_INT >= 28) Typeface.create(regularFace, 700, false)
-        else Typeface.create(regularFace, Typeface.BOLD)
+        PretendardFace.get(this, 700)
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(
