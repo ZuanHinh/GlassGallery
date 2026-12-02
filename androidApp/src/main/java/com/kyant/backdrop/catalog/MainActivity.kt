@@ -14,6 +14,7 @@ class MainActivity : ComponentActivity() {
 
         // Pretendard (variable font): one file, any weight
         installAppFonts(this)
+        installAppLanguage()
 
         setContent {
             MainContent()

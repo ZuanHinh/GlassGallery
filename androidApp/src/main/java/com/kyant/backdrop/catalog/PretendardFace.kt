@@ -39,3 +39,9 @@ fun installAppFonts(context: Context) {
         }
     }
 }
+
+/** Reads the app's current locale (per-app language from system settings) into [AppStrings]. */
+fun android.app.Activity.installAppLanguage() {
+    val locale = androidx.core.os.ConfigurationCompat.getLocales(resources.configuration).get(0)
+    AppStrings.vietnamese = (locale?.language ?: java.util.Locale.getDefault().language) == "vi"
+}

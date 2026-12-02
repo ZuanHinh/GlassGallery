@@ -70,11 +70,11 @@ fun SettingsScreen(
                 .padding(24.dp)
         ) {
             BasicText(
-                "Cài đặt giao diện",
+                AppStrings.pick("Cài đặt giao diện", "Appearance settings"),
                 style = TextStyle(textColor, 24.sp, fontFamily = bold)
             )
             BasicText(
-                "Số liệu hiện tại: " + specs.joinToString(", ") {
+                AppStrings.pick("Số liệu hiện tại: ", "Current values: ") + specs.joinToString(", ") {
                     "${it.short} ${values[it.key]}${it.unit}"
                 },
                 modifier = Modifier.padding(top = 12.dp),
@@ -110,7 +110,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp)
                     )
                     BasicText(
-                        "${spec.hint} Mặc định: ${spec.default}${spec.unit}.",
+                        "${spec.hint} ${AppStrings.pick("Mặc định", "Default")}: ${spec.default}${spec.unit}.",
                         modifier = Modifier.alpha(0.7f),
                         style = TextStyle(textColor, 13.sp, fontFamily = regular)
                     )
@@ -118,7 +118,7 @@ fun SettingsScreen(
             }
 
             BasicText(
-                "Giấy phép phông chữ Pretendard",
+                AppStrings.pick("Giấy phép phông chữ Pretendard", "Pretendard font license"),
                 modifier = Modifier.padding(top = 36.dp),
                 style = TextStyle(textColor, 18.sp, fontFamily = bold)
             )

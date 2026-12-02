@@ -228,16 +228,16 @@ actual fun PhotoGrid(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 BasicText(
-                    "Cần quyền truy cập ảnh để hiển thị và quản lý thư viện.",
+                    AppStrings.pick("Cần quyền truy cập ảnh để hiển thị và quản lý thư viện.", "Photo access is needed to show and manage your library."),
                     style = TextStyle(textColor, 16.sp, textAlign = TextAlign.Center, fontFamily = AppFonts.regular)
                 )
                 BasicText(
-                    "Cấp quyền",
+                    AppStrings.pick("Cấp quyền", "Grant access"),
                     Modifier.clickable { permissionLauncher.launch(readPermissions()) },
                     style = TextStyle(Color(0xFF0088FF), 17.sp, fontFamily = AppFonts.regular)
                 )
                 BasicText(
-                    "Mở cài đặt ứng dụng",
+                    AppStrings.pick("Mở cài đặt ứng dụng", "Open app settings"),
                     Modifier.clickable {
                         context.startActivity(
                             Intent(
@@ -256,7 +256,7 @@ actual fun PhotoGrid(
     if (loaded && photos.isEmpty()) {
         Box(modifier.padding(contentPadding), contentAlignment = Alignment.Center) {
             BasicText(
-                "Chưa có ảnh nào.",
+                AppStrings.pick("Chưa có ảnh nào.", "No photos yet."),
                 style = TextStyle(textColor, 16.sp, fontFamily = AppFonts.regular)
             )
         }

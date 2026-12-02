@@ -48,6 +48,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.AppFonts
+import com.kyant.backdrop.catalog.AppStrings
 import com.kyant.backdrop.catalog.BackdropDemoScaffold
 import com.kyant.backdrop.catalog.CollectionsTabIcon
 import com.kyant.backdrop.catalog.DockSettings
@@ -61,11 +62,13 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.runtimeShaderEffect
 import com.kyant.backdrop.isRuntimeShaderSupported
 
-private class StoreTab(val title: String, val icon: ImageVector)
+private class StoreTab(val vi: String, val en: String, val icon: ImageVector) {
+    val title: String get() = AppStrings.pick(vi, en)
+}
 
 private val storeTabs = listOf(
-    StoreTab("Thư viện", LibraryTabIcon),
-    StoreTab("Bộ sưu tập", CollectionsTabIcon)
+    StoreTab("Thư viện", "Library", LibraryTabIcon),
+    StoreTab("Bộ sưu tập", "Collections", CollectionsTabIcon)
 )
 
 private val DockBottomMargin = 12.dp

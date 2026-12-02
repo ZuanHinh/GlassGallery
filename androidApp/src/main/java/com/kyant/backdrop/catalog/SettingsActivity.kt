@@ -11,21 +11,71 @@ import androidx.core.view.WindowCompat
  */
 class SettingsActivity : ComponentActivity() {
 
-    private val specs = listOf(
-        SettingSpec(KEY_DOCK_TRANSPARENCY, "Độ trong suốt của thanh dock", "dock", "0% = đặc nhất, 100% = trong suốt hoàn toàn.", DockSettings.DEFAULT_DOCK_TRANSPARENCY_PERCENT, 0, 100, "%"),
-        SettingSpec(KEY_THUMB_TRANSPARENCY, "Độ trong suốt của bóng nổi", "bóng nổi", "Phần bong bóng hiện ra khi ấn giữ vào thanh dock.", DockSettings.DEFAULT_THUMB_TRANSPARENCY_PERCENT, 0, 100, "%"),
-        SettingSpec(KEY_ICON_SIZE, "Cỡ icon của thanh dock", "icon", "Kích thước icon.", DockSettings.DEFAULT_ICON_SIZE_DP, 16, 48, "dp"),
-        SettingSpec(KEY_ICON_OFFSET, "Khoảng cách giữa icon và chữ", "khoảng cách icon-chữ", "Âm = icon và chữ sát nhau hơn, dương = xa nhau hơn. Cả cụm icon + chữ luôn tự căn giữa thanh dock, cách đều trên và dưới.", DockSettings.DEFAULT_ICON_OFFSET_DP, -20, 20, "dp"),
-        SettingSpec(KEY_LABEL_SIZE, "Cỡ chữ của thanh dock", "chữ", "Kích thước chữ dưới icon.", DockSettings.DEFAULT_LABEL_SIZE_SP, 6, 20, "sp"),
-        SettingSpec(KEY_HEADER_BLUR, "Độ mờ của phần tiêu đề (trên cùng)", "mờ tiêu đề", "Bán kính mờ mạnh nhất, ở chỗ thanh trạng thái và chữ \"Thư viện\". 0 = tắt mờ.", DockSettings.DEFAULT_HEADER_BLUR_DP, 0, 60, "dp"),
-        SettingSpec(KEY_TITLE_WEIGHT, "Độ đậm chữ tiêu đề (trên cùng)", "đậm tiêu đề", "100 = rất mỏng, 400 = regular, 500 = medium, 600 = semibold, 700 = bold, 900 = rất đậm.", DockSettings.DEFAULT_TITLE_WEIGHT, 100, 900, ""),
-        SettingSpec(KEY_LABEL_WEIGHT, "Độ đậm chữ thanh dock", "đậm chữ dock", "Cùng thang 100–900 như trên.", DockSettings.DEFAULT_LABEL_WEIGHT, 100, 900, ""),
+    private fun buildSpecs() = listOf(
+        SettingSpec(
+            KEY_DOCK_TRANSPARENCY,
+            AppStrings.pick("Độ trong suốt của thanh dock", "Dock transparency"),
+            AppStrings.pick("dock", "dock"),
+            AppStrings.pick("0% = đặc nhất, 100% = trong suốt hoàn toàn.", "0% = most opaque, 100% = fully transparent."),
+            DockSettings.DEFAULT_DOCK_TRANSPARENCY_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_THUMB_TRANSPARENCY,
+            AppStrings.pick("Độ trong suốt của bóng nổi", "Floating bubble transparency"),
+            AppStrings.pick("bóng nổi", "bubble"),
+            AppStrings.pick("Phần bong bóng hiện ra khi ấn giữ vào thanh dock.", "The bubble that appears when you press and hold the dock."),
+            DockSettings.DEFAULT_THUMB_TRANSPARENCY_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_ICON_SIZE,
+            AppStrings.pick("Cỡ icon của thanh dock", "Dock icon size"),
+            AppStrings.pick("icon", "icon"),
+            AppStrings.pick("Kích thước icon.", "Icon size."),
+            DockSettings.DEFAULT_ICON_SIZE_DP, 16, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_ICON_OFFSET,
+            AppStrings.pick("Khoảng cách giữa icon và chữ", "Gap between icon and label"),
+            AppStrings.pick("khoảng cách icon-chữ", "icon-label gap"),
+            AppStrings.pick("Âm = icon và chữ sát nhau hơn, dương = xa nhau hơn. Cả cụm icon + chữ luôn tự căn giữa thanh dock, cách đều trên và dưới.", "Negative = icon and label closer, positive = farther apart. The icon + label block is always centred in the dock, with equal space above and below."),
+            DockSettings.DEFAULT_ICON_OFFSET_DP, -20, 20, "dp"
+        ),
+        SettingSpec(
+            KEY_LABEL_SIZE,
+            AppStrings.pick("Cỡ chữ của thanh dock", "Dock label size"),
+            AppStrings.pick("chữ", "label"),
+            AppStrings.pick("Kích thước chữ dưới icon.", "Size of the text under the icon."),
+            DockSettings.DEFAULT_LABEL_SIZE_SP, 6, 20, "sp"
+        ),
+        SettingSpec(
+            KEY_HEADER_BLUR,
+            AppStrings.pick("Độ mờ của phần tiêu đề (trên cùng)", "Header blur (top)"),
+            AppStrings.pick("mờ tiêu đề", "header blur"),
+            AppStrings.pick("Bán kính mờ mạnh nhất, ở chỗ thanh trạng thái và chữ \"Thư viện\". 0 = tắt mờ.", "Strongest blur radius, at the status bar and the \"Library\" title. 0 = no blur."),
+            DockSettings.DEFAULT_HEADER_BLUR_DP, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_TITLE_WEIGHT,
+            AppStrings.pick("Độ đậm chữ tiêu đề (trên cùng)", "Title font weight (top)"),
+            AppStrings.pick("đậm tiêu đề", "title weight"),
+            AppStrings.pick("100 = rất mỏng, 400 = regular, 500 = medium, 600 = semibold, 700 = bold, 900 = rất đậm.", "100 = very thin, 400 = regular, 500 = medium, 600 = semibold, 700 = bold, 900 = black."),
+            DockSettings.DEFAULT_TITLE_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_LABEL_WEIGHT,
+            AppStrings.pick("Độ đậm chữ thanh dock", "Dock label font weight"),
+            AppStrings.pick("đậm chữ dock", "label weight"),
+            AppStrings.pick("Cùng thang 100–900 như trên.", "Same 100–900 scale as above."),
+            DockSettings.DEFAULT_LABEL_WEIGHT, 100, 900, ""
+        ),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         installAppFonts(this)
+        installAppLanguage()
+        title = AppStrings.pick("Cài đặt giao diện", "Appearance settings")
 
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         val license = try {
@@ -36,7 +86,7 @@ class SettingsActivity : ComponentActivity() {
 
         setContent {
             SettingsScreen(
-                specs = specs,
+                specs = buildSpecs(),
                 initial = { prefs.getInt(it.key, it.default) },
                 onChange = { spec, value -> prefs.edit().putInt(spec.key, value).apply() },
                 licenseText = license
