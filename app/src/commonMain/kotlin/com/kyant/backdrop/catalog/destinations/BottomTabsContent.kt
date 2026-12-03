@@ -175,6 +175,9 @@ fun BottomTabsContent() {
             bottom = navBottom + DockBottomMargin + DockHeight + 8.dp
         )
 
+        // The sticky month pill (10 per row) rests just under the title
+        SideEffect { photoController.stickyTop = statusBarHeight + 61f.dp }
+
         // At the oldest photo the title turns black on a white band (animated)
         val topTarget = if (selectedTabIndex == 0 && photoController.atTop) 1f else 0f
         val topProgress by animateFloatAsState(topTarget, tween(300))
@@ -301,31 +304,6 @@ fun BottomTabsContent() {
                         fontSynthesis = FontSynthesis.None
                     )
                 )
-            }
-            if (selectedTabIndex == 0 && photoController.monthLabel.isNotEmpty()) {
-                // Month pill (10 per row): solid white/black, slightly see-through, rounded
-                val pillColor = if (isLightTheme) Color.White else Color.Black
-                val monthColor = if (isLightTheme) Color.Black else Color.White
-                val yearColor = if (isLightTheme) Color(0xFF747474) else Color(0xFF818181)
-                val pillStyle = TextStyle(
-                    monthColor,
-                    DockSettings.subtitleSizeSp.sp,
-                    fontFamily = AppFonts.family(DockSettings.subtitleWeight),
-                    fontSynthesis = FontSynthesis.None
-                )
-                Row(
-                    Modifier
-                        .padding(top = 4.dp)
-                        .background(
-                            pillColor.copy(alpha = DockSettings.pillOpacityPercent / 100f),
-                            RoundedCornerShape(DockSettings.pillRadiusDp.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    BasicText(photoController.monthLabel, style = pillStyle)
-                    BasicText(photoController.yearLabel, style = pillStyle.copy(color = yearColor))
-                }
             }
         }
 

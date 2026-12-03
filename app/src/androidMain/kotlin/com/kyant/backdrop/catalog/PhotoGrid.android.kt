@@ -28,6 +28,14 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -477,6 +485,100 @@ actual fun PhotoGrid(
                 PhotoLevelGrid(photos, target, gridStates[target], contentPadding) {
                     if (pinchSynced) pinchProgress else 0f
                 }
+            }
+        }
+        if (COLUMN_LEVELS[levelIndex] == 10) {
+            StickyMonthPills(photos, gridStates[levelIndex], controller.stickyTop, vietnamese)
+        }
+    }
+}
+
+private class MonthRun(val start: Int, val month: Int, val year: Int)
+
+private fun buildMonthRuns(photos: List<Photo>): List<MonthRun> {
+    val runs = ArrayList<MonthRun>()
+    val cal = Calendar.getInstance()
+    var lastKey = -1
+    for (i in photos.indices) {
+        cal.timeInMillis = photos[i].dateMillis
+        val y = cal.get(Calendar.YEAR)
+        val m = cal.get(Calendar.MONTH)
+        val key = y * 12 + m
+        if (key != lastKey) {
+            runs.add(MonthRun(i, m, y))
+            lastKey = key
+        }
+    }
+    return runs
+}
+
+/**
+ * Month pills for the 10-per-row view. Like sticky headers: the pill of the month on screen
+ * rests at the top-left; when older photos are pulled into view, it stays stuck to the first
+ * photo of its month and travels down with it, while the older month's pill takes the top spot.
+ */
+@Composable
+private fun StickyMonthPills(
+    photos: List<Photo>,
+    state: LazyGridState,
+    top: Dp,
+    vietnamese: Boolean
+) {
+    val runs = remember(photos) { buildMonthRuns(photos) }
+    val density = LocalDensity.current
+    val topPx = with(density) { top.roundToPx() }
+    var pillHeight by remember { mutableIntStateOf(0) }
+    val items = state.layoutInfo.visibleItemsInfo
+    if (runs.isEmpty() || items.isEmpty()) return
+
+    var firstIdx = Int.MAX_VALUE
+    var lastIdx = -1
+    val rowTop = HashMap<Int, Int>()
+    for (it in items) {
+        firstIdx = min(firstIdx, it.index)
+        lastIdx = max(lastIdx, it.index)
+        rowTop[it.index] = it.offset.y
+    }
+
+    val dark = isSystemInDarkTheme()
+    val pillColor = if (dark) Color.Black else Color.White
+    val monthColor = if (dark) Color.White else Color.Black
+    val yearColor = if (dark) Color(0xFF818181) else Color(0xFF747474)
+    val style = TextStyle(
+        monthColor,
+        DockSettings.subtitleSizeSp.sp,
+        fontFamily = AppFonts.family(DockSettings.subtitleWeight),
+        fontSynthesis = FontSynthesis.None
+    )
+
+    Box(Modifier.fillMaxSize().padding(top = top).clipToBounds()) {
+        for (k in runs.indices) {
+            val run = runs[k]
+            val nextStart = if (k + 1 < runs.size) runs[k + 1].start else Int.MAX_VALUE
+            if (run.start > lastIdx || nextStart <= firstIdx) continue
+            // The first month never detaches downwards; others follow their first photo's row
+            val startY = if (k == 0) null else rowTop[run.start]
+            var y = if (startY == null) topPx else max(topPx, startY)
+            // Pushed up by the next month's pill
+            val nextY = rowTop[nextStart]
+            if (nextY != null) y = min(y, nextY - pillHeight)
+            Row(
+                Modifier
+                    .padding(start = 20.dp)
+                    .offset { IntOffset(0, y - topPx) }
+                    .onSizeChanged { pillHeight = it.height }
+                    .background(
+                        pillColor.copy(alpha = DockSettings.pillOpacityPercent / 100f),
+                        RoundedCornerShape(DockSettings.pillRadiusDp.dp)
+                    )
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                BasicText(
+                    if (vietnamese) "Tháng ${run.month + 1}" else EN_MONTHS[run.month],
+                    style = style
+                )
+                BasicText(run.year.toString(), style = style.copy(color = yearColor))
             }
         }
     }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
@@ -20,6 +21,9 @@ class PhotoGridController {
 
     /** True while the list is scrolled all the way to the oldest photo. */
     var atTop by mutableStateOf(false)
+
+    /** Where the sticky month pill rests (distance from the top of the screen). */
+    var stickyTop by mutableStateOf(0.dp)
 
     /** Month and year shown in a small pill (10 per row), e.g. "Tháng 12" and "2026". */
     var monthLabel by mutableStateOf("")
