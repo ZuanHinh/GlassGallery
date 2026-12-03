@@ -90,11 +90,25 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PILL_RADIUS_DP, 0, 30, "dp"
         ),
         SettingSpec(
-            KEY_PILL_OPACITY,
-            AppStrings.pick("Độ đậm nền khung tháng/năm", "Month pill background opacity"),
-            AppStrings.pick("nền khung", "pill opacity"),
-            AppStrings.pick("100% = nền đặc, thấp hơn thì mờ nhẹ.", "100% = solid, lower values are slightly see-through."),
-            DockSettings.DEFAULT_PILL_OPACITY_PERCENT, 0, 100, "%"
+            KEY_TOP_BUTTON_TRANSPARENCY,
+            AppStrings.pick("Độ trong suốt 2 nút cạnh tiêu đề", "Title buttons transparency"),
+            AppStrings.pick("nút tiêu đề", "title buttons"),
+            AppStrings.pick("Hai nút (lọc và Chọn). 100% = kính trong suốt hoàn toàn.", "The two buttons (filter and Select). 100% = fully transparent glass."),
+            DockSettings.DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_TOP_BUTTON_LIGHT_LEVEL,
+            AppStrings.pick("Màu nền 2 nút – giao diện sáng", "Title buttons colour – light mode"),
+            AppStrings.pick("màu nút sáng", "button light"),
+            AppStrings.pick("0 = đen, 100 = trắng (chỉ thấy khi độ trong suốt dưới 100%).", "0 = black, 100 = white (only visible when transparency is below 100%)."),
+            DockSettings.DEFAULT_TOP_BUTTON_LIGHT_LEVEL, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_TOP_BUTTON_DARK_LEVEL,
+            AppStrings.pick("Màu nền 2 nút – giao diện tối", "Title buttons colour – dark mode"),
+            AppStrings.pick("màu nút tối", "button dark"),
+            AppStrings.pick("0 = đen, 100 = trắng (chỉ thấy khi độ trong suốt dưới 100%).", "0 = black, 100 = white (only visible when transparency is below 100%)."),
+            DockSettings.DEFAULT_TOP_BUTTON_DARK_LEVEL, 0, 100, ""
         ),
         SettingSpec(
             KEY_SUBTITLE_SIZE,
@@ -155,7 +169,9 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_TITLE_WEIGHT = "title_weight"
         const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
         const val KEY_PILL_RADIUS = "pill_radius_dp"
-        const val KEY_PILL_OPACITY = "pill_opacity_percent"
+        const val KEY_TOP_BUTTON_TRANSPARENCY = "top_button_transparency_percent"
+        const val KEY_TOP_BUTTON_LIGHT_LEVEL = "top_button_light_level"
+        const val KEY_TOP_BUTTON_DARK_LEVEL = "top_button_dark_level"
         const val KEY_HEADER_DARKNESS = "header_darkness_percent"
         const val KEY_SUBTITLE_WEIGHT = "subtitle_weight"
         const val KEY_SEARCH_TRANSPARENCY = "search_transparency_percent"

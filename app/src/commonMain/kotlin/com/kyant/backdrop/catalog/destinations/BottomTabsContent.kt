@@ -228,6 +228,10 @@ fun BottomTabsContent() {
             .copy(alpha = (1f - DockSettings.searchTransparencyPercent / 100f) * 0.8f)
 
         // Filter button and "Select" button, level with the title at the right edge
+        val topLevel = (if (isLightTheme) DockSettings.topButtonLightLevel
+        else DockSettings.topButtonDarkLevel) / 100f
+        val topButtonSurface = Color(topLevel, topLevel, topLevel)
+            .copy(alpha = (1f - DockSettings.topButtonTransparencyPercent / 100f) * 0.8f)
         if (selectedTabIndex == 0) {
             val selectPainter = rememberVectorPainter(SelectIcon)
             Row(
@@ -241,7 +245,7 @@ fun BottomTabsContent() {
                     onClick = { /* filter menu comes later */ },
                     backdrop = glassBackdrop,
                     modifier = Modifier.size(41f.dp),
-                    surfaceColor = searchSurface,
+                    surfaceColor = topButtonSurface,
                     blurDp = DockSettings.searchBlurDp,
                     horizontalPadding = 0f.dp
                 ) {
@@ -259,7 +263,7 @@ fun BottomTabsContent() {
                     onClick = { /* selection mode comes later */ },
                     backdrop = glassBackdrop,
                     modifier = Modifier.height(41f.dp),
-                    surfaceColor = searchSurface,
+                    surfaceColor = topButtonSurface,
                     blurDp = DockSettings.searchBlurDp
                 ) {
                     BasicText(

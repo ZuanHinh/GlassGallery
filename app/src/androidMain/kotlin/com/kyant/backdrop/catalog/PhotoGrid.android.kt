@@ -577,7 +577,7 @@ private fun StickyMonthPills(
                     .offset { IntOffset(0, y - topPx) }
                     .onSizeChanged { pillHeight = it.height }
                     .background(
-                        pillColor.copy(alpha = DockSettings.pillOpacityPercent / 100f),
+                        pillColor.copy(alpha = DockSettings.PILL_OPACITY),
                         RoundedCornerShape(DockSettings.pillRadiusDp.dp)
                     )
                     .padding(horizontal = 10.dp, vertical = 3.dp),

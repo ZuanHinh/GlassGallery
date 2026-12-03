@@ -75,8 +75,15 @@ class MainActivity : ComponentActivity() {
         DockSettings.pillRadiusDp = prefs.getInt(
             SettingsActivity.KEY_PILL_RADIUS, DockSettings.DEFAULT_PILL_RADIUS_DP
         ).toFloat()
-        DockSettings.pillOpacityPercent = prefs.getInt(
-            SettingsActivity.KEY_PILL_OPACITY, DockSettings.DEFAULT_PILL_OPACITY_PERCENT
+        DockSettings.topButtonTransparencyPercent = prefs.getInt(
+            SettingsActivity.KEY_TOP_BUTTON_TRANSPARENCY,
+            DockSettings.DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT
+        ).toFloat()
+        DockSettings.topButtonLightLevel = prefs.getInt(
+            SettingsActivity.KEY_TOP_BUTTON_LIGHT_LEVEL, DockSettings.DEFAULT_TOP_BUTTON_LIGHT_LEVEL
+        ).toFloat()
+        DockSettings.topButtonDarkLevel = prefs.getInt(
+            SettingsActivity.KEY_TOP_BUTTON_DARK_LEVEL, DockSettings.DEFAULT_TOP_BUTTON_DARK_LEVEL
         ).toFloat()
         DockSettings.titleWeight = prefs.getInt(
             SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT

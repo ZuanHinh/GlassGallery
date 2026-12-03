@@ -19,7 +19,11 @@ object DockSettings {
     const val DEFAULT_SUBTITLE_WEIGHT = 400
     const val DEFAULT_HEADER_DARKNESS_PERCENT = 25
     const val DEFAULT_PILL_RADIUS_DP = 10
-    const val DEFAULT_PILL_OPACITY_PERCENT = 85
+    /** Month pill background opacity: fixed at 85%. */
+    const val PILL_OPACITY = 0.85f
+    const val DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT = 100
+    const val DEFAULT_TOP_BUTTON_LIGHT_LEVEL = 100
+    const val DEFAULT_TOP_BUTTON_DARK_LEVEL = 0
     const val DEFAULT_SEARCH_TRANSPARENCY_PERCENT = 100
     const val DEFAULT_SEARCH_BLUR_DP = 2
 
@@ -56,8 +60,14 @@ object DockSettings {
     /** Corner radius of the month pill, in dp. */
     var pillRadiusDp by mutableFloatStateOf(DEFAULT_PILL_RADIUS_DP.toFloat())
 
-    /** Opacity of the month pill's white/black background, in percent. */
-    var pillOpacityPercent by mutableFloatStateOf(DEFAULT_PILL_OPACITY_PERCENT.toFloat())
+    /** Transparency of the two buttons next to the title: 100 = fully transparent glass. */
+    var topButtonTransparencyPercent by mutableFloatStateOf(DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT.toFloat())
+
+    /** Surface colour of those buttons in light mode, as a grey level (0 = black, 100 = white). */
+    var topButtonLightLevel by mutableFloatStateOf(DEFAULT_TOP_BUTTON_LIGHT_LEVEL.toFloat())
+
+    /** Same for dark mode. */
+    var topButtonDarkLevel by mutableFloatStateOf(DEFAULT_TOP_BUTTON_DARK_LEVEL.toFloat())
 
     /** How dark the blurred header band is: 0 = no darkening, 100 = strongest. */
     var headerDarknessPercent by mutableFloatStateOf(DEFAULT_HEADER_DARKNESS_PERCENT.toFloat())
