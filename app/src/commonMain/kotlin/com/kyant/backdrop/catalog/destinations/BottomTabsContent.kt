@@ -3,6 +3,9 @@ package com.kyant.backdrop.catalog.destinations
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -166,7 +169,7 @@ fun BottomTabsContent() {
         // Keep the newest photos reachable above the dock
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         // Space for the title + subtitle, so the oldest photo rests below them with a small margin
-        val headerHeight = statusBarHeight + (16f + 41f + 2f + DockSettings.subtitleSizeSp * 1.3f + 12f).dp
+        val headerHeight = statusBarHeight + (16f + 41f + 2f + DockSettings.subtitleSizeSp * 1.3f + 18f).dp
         val gridPadding = PaddingValues(
             top = headerHeight,
             bottom = navBottom + DockBottomMargin + DockHeight + 8.dp
@@ -201,7 +204,7 @@ fun BottomTabsContent() {
         val darkness = DockSettings.headerDarknessPercent / 100f * 0.6f
         Box(Modifier.align(Alignment.TopStart)) {
             val strongBlur = DockSettings.headerBlurDp
-            if (strongBlur > 0f) {
+            if (strongBlur > 0f && selectedTabIndex == 0) {
                 HeaderBlur(glassBackdrop, statusBarHeight, (strongBlur / 3f).dp, LightFade, blurTint, darkness * 0.4f)
                 HeaderBlur(glassBackdrop, statusBarHeight, strongBlur.dp, StrongFade, blurTint, darkness)
             }
@@ -221,38 +224,51 @@ fun BottomTabsContent() {
         val searchSurface = (if (isLightTheme) Color.White else Color.Black)
             .copy(alpha = (1f - DockSettings.searchTransparencyPercent / 100f) * 0.8f)
 
-        // "Select" button, level with the title and at the right edge
+        // Filter button and "Select" button, level with the title at the right edge
         if (selectedTabIndex == 0) {
             val selectPainter = rememberVectorPainter(SelectIcon)
-            LiquidButton(
-                onClick = { /* selection mode comes later */ },
-                backdrop = glassBackdrop,
-                modifier = Modifier
+            Row(
+                Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
-                    .padding(top = 16f.dp, end = 20f.dp)
-                    .height(41f.dp),
-                surfaceColor = searchSurface,
-                blurDp = DockSettings.searchBlurDp
+                    .padding(top = 16f.dp, end = 20f.dp),
+                horizontalArrangement = Arrangement.spacedBy(8f.dp)
             ) {
-                Box(
-                    Modifier
-                        .size(20f.dp)
-                        .paint(
-                            selectPainter,
-                            colorFilter = ColorFilter.tint(titleColor),
-                            contentScale = ContentScale.Fit
-                        )
-                )
-                BasicText(
-                    AppStrings.pick("Chọn", "Select"),
-                    style = TextStyle(
-                        titleColor,
-                        16f.sp,
-                        fontFamily = AppFonts.family(DockSettings.labelWeight),
-                        fontSynthesis = FontSynthesis.None
+                LiquidButton(
+                    onClick = { /* filter menu comes later */ },
+                    backdrop = glassBackdrop,
+                    modifier = Modifier.size(41f.dp),
+                    surfaceColor = searchSurface,
+                    blurDp = DockSettings.searchBlurDp,
+                    horizontalPadding = 0f.dp
+                ) {
+                    Box(
+                        Modifier
+                            .size(20f.dp)
+                            .paint(
+                                selectPainter,
+                                colorFilter = ColorFilter.tint(titleColor),
+                                contentScale = ContentScale.Fit
+                            )
                     )
-                )
+                }
+                LiquidButton(
+                    onClick = { /* selection mode comes later */ },
+                    backdrop = glassBackdrop,
+                    modifier = Modifier.height(41f.dp),
+                    surfaceColor = searchSurface,
+                    blurDp = DockSettings.searchBlurDp
+                ) {
+                    BasicText(
+                        AppStrings.pick("Chọn", "Select"),
+                        style = TextStyle(
+                            titleColor,
+                            16f.sp,
+                            fontFamily = AppFonts.family(DockSettings.labelWeight),
+                            fontSynthesis = FontSynthesis.None
+                        )
+                    )
+                }
             }
         }
 
@@ -285,6 +301,31 @@ fun BottomTabsContent() {
                         fontSynthesis = FontSynthesis.None
                     )
                 )
+            }
+            if (selectedTabIndex == 0 && photoController.monthLabel.isNotEmpty()) {
+                // Month pill (10 per row): solid white/black, slightly see-through, rounded
+                val pillColor = if (isLightTheme) Color.White else Color.Black
+                val monthColor = if (isLightTheme) Color.Black else Color.White
+                val yearColor = if (isLightTheme) Color(0xFF747474) else Color(0xFF818181)
+                val pillStyle = TextStyle(
+                    monthColor,
+                    DockSettings.subtitleSizeSp.sp,
+                    fontFamily = AppFonts.family(DockSettings.subtitleWeight),
+                    fontSynthesis = FontSynthesis.None
+                )
+                Row(
+                    Modifier
+                        .padding(top = 4.dp)
+                        .background(
+                            pillColor.copy(alpha = DockSettings.pillOpacityPercent / 100f),
+                            RoundedCornerShape(DockSettings.pillRadiusDp.dp)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    BasicText(photoController.monthLabel, style = pillStyle)
+                    BasicText(photoController.yearLabel, style = pillStyle.copy(color = yearColor))
+                }
             }
         }
 

@@ -18,6 +18,8 @@ object DockSettings {
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
     const val DEFAULT_SUBTITLE_WEIGHT = 400
     const val DEFAULT_HEADER_DARKNESS_PERCENT = 25
+    const val DEFAULT_PILL_RADIUS_DP = 10
+    const val DEFAULT_PILL_OPACITY_PERCENT = 85
     const val DEFAULT_SEARCH_TRANSPARENCY_PERCENT = 100
     const val DEFAULT_SEARCH_BLUR_DP = 2
 
@@ -50,6 +52,12 @@ object DockSettings {
 
     /** Font weight (100..900) of the small line under the title. */
     var subtitleWeight by mutableIntStateOf(DEFAULT_SUBTITLE_WEIGHT)
+
+    /** Corner radius of the month pill, in dp. */
+    var pillRadiusDp by mutableFloatStateOf(DEFAULT_PILL_RADIUS_DP.toFloat())
+
+    /** Opacity of the month pill's white/black background, in percent. */
+    var pillOpacityPercent by mutableFloatStateOf(DEFAULT_PILL_OPACITY_PERCENT.toFloat())
 
     /** How dark the blurred header band is: 0 = no darkening, 100 = strongest. */
     var headerDarknessPercent by mutableFloatStateOf(DEFAULT_HEADER_DARKNESS_PERCENT.toFloat())

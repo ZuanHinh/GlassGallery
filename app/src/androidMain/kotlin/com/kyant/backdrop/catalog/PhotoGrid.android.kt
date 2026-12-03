@@ -342,8 +342,18 @@ actual fun PhotoGrid(
             GridTrack(lo, hi, !state.canScrollForward, !state.canScrollBackward)
         }.distinctUntilChanged().collect { t ->
             controller.atTop = t.atTop
+            val columns = COLUMN_LEVELS[levelIndex]
+            // 10 per row: month pill. 20 per row: nothing at all.
+            controller.monthLabel = ""
+            controller.yearLabel = ""
+            if (columns == 10 && photos.isNotEmpty() && t.hi >= t.lo && t.lo < photos.size) {
+                val c = Calendar.getInstance().apply { timeInMillis = photos[t.lo].dateMillis }
+                val m = c.get(Calendar.MONTH)
+                controller.monthLabel = if (vietnamese) "Tháng ${m + 1}" else EN_MONTHS[m]
+                controller.yearLabel = c.get(Calendar.YEAR).toString()
+            }
             controller.subtitle = when {
-                photos.isEmpty() -> ""
+                photos.isEmpty() || columns >= 10 -> ""
                 t.atNewest -> {
                     val n = photos.size
                     if (vietnamese) "$n mục" else if (n == 1) "1 item" else "$n items"

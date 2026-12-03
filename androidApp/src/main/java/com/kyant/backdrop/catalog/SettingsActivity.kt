@@ -83,6 +83,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HEADER_DARKNESS_PERCENT, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_PILL_RADIUS,
+            AppStrings.pick("Bo góc khung tháng/năm", "Month pill corner radius"),
+            AppStrings.pick("bo góc khung", "pill radius"),
+            AppStrings.pick("Khung trắng/đen quanh \"Tháng … năm\" khi xem 10 ảnh một hàng.", "The white/black pill around the month and year in the 10-per-row view."),
+            DockSettings.DEFAULT_PILL_RADIUS_DP, 0, 30, "dp"
+        ),
+        SettingSpec(
+            KEY_PILL_OPACITY,
+            AppStrings.pick("Độ đậm nền khung tháng/năm", "Month pill background opacity"),
+            AppStrings.pick("nền khung", "pill opacity"),
+            AppStrings.pick("100% = nền đặc, thấp hơn thì mờ nhẹ.", "100% = solid, lower values are slightly see-through."),
+            DockSettings.DEFAULT_PILL_OPACITY_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_SUBTITLE_SIZE,
             AppStrings.pick("Cỡ chữ dòng phụ dưới tiêu đề", "Subtitle size"),
             AppStrings.pick("chữ phụ", "subtitle"),
@@ -140,6 +154,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HEADER_BLUR = "header_blur_dp"
         const val KEY_TITLE_WEIGHT = "title_weight"
         const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
+        const val KEY_PILL_RADIUS = "pill_radius_dp"
+        const val KEY_PILL_OPACITY = "pill_opacity_percent"
         const val KEY_HEADER_DARKNESS = "header_darkness_percent"
         const val KEY_SUBTITLE_WEIGHT = "subtitle_weight"
         const val KEY_SEARCH_TRANSPARENCY = "search_transparency_percent"

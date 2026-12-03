@@ -72,6 +72,12 @@ class MainActivity : ComponentActivity() {
         DockSettings.headerDarknessPercent = prefs.getInt(
             SettingsActivity.KEY_HEADER_DARKNESS, DockSettings.DEFAULT_HEADER_DARKNESS_PERCENT
         ).toFloat()
+        DockSettings.pillRadiusDp = prefs.getInt(
+            SettingsActivity.KEY_PILL_RADIUS, DockSettings.DEFAULT_PILL_RADIUS_DP
+        ).toFloat()
+        DockSettings.pillOpacityPercent = prefs.getInt(
+            SettingsActivity.KEY_PILL_OPACITY, DockSettings.DEFAULT_PILL_OPACITY_PERCENT
+        ).toFloat()
         DockSettings.titleWeight = prefs.getInt(
             SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT
         )

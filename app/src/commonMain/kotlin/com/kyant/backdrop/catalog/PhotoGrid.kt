@@ -21,6 +21,10 @@ class PhotoGridController {
     /** True while the list is scrolled all the way to the oldest photo. */
     var atTop by mutableStateOf(false)
 
+    /** Month and year shown in a small pill (10 per row), e.g. "Tháng 12" and "2026". */
+    var monthLabel by mutableStateOf("")
+    var yearLabel by mutableStateOf("")
+
     /** Small line under the title: item count at the newest page, date range elsewhere. */
     var subtitle by mutableStateOf("")
 
