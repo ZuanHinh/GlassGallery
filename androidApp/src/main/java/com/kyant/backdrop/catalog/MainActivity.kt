@@ -69,6 +69,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.subtitleWeight = prefs.getInt(
             SettingsActivity.KEY_SUBTITLE_WEIGHT, DockSettings.DEFAULT_SUBTITLE_WEIGHT
         )
+        DockSettings.headerDarknessPercent = prefs.getInt(
+            SettingsActivity.KEY_HEADER_DARKNESS, DockSettings.DEFAULT_HEADER_DARKNESS_PERCENT
+        ).toFloat()
         DockSettings.titleWeight = prefs.getInt(
             SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT
         )

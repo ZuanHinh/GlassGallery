@@ -76,6 +76,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SUBTITLE_WEIGHT, 100, 900, ""
         ),
         SettingSpec(
+            KEY_HEADER_DARKNESS,
+            AppStrings.pick("Độ tối vùng mờ phía trên", "Header darkening"),
+            AppStrings.pick("tối tiêu đề", "header dark"),
+            AppStrings.pick("Làm tối nhẹ vùng mờ sau chữ \"Thư viện\". 0 = không tối.", "Slightly darkens the blurred band behind the title. 0 = no darkening."),
+            DockSettings.DEFAULT_HEADER_DARKNESS_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_SUBTITLE_SIZE,
             AppStrings.pick("Cỡ chữ dòng phụ dưới tiêu đề", "Subtitle size"),
             AppStrings.pick("chữ phụ", "subtitle"),
@@ -133,6 +140,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HEADER_BLUR = "header_blur_dp"
         const val KEY_TITLE_WEIGHT = "title_weight"
         const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
+        const val KEY_HEADER_DARKNESS = "header_darkness_percent"
         const val KEY_SUBTITLE_WEIGHT = "subtitle_weight"
         const val KEY_SEARCH_TRANSPARENCY = "search_transparency_percent"
         const val KEY_SEARCH_BLUR = "search_blur_dp"

@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.layout.layout
 import com.kyant.backdrop.catalog.SearchIcon
+import com.kyant.backdrop.catalog.SelectIcon
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.StrokeCap
@@ -195,12 +196,14 @@ fun BottomTabsContent() {
 
         // Live progressive blur from the top edge down past the title: strong over the status bar
         // and title, then softening gradually. Two layers (strong + light) make the ramp smooth.
-        val blurTint = if (isLightTheme) Color.White else Color.Black
+        // Black tint darkens the band slightly so the white title stays readable
+        val blurTint = Color.Black
+        val darkness = DockSettings.headerDarknessPercent / 100f * 0.6f
         Box(Modifier.align(Alignment.TopStart)) {
             val strongBlur = DockSettings.headerBlurDp
             if (strongBlur > 0f) {
-                HeaderBlur(glassBackdrop, statusBarHeight, (strongBlur / 3f).dp, LightFade, blurTint, 0.10f)
-                HeaderBlur(glassBackdrop, statusBarHeight, strongBlur.dp, StrongFade, blurTint, 0.25f)
+                HeaderBlur(glassBackdrop, statusBarHeight, (strongBlur / 3f).dp, LightFade, blurTint, darkness * 0.4f)
+                HeaderBlur(glassBackdrop, statusBarHeight, strongBlur.dp, StrongFade, blurTint, darkness)
             }
         }
 
@@ -213,6 +216,45 @@ fun BottomTabsContent() {
                 .graphicsLayer { alpha = topProgress }
                 .background(bandColor)
         )
+
+        // Surface of the transparent glass buttons (search and select)
+        val searchSurface = (if (isLightTheme) Color.White else Color.Black)
+            .copy(alpha = (1f - DockSettings.searchTransparencyPercent / 100f) * 0.8f)
+
+        // "Select" button, level with the title and at the right edge
+        if (selectedTabIndex == 0) {
+            val selectPainter = rememberVectorPainter(SelectIcon)
+            LiquidButton(
+                onClick = { /* selection mode comes later */ },
+                backdrop = glassBackdrop,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 16f.dp, end = 20f.dp)
+                    .height(41f.dp),
+                surfaceColor = searchSurface,
+                blurDp = DockSettings.searchBlurDp
+            ) {
+                Box(
+                    Modifier
+                        .size(20f.dp)
+                        .paint(
+                            selectPainter,
+                            colorFilter = ColorFilter.tint(titleColor),
+                            contentScale = ContentScale.Fit
+                        )
+                )
+                BasicText(
+                    AppStrings.pick("Chọn", "Select"),
+                    style = TextStyle(
+                        titleColor,
+                        16f.sp,
+                        fontFamily = AppFonts.family(DockSettings.labelWeight),
+                        fontSynthesis = FontSynthesis.None
+                    )
+                )
+            }
+        }
 
         // Large page title + small subtitle (change with the selected tab)
         Column(
@@ -323,8 +365,6 @@ fun BottomTabsContent() {
         }
 
         // Search button: a Transparent Liquid Button next to the dock
-        val searchSurface = (if (isLightTheme) Color.White else Color.Black)
-            .copy(alpha = (1f - DockSettings.searchTransparencyPercent / 100f) * 0.8f)
         val searchPainter = rememberVectorPainter(SearchIcon)
         LiquidButton(
             onClick = { /* the search screen comes later */ },

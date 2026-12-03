@@ -17,6 +17,7 @@ object DockSettings {
     const val DEFAULT_LABEL_WEIGHT = 400
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
     const val DEFAULT_SUBTITLE_WEIGHT = 400
+    const val DEFAULT_HEADER_DARKNESS_PERCENT = 25
     const val DEFAULT_SEARCH_TRANSPARENCY_PERCENT = 100
     const val DEFAULT_SEARCH_BLUR_DP = 2
 
@@ -49,6 +50,9 @@ object DockSettings {
 
     /** Font weight (100..900) of the small line under the title. */
     var subtitleWeight by mutableIntStateOf(DEFAULT_SUBTITLE_WEIGHT)
+
+    /** How dark the blurred header band is: 0 = no darkening, 100 = strongest. */
+    var headerDarknessPercent by mutableFloatStateOf(DEFAULT_HEADER_DARKNESS_PERCENT.toFloat())
 
     /** Transparency of the search button: 100 = fully transparent glass. */
     var searchTransparencyPercent by mutableFloatStateOf(DEFAULT_SEARCH_TRANSPARENCY_PERCENT.toFloat())

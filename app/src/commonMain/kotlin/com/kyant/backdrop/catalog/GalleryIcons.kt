@@ -79,3 +79,19 @@ internal val SearchIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** "Chọn" button: Cupertino Icons "line_horizontal_3_decrease". */
+internal val SelectIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "Select",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M20.1 146.3Q0 146.3 0 126.2Q0 105 20.1 105H490.8Q500.2 105 506.1 110.9Q512 116.8 512 126.2Q512 146.3 490.8 146.3ZM73.1 276.1Q53.1 276.1 53.1 256Q53.1 235.9 73.1 235.9H438.9Q460.1 235.9 460.1 256Q460.1 276.1 438.9 276.1ZM125.1 407Q105 407 105 385.8Q105 365.7 125.1 365.7H386.9Q408.2 365.7 408.2 385.8Q408.2 395.2 402.3 401.1Q396.4 407 386.9 407Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}

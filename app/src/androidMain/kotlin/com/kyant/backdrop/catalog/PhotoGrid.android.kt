@@ -511,6 +511,9 @@ private suspend fun scrollLinear(
     toBottom: Boolean
 ) {
     if (count == 0) return
+    // Already there: a second tap must not move anything
+    if (toBottom && !state.canScrollForward) return
+    if (!toBottom && !state.canScrollBackward) return
     val info = state.layoutInfo
     val first = info.visibleItemsInfo.firstOrNull() ?: return
     val rowHeight = first.size.height + spacingPx
@@ -525,7 +528,8 @@ private suspend fun scrollLinear(
         state.animateScrollBy(distance, tween(durationMillis = 500, easing = LinearEasing))
     }
     // Land exactly on the end, in case the estimate was a pixel or two off
-    state.scrollToItem(if (toBottom) count - 1 else 0)
+    if (toBottom && state.canScrollForward) state.scrollToItem(count - 1)
+    if (!toBottom && state.canScrollBackward) state.scrollToItem(0)
 }
 
 @Composable
