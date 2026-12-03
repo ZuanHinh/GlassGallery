@@ -66,6 +66,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.searchBlurDp = prefs.getInt(
             SettingsActivity.KEY_SEARCH_BLUR, DockSettings.DEFAULT_SEARCH_BLUR_DP
         ).toFloat()
+        DockSettings.subtitleWeight = prefs.getInt(
+            SettingsActivity.KEY_SUBTITLE_WEIGHT, DockSettings.DEFAULT_SUBTITLE_WEIGHT
+        )
         DockSettings.titleWeight = prefs.getInt(
             SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT
         )

@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /*
- * The two tab icons below are glyphs from "Cupertino Icons" (cupertino_icons, Flutter),
+ * The icons below are glyphs from "Cupertino Icons" (cupertino_icons, Flutter),
  * converted to vector paths on a 512 x 512 viewport. They are used under the MIT License:
  *
  * The MIT License (MIT)
@@ -59,6 +59,22 @@ internal val CollectionsTabIcon: ImageVector by lazy {
     ).apply {
         addPath(
             pathData = addPathNodes("M120.5 43Q122.5 15 151.5 15H365.5Q394.5 15 396.5 43ZM74.5 102Q78.5 72 108.5 72H404.5Q434.5 72 438.5 102ZM93.5 497Q26.5 497 26.5 431V203Q26.5 137 93.5 137H418.5Q485.5 137 485.5 203V431Q485.5 497 418.5 497Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** Search button: Cupertino Icons "search" (cupertino-icons.web.app). */
+internal val SearchIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "Search",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M209.6 414.1Q124.2 414.1 63.4 353.3Q2.5 292.4 2.5 207.1Q2.5 121.7 63.4 60.9Q124.2 0 209.6 0Q294.9 0 355.8 60.9Q416.6 121.7 416.6 207.1Q416.6 276.1 374 332.5L500.7 459.3Q509.5 468.1 509.5 480.6Q509.5 494.4 500.7 503.2Q491.9 512 479.4 512Q465.6 512 456.8 503.2L330 375.2Q274.8 414.1 209.6 414.1ZM95.4 321.3Q143.1 368.9 209.6 368.9Q276.1 368.9 323.8 321.3Q371.5 273.6 371.5 207.1Q371.5 140.5 323.8 92.9Q276.1 45.2 209.6 45.2Q143.1 45.2 95.4 92.9Q47.7 140.5 47.7 207.1Q47.7 273.6 95.4 321.3Z"),
             fill = SolidColor(Color.Black)
         )
     }.build()

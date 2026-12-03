@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.layout.layout
+import com.kyant.backdrop.catalog.SearchIcon
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.StrokeCap
@@ -235,9 +237,9 @@ fun BottomTabsContent() {
                     photoController.subtitle,
                     Modifier.padding(top = 2.dp),
                     style = TextStyle(
-                        titleColor.copy(alpha = 0.8f),
+                        titleColor, // same pure white / black as the title
                         DockSettings.subtitleSizeSp.sp,
-                        fontFamily = AppFonts.family(400),
+                        fontFamily = AppFonts.family(DockSettings.subtitleWeight),
                         fontSynthesis = FontSynthesis.None
                     )
                 )
@@ -276,7 +278,19 @@ fun BottomTabsContent() {
                 LiquidBottomTab({ selectedTabIndex = index }) {
                     // The slot keeps its size, so the dock layout never changes; the icon is drawn
                     // at the chosen size around the slot's centre and shifted by the chosen offset.
-                    Box(Modifier.size(28f.dp), contentAlignment = Alignment.Center) {
+                    // A negative gap (icon closer to the label) shrinks the slot's reported height,
+                    // so the label moves up while the icon stays centred in its own slot.
+                    val pull = (-(6f + DockSettings.iconOffsetDp)).coerceAtLeast(0f)
+                    Box(
+                        Modifier
+                            .layout { measurable, constraints ->
+                                val placeable = measurable.measure(constraints)
+                                val h = (placeable.height - pull.dp.roundToPx()).coerceAtLeast(0)
+                                layout(placeable.width, h) { placeable.place(0, 0) }
+                            }
+                            .size(28f.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Box(
                             Modifier
                                 .requiredSize(DockSettings.iconSizeDp.dp)
@@ -311,6 +325,7 @@ fun BottomTabsContent() {
         // Search button: a Transparent Liquid Button next to the dock
         val searchSurface = (if (isLightTheme) Color.White else Color.Black)
             .copy(alpha = (1f - DockSettings.searchTransparencyPercent / 100f) * 0.8f)
+        val searchPainter = rememberVectorPainter(SearchIcon)
         LiquidButton(
             onClick = { /* the search screen comes later */ },
             backdrop = glassBackdrop,
@@ -322,24 +337,11 @@ fun BottomTabsContent() {
             surfaceColor = searchSurface,
             blurDp = DockSettings.searchBlurDp
         ) {
-            // Magnifying glass drawn with two strokes
+            // Cupertino Icons "search"
             Box(
                 Modifier
                     .size(28f.dp)
-                    .drawBehind {
-                        val stroke = 3f.dp.toPx()
-                        val r = size.width * 0.34f
-                        val c = Offset(size.width * 0.43f, size.height * 0.43f)
-                        drawCircle(color = contentColor, radius = r, center = c, style = Stroke(stroke))
-                        val d = r * 0.7071f
-                        drawLine(
-                            color = contentColor,
-                            start = Offset(c.x + d, c.y + d),
-                            end = Offset(size.width * 0.92f, size.height * 0.92f),
-                            strokeWidth = stroke,
-                            cap = StrokeCap.Round
-                        )
-                    }
+                    .paint(searchPainter, colorFilter = iconColorFilter, contentScale = ContentScale.Fit)
             )
         }
     }

@@ -69,6 +69,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SEARCH_BLUR_DP, 0, 30, "dp"
         ),
         SettingSpec(
+            KEY_SUBTITLE_WEIGHT,
+            AppStrings.pick("Độ đậm chữ dòng phụ dưới tiêu đề", "Subtitle font weight"),
+            AppStrings.pick("đậm chữ phụ", "subtitle weight"),
+            AppStrings.pick("Cùng thang 100–900 như trên.", "Same 100–900 scale as above."),
+            DockSettings.DEFAULT_SUBTITLE_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
             KEY_SUBTITLE_SIZE,
             AppStrings.pick("Cỡ chữ dòng phụ dưới tiêu đề", "Subtitle size"),
             AppStrings.pick("chữ phụ", "subtitle"),
@@ -126,6 +133,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HEADER_BLUR = "header_blur_dp"
         const val KEY_TITLE_WEIGHT = "title_weight"
         const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
+        const val KEY_SUBTITLE_WEIGHT = "subtitle_weight"
         const val KEY_SEARCH_TRANSPARENCY = "search_transparency_percent"
         const val KEY_SEARCH_BLUR = "search_blur_dp"
         const val KEY_LABEL_WEIGHT = "label_weight"
