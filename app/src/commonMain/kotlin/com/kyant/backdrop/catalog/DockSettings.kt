@@ -16,6 +16,8 @@ object DockSettings {
     const val DEFAULT_TITLE_WEIGHT = 700
     const val DEFAULT_LABEL_WEIGHT = 400
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
+    const val DEFAULT_SEARCH_TRANSPARENCY_PERCENT = 100
+    const val DEFAULT_SEARCH_BLUR_DP = 2
 
     /** Opacity of the dock's glass tint: 0f = fully transparent, 1f = opaque. */
     var containerAlpha by mutableFloatStateOf(1f - DEFAULT_DOCK_TRANSPARENCY_PERCENT / 100f)
@@ -43,6 +45,12 @@ object DockSettings {
 
     /** Size of the small line under the page title, in sp. */
     var subtitleSizeSp by mutableFloatStateOf(DEFAULT_SUBTITLE_SIZE_SP.toFloat())
+
+    /** Transparency of the search button: 100 = fully transparent glass. */
+    var searchTransparencyPercent by mutableFloatStateOf(DEFAULT_SEARCH_TRANSPARENCY_PERCENT.toFloat())
+
+    /** Blur behind the search button, in dp. */
+    var searchBlurDp by mutableFloatStateOf(DEFAULT_SEARCH_BLUR_DP.toFloat())
 
     fun setDockTransparencyPercent(percent: Int) {
         containerAlpha = 1f - percent.coerceIn(0, 100) / 100f

@@ -14,6 +14,11 @@ class MainActivity : ComponentActivity() {
 
         // Pretendard (variable font): one file, any weight
         installAppFonts(this)
+
+        // The status bar icons follow the title colour
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        SystemBars.onChange = { light -> insetsController.isAppearanceLightStatusBars = !light }
+        insetsController.isAppearanceLightStatusBars = !SystemBars.lightIcons
         installAppLanguage()
 
         setContent {
@@ -54,6 +59,12 @@ class MainActivity : ComponentActivity() {
         ).toFloat()
         DockSettings.subtitleSizeSp = prefs.getInt(
             SettingsActivity.KEY_SUBTITLE_SIZE, DockSettings.DEFAULT_SUBTITLE_SIZE_SP
+        ).toFloat()
+        DockSettings.searchTransparencyPercent = prefs.getInt(
+            SettingsActivity.KEY_SEARCH_TRANSPARENCY, DockSettings.DEFAULT_SEARCH_TRANSPARENCY_PERCENT
+        ).toFloat()
+        DockSettings.searchBlurDp = prefs.getInt(
+            SettingsActivity.KEY_SEARCH_BLUR, DockSettings.DEFAULT_SEARCH_BLUR_DP
         ).toFloat()
         DockSettings.titleWeight = prefs.getInt(
             SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT

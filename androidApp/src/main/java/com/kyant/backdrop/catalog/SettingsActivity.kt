@@ -55,6 +55,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HEADER_BLUR_DP, 0, 60, "dp"
         ),
         SettingSpec(
+            KEY_SEARCH_TRANSPARENCY,
+            AppStrings.pick("Độ trong suốt của nút tìm kiếm", "Search button transparency"),
+            AppStrings.pick("nút tìm kiếm", "search"),
+            AppStrings.pick("100% = kính trong suốt hoàn toàn, thấp hơn thì nền đặc dần.", "100% = fully transparent glass, lower values make it more solid."),
+            DockSettings.DEFAULT_SEARCH_TRANSPARENCY_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_SEARCH_BLUR,
+            AppStrings.pick("Độ mờ nền của nút tìm kiếm", "Search button background blur"),
+            AppStrings.pick("mờ nút tìm kiếm", "search blur"),
+            AppStrings.pick("Độ mờ của nội dung phía sau nút.", "How much the content behind the button is blurred."),
+            DockSettings.DEFAULT_SEARCH_BLUR_DP, 0, 30, "dp"
+        ),
+        SettingSpec(
             KEY_SUBTITLE_SIZE,
             AppStrings.pick("Cỡ chữ dòng phụ dưới tiêu đề", "Subtitle size"),
             AppStrings.pick("chữ phụ", "subtitle"),
@@ -112,6 +126,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HEADER_BLUR = "header_blur_dp"
         const val KEY_TITLE_WEIGHT = "title_weight"
         const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
+        const val KEY_SEARCH_TRANSPARENCY = "search_transparency_percent"
+        const val KEY_SEARCH_BLUR = "search_blur_dp"
         const val KEY_LABEL_WEIGHT = "label_weight"
     }
 }

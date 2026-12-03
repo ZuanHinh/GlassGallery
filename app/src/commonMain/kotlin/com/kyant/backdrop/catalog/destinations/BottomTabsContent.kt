@@ -27,6 +27,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.kyant.backdrop.catalog.SystemBars
+import com.kyant.backdrop.catalog.components.LiquidButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -165,8 +173,14 @@ fun BottomTabsContent() {
         // At the oldest photo the title turns black on a white band (animated)
         val topTarget = if (selectedTabIndex == 0 && photoController.atTop) 1f else 0f
         val topProgress by animateFloatAsState(topTarget, tween(300))
+        // Library: white over photos, the theme colour once the white/black band is shown.
+        // Collections: always the theme colour (black in light mode, white in dark mode).
+        val bandColor = if (isLightTheme) Color.White else Color.Black
         val titleColor =
-            if (selectedTabIndex == 0) lerp(Color.White, Color.Black, topProgress) else Color.Black
+            if (selectedTabIndex == 0) lerp(Color.White, contentColor, topProgress) else contentColor
+
+        // Status bar icons follow the title colour
+        SideEffect { SystemBars.lightIcons = titleColor.luminance() > 0.5f }
 
         if (selectedTabIndex == 0) {
             PhotoGrid(
@@ -196,7 +210,7 @@ fun BottomTabsContent() {
                 .fillMaxWidth()
                 .height(headerHeight)
                 .graphicsLayer { alpha = topProgress }
-                .background(Color.White)
+                .background(bandColor)
         )
 
         // Large page title + small subtitle (change with the selected tab)
@@ -293,6 +307,41 @@ fun BottomTabsContent() {
                     )
                 }
             }
+        }
+
+        // Search button: a Transparent Liquid Button next to the dock
+        val searchSurface = (if (isLightTheme) Color.White else Color.Black)
+            .copy(alpha = (1f - DockSettings.searchTransparencyPercent / 100f) * 0.8f)
+        LiquidButton(
+            onClick = { /* the search screen comes later */ },
+            backdrop = glassBackdrop,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 20f.dp, bottom = DockBottomMargin)
+                .size(DockHeight),
+            surfaceColor = searchSurface,
+            blurDp = DockSettings.searchBlurDp
+        ) {
+            // Magnifying glass drawn with two strokes
+            Box(
+                Modifier
+                    .size(28f.dp)
+                    .drawBehind {
+                        val stroke = 3f.dp.toPx()
+                        val r = size.width * 0.34f
+                        val c = Offset(size.width * 0.43f, size.height * 0.43f)
+                        drawCircle(color = contentColor, radius = r, center = c, style = Stroke(stroke))
+                        val d = r * 0.7071f
+                        drawLine(
+                            color = contentColor,
+                            start = Offset(c.x + d, c.y + d),
+                            end = Offset(size.width * 0.92f, size.height * 0.92f),
+                            strokeWidth = stroke,
+                            cap = StrokeCap.Round
+                        )
+                    }
+            )
         }
     }
 }
