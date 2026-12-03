@@ -184,6 +184,8 @@ private fun queryPhotos(context: Context): List<Photo> {
         }
     } catch (_: Exception) {
     }
+    // Oldest to newest by the date the photo was taken (MediaStore's own order mixes years)
+    result.sortWith(compareBy<Photo>({ it.dateMillis }, { it.id }))
     return result
 }
 
@@ -534,10 +536,12 @@ private fun StickyMonthPills(
     var firstIdx = Int.MAX_VALUE
     var lastIdx = -1
     val rowTop = HashMap<Int, Int>()
+    val rowHeight = HashMap<Int, Int>()
     for (it in items) {
         firstIdx = min(firstIdx, it.index)
         lastIdx = max(lastIdx, it.index)
         rowTop[it.index] = it.offset.y
+        rowHeight[it.index] = it.size.height
     }
 
     val dark = isSystemInDarkTheme()
@@ -557,11 +561,16 @@ private fun StickyMonthPills(
             val nextStart = if (k + 1 < runs.size) runs[k + 1].start else Int.MAX_VALUE
             if (run.start > lastIdx || nextStart <= firstIdx) continue
             // The first month never detaches downwards; others follow their first photo's row
-            val startY = if (k == 0) null else rowTop[run.start]
+            // Once detached it sits in the vertical middle of that photo's row
+            fun centred(idx: Int): Int? {
+                val t = rowTop[idx] ?: return null
+                return t + ((rowHeight[idx] ?: 0) - pillHeight) / 2
+            }
+            val startY = if (k == 0) null else centred(run.start)
             var y = if (startY == null) topPx else max(topPx, startY)
             // Pushed up by the next month's pill
-            val nextY = rowTop[nextStart]
-            if (nextY != null) y = min(y, nextY - pillHeight)
+            val nextY = centred(nextStart)
+            if (nextY != null) y = min(y, max(topPx, nextY) - pillHeight)
             Row(
                 Modifier
                     .padding(start = 20.dp)

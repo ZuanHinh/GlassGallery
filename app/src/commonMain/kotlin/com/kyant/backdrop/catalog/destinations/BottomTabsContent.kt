@@ -175,8 +175,8 @@ fun BottomTabsContent() {
             bottom = navBottom + DockBottomMargin + DockHeight + 8.dp
         )
 
-        // The sticky month pill (10 per row) rests just under the title
-        SideEffect { photoController.stickyTop = statusBarHeight + 61f.dp }
+        // The sticky month pill (10 per row) rests just below the blurred header band
+        SideEffect { photoController.stickyTop = statusBarHeight + TitleZone + StrongFade }
 
         // At the oldest photo the title turns black on a white band (animated)
         val topTarget = if (selectedTabIndex == 0 && photoController.atTop) 1f else 0f
