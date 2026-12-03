@@ -40,6 +40,10 @@ fun WithAppleOverscroll(content: @Composable () -> Unit) {
 @OptIn(ExperimentalFoundationApi::class)
 private object AppleOverscrollFactory : OverscrollFactory {
     override fun createOverscrollEffect(): OverscrollEffect = RubberBandOverscrollEffect()
+
+    override fun hashCode(): Int = 1
+
+    override fun equals(other: Any?): Boolean = other === this
 }
 
 private class RubberBandOverscrollEffect : OverscrollEffect {
