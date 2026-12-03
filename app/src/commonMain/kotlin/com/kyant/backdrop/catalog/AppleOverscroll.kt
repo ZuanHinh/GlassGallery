@@ -1,6 +1,5 @@
 package com.kyant.backdrop.catalog
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -47,18 +46,13 @@ private object AppleOverscrollFactory : OverscrollFactory {
 }
 
 private class RubberBandOverscrollEffect : OverscrollEffect {
-    /** How far the finger went past the end, in px. Positive = past the top. */
-    private var raw by mutableFloatStateOf(0f)
+    /** How far the content is pulled past the end, in px. Positive = past the top. */
+    private var offset by mutableFloatStateOf(0f)
     private var extent = 1f
 
-    override val isInProgress: Boolean get() = raw != 0f
+    override val isInProgress: Boolean get() = offset != 0f
 
-    /** iOS rubber band curve: the further you pull, the less it moves. */
-    private fun visual(): Float {
-        val x = abs(raw)
-        val moved = extent * (1f - 1f / (x * 0.55f / extent + 1f))
-        return if (raw < 0f) -moved else moved
-    }
+    private fun visual(): Float = offset
 
     override fun applyToScroll(
         delta: Offset,
@@ -69,15 +63,21 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
         if (d == 0f || source != NestedScrollSource.UserInput) return performScroll(delta)
 
         var remaining = d
-        // Pulling back toward the edge first undoes the stretch
-        if (raw != 0f && (raw > 0f) != (remaining > 0f)) {
-            val back = if (abs(remaining) < abs(raw)) remaining else -raw
-            raw += back
+        // Moving back toward the edge: the content follows the finger one to one, so a swipe
+        // in the other direction is picked up immediately.
+        if (offset != 0f && (offset > 0f) != (remaining > 0f)) {
+            val back = if (abs(remaining) < abs(offset)) remaining else -offset
+            offset += back
             remaining -= back
         }
         val consumed = if (remaining != 0f) performScroll(Offset(delta.x, remaining)).y else 0f
         val over = remaining - consumed
-        if (over != 0f) raw += over
+        if (over != 0f) {
+            // Pulling further: the content moves less and less (iOS-style resistance)
+            val limit = extent * 0.45f
+            val resistance = 0.55f * (1f - abs(offset) / limit).coerceIn(0f, 1f)
+            offset += over * resistance
+        }
         return delta
     }
 
@@ -85,25 +85,25 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
         velocity: Velocity,
         performFling: suspend (Velocity) -> Velocity
     ) {
-        if (raw != 0f) {
-            // Released while stretched: settle back
+        if (offset != 0f) {
+            // Released while stretched: settle back smoothly
             performFling(Velocity.Zero)
-            settle(0f)
+            settle(0f, dampingRatio = 1f, stiffness = 260f)
         } else {
             val left = performFling(velocity).y
             // The fling ran into the end: a small bounce, like iOS
-            if (left != 0f) settle(left * 0.12f)
+            if (left != 0f) settle(left * 0.1f, dampingRatio = 0.8f, stiffness = 220f)
         }
     }
 
-    private suspend fun settle(initialVelocity: Float) {
+    private suspend fun settle(initialVelocity: Float, dampingRatio: Float, stiffness: Float) {
         animate(
-            initialValue = raw,
+            initialValue = offset,
             targetValue = 0f,
             initialVelocity = initialVelocity,
-            animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
-        ) { value, _ -> raw = value }
-        raw = 0f
+            animationSpec = spring(dampingRatio = dampingRatio, stiffness = stiffness)
+        ) { value, _ -> offset = value }
+        offset = 0f
     }
 
     override val node: DelegatableNode = object : Modifier.Node(), LayoutModifierNode {
