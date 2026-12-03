@@ -3,6 +3,7 @@ package com.kyant.backdrop.catalog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.dp
@@ -15,6 +16,13 @@ class PhotoGridController {
         private set
     var oldestRequest by mutableIntStateOf(0)
         private set
+
+    // Kept here (not inside the screen) so switching tab and coming back changes nothing:
+    // same zoom level, same scroll position per level, same photo list.
+    val gridStates: List<LazyGridState> = List(5) { LazyGridState() }
+    var levelIndex by mutableIntStateOf(2)
+    var didInitialScroll: Boolean = false
+    var photoCache: Any? = null
 
     /** Number of photos in the library. */
     var totalCount by mutableIntStateOf(0)

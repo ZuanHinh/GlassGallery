@@ -1,6 +1,21 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.key
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,7 +60,8 @@ fun SettingsScreen(
     specs: List<SettingSpec>,
     initial: (SettingSpec) -> Int,
     onChange: (SettingSpec, Int) -> Unit,
-    licenseText: String
+    licenses: List<LicenseEntry>,
+    nav: SettingsNav
 ) {
     val dark = isSystemInDarkTheme()
     val background = if (dark) Color(0xFF121212) else Color.White
@@ -60,26 +76,32 @@ fun SettingsScreen(
     val bold = AppFonts.family(700)
     val regular = AppFonts.family(400)
 
-    SelectionContainer {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(background)
-                .windowInsetsPadding(WindowInsets.systemBars)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp)
-        ) {
-            BasicText(
-                AppStrings.pick("Cài đặt giao diện", "Appearance settings"),
-                style = TextStyle(textColor, 24.sp, fontFamily = bold)
-            )
-            BasicText(
-                AppStrings.pick("Số liệu hiện tại: ", "Current values: ") + specs.joinToString(", ") {
-                    "${it.short} ${values[it.key]}${it.unit}"
-                },
-                modifier = Modifier.padding(top = 12.dp),
-                style = TextStyle(textColor, 14.sp, fontFamily = regular)
-            )
+    val rowColor = if (dark) Color(0xFF444444) else Color(0xFFE9E9EE)
+    val chevronColor = if (dark) Color(0xFF9A9A9A) else Color(0xFFB0B0B5)
+
+    WithAppleOverscroll {
+        SelectionContainer {
+            when (val page = nav.page) {
+                SettingsPage.Main -> key("main") {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .background(background)
+                            .windowInsetsPadding(WindowInsets.systemBars)
+                            .verticalScroll(rememberScrollState())
+                            .padding(24.dp)
+                    ) {
+                        BasicText(
+                            AppStrings.pick("Cài đặt giao diện", "Appearance settings"),
+                            style = TextStyle(textColor, 24.sp, fontFamily = bold)
+                        )
+                        BasicText(
+                            AppStrings.pick("Số liệu hiện tại: ", "Current values: ") + specs.joinToString(", ") {
+                                "${it.short} ${values[it.key]}${it.unit}"
+                            },
+                            modifier = Modifier.padding(top = 12.dp),
+                            style = TextStyle(textColor, 14.sp, fontFamily = regular)
+                        )
 
             specs.forEach { spec ->
                 val current = values[spec.key] ?: spec.default
@@ -117,16 +139,144 @@ fun SettingsScreen(
                 }
             }
 
-            BasicText(
-                AppStrings.pick("Giấy phép phông chữ Pretendard", "Pretendard font license"),
-                modifier = Modifier.padding(top = 36.dp),
-                style = TextStyle(textColor, 18.sp, fontFamily = bold)
-            )
-            BasicText(
-                licenseText,
-                modifier = Modifier.padding(top = 8.dp).alpha(0.7f),
-                style = TextStyle(textColor, 11.sp, fontFamily = regular)
-            )
+
+                        // Licences: one rounded row that opens its own page
+                        Box(Modifier.padding(top = 40.dp)) {
+                            SettingsRow(
+                                title = AppStrings.pick("Giấy phép", "Licences"),
+                                subtitle = null,
+                                rowColor = rowColor,
+                                chevronColor = chevronColor,
+                                textColor = textColor,
+                                font = regular,
+                                showSealIcon = true,
+                                onClick = { nav.page = SettingsPage.Licenses }
+                            )
+                        }
+                    }
+                }
+
+                SettingsPage.Licenses -> key("licenses") {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .background(background)
+                            .windowInsetsPadding(WindowInsets.systemBars)
+                            .verticalScroll(rememberScrollState())
+                            .padding(24.dp)
+                    ) {
+                        BasicText(
+                            "‹ " + AppStrings.pick("Cài đặt", "Settings"),
+                            modifier = Modifier.clickable { nav.back() },
+                            style = TextStyle(accent, 17.sp, fontFamily = regular)
+                        )
+                        BasicText(
+                            AppStrings.pick("Giấy phép", "Licences"),
+                            modifier = Modifier.padding(top = 16.dp, bottom = 20.dp),
+                            style = TextStyle(textColor, 28.sp, fontFamily = bold)
+                        )
+                        licenses.forEachIndexed { i, entry ->
+                            Box(Modifier.padding(bottom = 12.dp)) {
+                                SettingsRow(
+                                    title = entry.title,
+                                    subtitle = entry.subtitle,
+                                    rowColor = rowColor,
+                                    chevronColor = chevronColor,
+                                    textColor = textColor,
+                                    font = regular,
+                                    showSealIcon = false,
+                                    onClick = { nav.page = SettingsPage.License(i) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                is SettingsPage.License -> key("license-${page.index}") {
+                    val entry = licenses.getOrNull(page.index)
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .background(background)
+                            .windowInsetsPadding(WindowInsets.systemBars)
+                            .verticalScroll(rememberScrollState())
+                            .padding(24.dp)
+                    ) {
+                        BasicText(
+                            "‹ " + AppStrings.pick("Giấy phép", "Licences"),
+                            modifier = Modifier.clickable { nav.back() },
+                            style = TextStyle(accent, 17.sp, fontFamily = regular)
+                        )
+                        BasicText(
+                            entry?.title ?: "",
+                            modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
+                            style = TextStyle(textColor, 24.sp, fontFamily = bold)
+                        )
+                        BasicText(
+                            entry?.text ?: "",
+                            style = TextStyle(textColor, 12.sp, fontFamily = regular)
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+/** Fully rounded row in the iOS Settings style: blue rounded-square icon, title, chevron. */
+@Composable
+private fun SettingsRow(
+    title: String,
+    subtitle: String?,
+    rowColor: Color,
+    chevronColor: Color,
+    textColor: Color,
+    font: FontFamily,
+    showSealIcon: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+            .clip(RoundedCornerShape(50))
+            .background(rowColor)
+            .clickable(onClick = onClick)
+            .padding(start = 18.dp, end = 22.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showSealIcon) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF4DCEFF)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .size(26.dp)
+                        .paint(
+                            rememberVectorPainter(SealIcon),
+                            colorFilter = ColorFilter.tint(Color.White),
+                            contentScale = ContentScale.Fit
+                        )
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+        } else {
+            Spacer(Modifier.width(6.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            BasicText(title, style = TextStyle(textColor, 17.sp, fontFamily = font))
+            if (subtitle != null) {
+                BasicText(
+                    subtitle,
+                    modifier = Modifier.alpha(0.6f),
+                    style = TextStyle(textColor, 12.sp, fontFamily = font)
+                )
+            }
+        }
+        BasicText("›", style = TextStyle(chevronColor, 26.sp, fontFamily = font))
     }
 }

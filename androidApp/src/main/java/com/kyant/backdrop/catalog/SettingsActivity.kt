@@ -2,6 +2,7 @@ package com.kyant.backdrop.catalog
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 
@@ -83,6 +84,62 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HEADER_DARKNESS_PERCENT, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_DOCK_HL_ANGLE,
+            AppStrings.pick("Góc viền sáng – thanh dock", "Rim light angle – Dock"),
+            AppStrings.pick("góc sáng dock", "dock angle"),
+            AppStrings.pick("0–360°. 45 = chéo (mặc định), 90 hoặc 270 = dọc (trên/dưới), 0 hoặc 180 = ngang.", "0–360°. 45 = diagonal (default), 90 or 270 = vertical (top/bottom), 0 or 180 = horizontal."),
+            DockSettings.DEFAULT_HIGHLIGHT_ANGLE, 0, 360, "°"
+        ),
+        SettingSpec(
+            KEY_DOCK_HL_BRIGHTNESS,
+            AppStrings.pick("Độ sáng viền sáng – thanh dock", "Rim light brightness – Dock"),
+            AppStrings.pick("độ sáng dock", "dock bright"),
+            AppStrings.pick("100% = như hiện tại, giảm xuống nếu thấy trắng quá. 0 = tắt viền sáng.", "100% = current look, lower it if it looks too white. 0 = no rim light."),
+            DockSettings.DEFAULT_HIGHLIGHT_BRIGHTNESS, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_DOCK_REFRACTION,
+            AppStrings.pick("Độ khúc xạ – thanh dock", "Refraction strength – Dock"),
+            AppStrings.pick("khúc xạ dock", "dock refraction"),
+            AppStrings.pick("100% = như hiện tại. 0 = không khúc xạ, 200 = mạnh gấp đôi.", "100% = current look. 0 = none, 200 = twice as strong."),
+            DockSettings.DEFAULT_REFRACTION_PERCENT, 0, 200, "%"
+        ),
+        SettingSpec(
+            KEY_BTN_HL_ANGLE,
+            AppStrings.pick("Góc viền sáng – nút (tìm kiếm + cạnh tiêu đề)", "Rim light angle – Buttons (search + next to title)"),
+            AppStrings.pick("góc sáng nút", "btn angle"),
+            AppStrings.pick("0–360°. 45 = chéo (mặc định), 90 hoặc 270 = dọc (trên/dưới), 0 hoặc 180 = ngang.", "0–360°. 45 = diagonal (default), 90 or 270 = vertical (top/bottom), 0 or 180 = horizontal."),
+            DockSettings.DEFAULT_HIGHLIGHT_ANGLE, 0, 360, "°"
+        ),
+        SettingSpec(
+            KEY_BTN_HL_BRIGHTNESS,
+            AppStrings.pick("Độ sáng viền sáng – nút (tìm kiếm + cạnh tiêu đề)", "Rim light brightness – Buttons (search + next to title)"),
+            AppStrings.pick("độ sáng nút", "btn bright"),
+            AppStrings.pick("100% = như hiện tại, giảm xuống nếu thấy trắng quá. 0 = tắt viền sáng.", "100% = current look, lower it if it looks too white. 0 = no rim light."),
+            DockSettings.DEFAULT_HIGHLIGHT_BRIGHTNESS, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_BTN_REFRACTION,
+            AppStrings.pick("Độ khúc xạ – nút (tìm kiếm + cạnh tiêu đề)", "Refraction strength – Buttons (search + next to title)"),
+            AppStrings.pick("khúc xạ nút", "btn refraction"),
+            AppStrings.pick("100% = như hiện tại. 0 = không khúc xạ, 200 = mạnh gấp đôi.", "100% = current look. 0 = none, 200 = twice as strong."),
+            DockSettings.DEFAULT_REFRACTION_PERCENT, 0, 200, "%"
+        ),
+        SettingSpec(
+            KEY_PILL_WEIGHT,
+            AppStrings.pick("Độ đậm chữ khung tháng/năm (10 ảnh/hàng)", "Month pill font weight (10 per row)"),
+            AppStrings.pick("đậm khung tháng", "pill weight"),
+            AppStrings.pick("Riêng cho dạng 10 ảnh một hàng, tách khỏi dòng phụ của các dạng khác. Thang 100–900.", "Only for the 10-per-row view, separate from the subtitle of the other views. Scale 100–900."),
+            DockSettings.DEFAULT_PILL_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_PINCH_SENSITIVITY,
+            AppStrings.pick("Độ nhạy khi chụm ngón tay đổi dạng xem", "Pinch zoom sensitivity"),
+            AppStrings.pick("độ nhạy chụm", "pinch"),
+            AppStrings.pick("100% = mặc định. Cao hơn thì chụm/giãn ít cũng nhảy nhiều mức.", "100% = default. Higher values change more levels with a smaller pinch."),
+            DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
+        ),
+        SettingSpec(
             KEY_PILL_RADIUS,
             AppStrings.pick("Bo góc khung tháng/năm", "Month pill corner radius"),
             AppStrings.pick("bo góc khung", "pill radius"),
@@ -141,18 +198,46 @@ class SettingsActivity : ComponentActivity() {
         title = AppStrings.pick("Cài đặt giao diện", "Appearance settings")
 
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        val license = try {
-            assets.open("licenses/Pretendard-OFL.txt").bufferedReader().use { it.readText() }
+        fun asset(name: String, fallback: String) = try {
+            assets.open("licenses/$name").bufferedReader().use { it.readText() }
         } catch (_: Exception) {
-            "Pretendard, SIL Open Font License 1.1"
+            fallback
         }
+        val licenses = listOf(
+            LicenseEntry(
+                "Pretendard",
+                "SIL Open Font License 1.1",
+                asset("Pretendard-OFL.txt", "Pretendard, SIL Open Font License 1.1")
+            ),
+            LicenseEntry(
+                "Cupertino Icons",
+                "MIT License",
+                asset("CupertinoIcons-MIT.txt", "Cupertino Icons, MIT License")
+            ),
+            LicenseEntry(
+                "AndroidLiquidGlass (backdrop)",
+                "Apache License 2.0",
+                asset("Backdrop-Apache-2.0.txt", "AndroidLiquidGlass, Apache License 2.0")
+            )
+        )
+
+        val nav = SettingsNav()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!nav.back()) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
 
         setContent {
             SettingsScreen(
                 specs = buildSpecs(),
                 initial = { prefs.getInt(it.key, it.default) },
                 onChange = { spec, value -> prefs.edit().putInt(spec.key, value).apply() },
-                licenseText = license
+                licenses = licenses,
+                nav = nav
             )
         }
     }
@@ -168,6 +253,14 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HEADER_BLUR = "header_blur_dp"
         const val KEY_TITLE_WEIGHT = "title_weight"
         const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
+        const val KEY_DOCK_HL_ANGLE = "dock_hl_angle"
+        const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"
+        const val KEY_DOCK_REFRACTION = "dock_refraction"
+        const val KEY_BTN_HL_ANGLE = "btn_hl_angle"
+        const val KEY_BTN_HL_BRIGHTNESS = "btn_hl_brightness"
+        const val KEY_BTN_REFRACTION = "btn_refraction"
+        const val KEY_PILL_WEIGHT = "pill_weight"
+        const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_PILL_RADIUS = "pill_radius_dp"
         const val KEY_TOP_BUTTON_TRANSPARENCY = "top_button_transparency_percent"
         const val KEY_TOP_BUTTON_LIGHT_LEVEL = "top_button_light_level"

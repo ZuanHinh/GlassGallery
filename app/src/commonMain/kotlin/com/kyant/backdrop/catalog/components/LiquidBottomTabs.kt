@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
@@ -49,6 +48,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
@@ -65,7 +65,6 @@ fun LiquidBottomTabs(
     backdrop: Backdrop,
     tabsCount: Int,
     modifier: Modifier = Modifier,
-    dockHeight: Dp = 64f.dp,
     onSelectedTabClick: (index: Int) -> Unit = {},
     content: @Composable RowScope.() -> Unit
 ) {
@@ -192,7 +191,14 @@ fun LiquidBottomTabs(
                     effects = {
                         vibrancy()
                         blur(8f.dp.toPx() * dockBlurFactor)
-                        lens(24f.dp.toPx(), 24f.dp.toPx())
+                        val r = DockSettings.dockRefractionPercent / 100f
+                        lens(24f.dp.toPx() * r, 24f.dp.toPx() * r)
+                    },
+                    highlight = {
+                        glassHighlight(
+                            DockSettings.dockHighlightAngle,
+                            DockSettings.dockHighlightBrightness / 100f
+                        )
                     },
                     layerBlock = {
                         val progress = dampedDragAnimation.pressProgress
@@ -206,7 +212,7 @@ fun LiquidBottomTabs(
                     }
                 )
                 .then(interactiveHighlight.modifier)
-                .height(dockHeight)
+                .height(64f.dp)
                 .fillMaxWidth()
                 .padding(4f.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -233,14 +239,19 @@ fun LiquidBottomTabs(
                             val progress = dampedDragAnimation.pressProgress
                             vibrancy()
                             blur(8f.dp.toPx() * thumbEffectFactor)
+                            val r = DockSettings.dockRefractionPercent / 100f
                             lens(
-                                24f.dp.toPx() * progress,
-                                24f.dp.toPx() * progress
+                                24f.dp.toPx() * progress * r,
+                                24f.dp.toPx() * progress * r
                             )
                         },
                         highlight = {
                             val progress = dampedDragAnimation.pressProgress
-                            Highlight.Default.copy(alpha = progress)
+                            glassHighlight(
+                                DockSettings.dockHighlightAngle,
+                                DockSettings.dockHighlightBrightness / 100f,
+                                progress
+                            )
                         },
                         onDrawSurface = {
                             drawRect(thumbContainerColor)
@@ -248,7 +259,7 @@ fun LiquidBottomTabs(
                         }
                     )
                     .then(interactiveHighlight.modifier)
-                    .height(dockHeight - 8f.dp)
+                    .height(56f.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 4f.dp)
                     .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
@@ -272,15 +283,20 @@ fun LiquidBottomTabs(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
+                        val r = DockSettings.dockRefractionPercent / 100f
                         lens(
-                            10f.dp.toPx() * progress,
-                            14f.dp.toPx() * progress,
+                            10f.dp.toPx() * progress * r,
+                            14f.dp.toPx() * progress * r,
                             chromaticAberration = true
                         )
                     },
                     highlight = {
                         val progress = dampedDragAnimation.pressProgress
-                        Highlight.Default.copy(alpha = progress)
+                        glassHighlight(
+                            DockSettings.dockHighlightAngle,
+                            DockSettings.dockHighlightBrightness / 100f,
+                            progress
+                        )
                     },
                     shadow = {
                         val progress = dampedDragAnimation.pressProgress
@@ -317,7 +333,7 @@ fun LiquidBottomTabs(
                         )
                     }
                 )
-                .height(dockHeight - 8f.dp)
+                .height(56f.dp)
                 .fillMaxWidth(1f / tabsCount)
         )
     }

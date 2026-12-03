@@ -85,6 +85,30 @@ class MainActivity : ComponentActivity() {
         DockSettings.topButtonDarkLevel = prefs.getInt(
             SettingsActivity.KEY_TOP_BUTTON_DARK_LEVEL, DockSettings.DEFAULT_TOP_BUTTON_DARK_LEVEL
         ).toFloat()
+        DockSettings.dockHighlightAngle = prefs.getInt(
+            SettingsActivity.KEY_DOCK_HL_ANGLE, DockSettings.DEFAULT_HIGHLIGHT_ANGLE
+        ).toFloat()
+        DockSettings.dockHighlightBrightness = prefs.getInt(
+            SettingsActivity.KEY_DOCK_HL_BRIGHTNESS, DockSettings.DEFAULT_HIGHLIGHT_BRIGHTNESS
+        ).toFloat()
+        DockSettings.dockRefractionPercent = prefs.getInt(
+            SettingsActivity.KEY_DOCK_REFRACTION, DockSettings.DEFAULT_REFRACTION_PERCENT
+        ).toFloat()
+        DockSettings.buttonHighlightAngle = prefs.getInt(
+            SettingsActivity.KEY_BTN_HL_ANGLE, DockSettings.DEFAULT_HIGHLIGHT_ANGLE
+        ).toFloat()
+        DockSettings.buttonHighlightBrightness = prefs.getInt(
+            SettingsActivity.KEY_BTN_HL_BRIGHTNESS, DockSettings.DEFAULT_HIGHLIGHT_BRIGHTNESS
+        ).toFloat()
+        DockSettings.buttonRefractionPercent = prefs.getInt(
+            SettingsActivity.KEY_BTN_REFRACTION, DockSettings.DEFAULT_REFRACTION_PERCENT
+        ).toFloat()
+        DockSettings.pillWeight = prefs.getInt(
+            SettingsActivity.KEY_PILL_WEIGHT, DockSettings.DEFAULT_PILL_WEIGHT
+        )
+        DockSettings.pinchSensitivityPercent = prefs.getInt(
+            SettingsActivity.KEY_PINCH_SENSITIVITY, DockSettings.DEFAULT_PINCH_SENSITIVITY
+        ).toFloat()
         DockSettings.titleWeight = prefs.getInt(
             SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT
         )

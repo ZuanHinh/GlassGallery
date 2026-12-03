@@ -95,3 +95,51 @@ internal val SelectIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** "ellipsis" (three dots) (Cupertino Icons). */
+internal val EllipsisIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "EllipsisIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M93.1 217.3Q109 233.2 109 256Q109 278.8 93.1 294.7Q77.3 310.5 54.5 310.5Q31.7 310.5 15.8 294.7Q0 278.8 0 256Q0 233.2 15.8 217.3Q31.7 201.5 54.5 201.5Q77.3 201.5 93.1 217.3ZM294.7 217.3Q310.5 233.2 310.5 256Q310.5 278.8 294.7 294.7Q278.8 310.5 256 310.5Q233.2 310.5 217.3 294.7Q201.5 278.8 201.5 256Q201.5 233.2 217.3 217.3Q233.2 201.5 256 201.5Q278.8 201.5 294.7 217.3ZM496.2 217.3Q512 233.2 512 256Q512 278.8 496.2 294.7Q480.3 310.5 457.5 310.5Q434.7 310.5 418.9 294.7Q403 278.8 403 256Q403 233.2 418.9 217.3Q434.7 201.5 457.5 201.5Q480.3 201.5 496.2 217.3Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "person_fill" (Cupertino Icons). */
+internal val PersonIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "PersonIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M369.4 123.4Q369.4 176.4 335.6 212.2Q301.8 248 255.3 248Q208.9 248 175.8 211.6Q142.6 175.1 142.6 123.4Q142.6 71.6 175.8 35.8Q208.9 0 255.3 0Q301.8 0 335.6 35.8Q369.4 71.6 369.4 123.4ZM77.6 512Q16.6 512 16.6 473.5Q16.6 412.5 84.2 356.1Q151.9 299.8 255.3 299.8Q358.8 299.8 427.1 356.1Q495.4 412.5 495.4 473.5Q495.4 512 434.4 512Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "checkmark_seal_fill" (Cupertino Icons). */
+internal val SealIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "SealIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M214.9 490.9 180.1 456.2Q175.9 452 168.6 452H120.1Q60 452 60 393V343.4Q60 336.1 55.8 331.9L21.1 297.1Q-21.1 256 21.1 213.9L55.8 179.1Q60 174.9 60 168.6V119Q60 60 120.1 60H168.6Q175.9 60 180.1 55.8L214.9 21.1Q257.1 -20 298.1 21.1L332.9 55.8Q337.1 60 344.5 60H393Q452 60 452 119V168.6Q452 173.8 457.2 179.1L490.9 213.9Q533.1 256 490.9 297.1L457.2 331.9Q452 337.1 452 343.4V393Q452 452 393 452H344.5Q337.1 452 332.9 456.2L298.1 490.9Q257.1 532 214.9 490.9ZM218.1 369.8Q228.6 369.8 233.9 362.4L365.6 178Q369.8 171.7 369.8 166.5Q369.8 159.1 364 153.3Q358.2 147.5 350.8 147.5Q339.2 147.5 332.9 157L217 321.3L157 254.9Q150.7 248.6 142.2 248.6Q123.3 248.6 123.3 266.5Q123.3 275 127.5 279.2L203.3 363.5Q208.6 369.8 218.1 369.8Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}

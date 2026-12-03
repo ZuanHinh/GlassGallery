@@ -21,6 +21,11 @@ object DockSettings {
     const val DEFAULT_PILL_RADIUS_DP = 10
     /** Month pill background opacity: fixed at 85%. */
     const val PILL_OPACITY = 0.85f
+    const val DEFAULT_HIGHLIGHT_ANGLE = 45
+    const val DEFAULT_HIGHLIGHT_BRIGHTNESS = 100
+    const val DEFAULT_REFRACTION_PERCENT = 100
+    const val DEFAULT_PILL_WEIGHT = 500
+    const val DEFAULT_PINCH_SENSITIVITY = 100
     const val DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT = 100
     const val DEFAULT_TOP_BUTTON_LIGHT_LEVEL = 100
     const val DEFAULT_TOP_BUTTON_DARK_LEVEL = 0
@@ -59,6 +64,30 @@ object DockSettings {
 
     /** Corner radius of the month pill, in dp. */
     var pillRadiusDp by mutableFloatStateOf(DEFAULT_PILL_RADIUS_DP.toFloat())
+
+    /** Dock: direction of the rim light in degrees. */
+    var dockHighlightAngle by mutableFloatStateOf(DEFAULT_HIGHLIGHT_ANGLE.toFloat())
+
+    /** Dock: rim light brightness, percent (100 = default). */
+    var dockHighlightBrightness by mutableFloatStateOf(DEFAULT_HIGHLIGHT_BRIGHTNESS.toFloat())
+
+    /** Dock: refraction strength, percent (100 = default). */
+    var dockRefractionPercent by mutableFloatStateOf(DEFAULT_REFRACTION_PERCENT.toFloat())
+
+    /** Buttons (search, and the two next to the title): rim light direction. */
+    var buttonHighlightAngle by mutableFloatStateOf(DEFAULT_HIGHLIGHT_ANGLE.toFloat())
+
+    /** Buttons: rim light brightness, percent. */
+    var buttonHighlightBrightness by mutableFloatStateOf(DEFAULT_HIGHLIGHT_BRIGHTNESS.toFloat())
+
+    /** Buttons: refraction strength, percent. */
+    var buttonRefractionPercent by mutableFloatStateOf(DEFAULT_REFRACTION_PERCENT.toFloat())
+
+    /** Font weight (100..900) of the month pill (10 per row). */
+    var pillWeight by mutableIntStateOf(DEFAULT_PILL_WEIGHT)
+
+    /** How strongly a pinch changes the zoom, percent (100 = default). */
+    var pinchSensitivityPercent by mutableFloatStateOf(DEFAULT_PINCH_SENSITIVITY.toFloat())
 
     /** Transparency of the two buttons next to the title: 100 = fully transparent glass. */
     var topButtonTransparencyPercent by mutableFloatStateOf(DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT.toFloat())

@@ -26,6 +26,7 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.shapes.Capsule
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -43,6 +44,9 @@ fun LiquidButton(
     surfaceColor: Color = Color.Unspecified,
     blurDp: Float = 2f,
     horizontalPadding: Dp = 16f.dp,
+    highlightAngle: Float = 45f,
+    highlightBrightness: Float = 1f,
+    refraction: Float = 1f,
     content: @Composable RowScope.() -> Unit
 ) {
     val animationScope = rememberCoroutineScope()
@@ -61,8 +65,9 @@ fun LiquidButton(
                 effects = {
                     vibrancy()
                     if (blurDp > 0f) blur(blurDp.dp.toPx())
-                    lens(12f.dp.toPx(), 24f.dp.toPx())
+                    lens(12f.dp.toPx() * refraction, 24f.dp.toPx() * refraction)
                 },
+                highlight = { glassHighlight(highlightAngle, highlightBrightness) },
                 layerBlock = if (isInteractive) {
                     {
                         val width = size.width

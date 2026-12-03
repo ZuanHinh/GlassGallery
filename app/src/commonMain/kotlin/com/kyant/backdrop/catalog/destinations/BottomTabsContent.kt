@@ -33,6 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.layout.layout
 import com.kyant.backdrop.catalog.SearchIcon
+import com.kyant.backdrop.catalog.WithAppleOverscroll
+import com.kyant.backdrop.catalog.PersonIcon
+import com.kyant.backdrop.catalog.EllipsisIcon
 import com.kyant.backdrop.catalog.SelectIcon
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawBehind
@@ -152,6 +155,12 @@ private fun HeaderBlur(
 
 @Composable
 fun BottomTabsContent() {
+    // iOS-style rubber band instead of Android's stretch
+    WithAppleOverscroll { BottomTabsContentInner() }
+}
+
+@Composable
+private fun BottomTabsContentInner() {
     val isLightTheme = !isSystemInDarkTheme()
     val contentColor = if (isLightTheme) Color.Black else Color.White
     val iconColorFilter = ColorFilter.tint(contentColor)
@@ -227,44 +236,57 @@ fun BottomTabsContent() {
         val searchSurface = (if (isLightTheme) Color.White else Color.Black)
             .copy(alpha = (1f - DockSettings.searchTransparencyPercent / 100f) * 0.8f)
 
-        // Filter button and "Select" button, level with the title at the right edge
+        // Two glass buttons level with the title at the right edge.
+        // Library: filter icon + "Select". Collections: three dots + person.
         val topLevel = (if (isLightTheme) DockSettings.topButtonLightLevel
         else DockSettings.topButtonDarkLevel) / 100f
         val topButtonSurface = Color(topLevel, topLevel, topLevel)
             .copy(alpha = (1f - DockSettings.topButtonTransparencyPercent / 100f) * 0.8f)
-        if (selectedTabIndex == 0) {
-            val selectPainter = rememberVectorPainter(SelectIcon)
-            Row(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = 16f.dp, end = 20f.dp),
-                horizontalArrangement = Arrangement.spacedBy(8f.dp)
-            ) {
+        val selectPainter = rememberVectorPainter(SelectIcon)
+        val ellipsisPainter = rememberVectorPainter(EllipsisIcon)
+        val personPainter = rememberVectorPainter(PersonIcon)
+        Row(
+            Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 16f.dp, end = 20f.dp),
+            horizontalArrangement = Arrangement.spacedBy(8f.dp)
+        ) {
+            @Composable
+            fun roundIconButton(painter: androidx.compose.ui.graphics.painter.Painter) {
                 LiquidButton(
-                    onClick = { /* filter menu comes later */ },
+                    onClick = { /* menu comes later */ },
                     backdrop = glassBackdrop,
                     modifier = Modifier.size(41f.dp),
                     surfaceColor = topButtonSurface,
                     blurDp = DockSettings.searchBlurDp,
-                    horizontalPadding = 0f.dp
+                    horizontalPadding = 0f.dp,
+                    highlightAngle = DockSettings.buttonHighlightAngle,
+                    highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
+                    refraction = DockSettings.buttonRefractionPercent / 100f
                 ) {
                     Box(
                         Modifier
                             .size(20f.dp)
                             .paint(
-                                selectPainter,
+                                painter,
                                 colorFilter = ColorFilter.tint(titleColor),
                                 contentScale = ContentScale.Fit
                             )
                     )
                 }
+            }
+            if (selectedTabIndex == 0) {
+                roundIconButton(selectPainter)
                 LiquidButton(
                     onClick = { /* selection mode comes later */ },
                     backdrop = glassBackdrop,
                     modifier = Modifier.height(41f.dp),
                     surfaceColor = topButtonSurface,
-                    blurDp = DockSettings.searchBlurDp
+                    blurDp = DockSettings.searchBlurDp,
+                    highlightAngle = DockSettings.buttonHighlightAngle,
+                    highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
+                    refraction = DockSettings.buttonRefractionPercent / 100f
                 ) {
                     BasicText(
                         AppStrings.pick("Chọn", "Select"),
@@ -276,6 +298,9 @@ fun BottomTabsContent() {
                         )
                     )
                 }
+            } else {
+                roundIconButton(ellipsisPainter)
+                roundIconButton(personPainter)
             }
         }
 
@@ -398,7 +423,10 @@ fun BottomTabsContent() {
                 .padding(end = 20f.dp, bottom = DockBottomMargin)
                 .size(DockHeight),
             surfaceColor = searchSurface,
-            blurDp = DockSettings.searchBlurDp
+            blurDp = DockSettings.searchBlurDp,
+            highlightAngle = DockSettings.buttonHighlightAngle,
+            highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
+            refraction = DockSettings.buttonRefractionPercent / 100f
         ) {
             // Cupertino Icons "search"
             Box(

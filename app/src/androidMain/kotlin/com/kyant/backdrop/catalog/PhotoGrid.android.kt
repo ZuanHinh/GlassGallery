@@ -84,6 +84,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
@@ -94,7 +96,23 @@ object PhotoLibraryState {
     var refreshTick by mutableIntStateOf(0)
 }
 
-private class Photo(val id: Long, val uri: Uri, val orientation: Int, val dateMillis: Long)
+private class Photo(
+    val id: Long,
+    val uri: Uri,
+    val orientation: Int,
+    val dateMillis: Long,
+    val width: Int,
+    val height: Int
+) {
+    /** Width / height as displayed (after rotation), kept between 9:21 and 21:9. */
+    val aspect: Float
+        get() {
+            if (width <= 0 || height <= 0) return 1f
+            val sideways = orientation == 90 || orientation == 270
+            val ratio = if (sideways) height.toFloat() / width else width.toFloat() / height
+            return ratio.coerceIn(9f / 21f, 21f / 9f)
+        }
+}
 
 /** Photos per row for each zoom level, from the biggest photos to the smallest. */
 private val COLUMN_LEVELS = intArrayOf(1, 3, 5, 10, 20)
@@ -158,7 +176,9 @@ private fun queryPhotos(context: Context): List<Photo> {
         MediaStore.Images.Media._ID,
         MediaStore.Images.Media.ORIENTATION,
         MediaStore.Images.Media.DATE_TAKEN,
-        MediaStore.Images.Media.DATE_ADDED
+        MediaStore.Images.Media.DATE_ADDED,
+        MediaStore.Images.Media.WIDTH,
+        MediaStore.Images.Media.HEIGHT
     )
     val sort = "${MediaStore.Images.Media.DATE_ADDED} ASC, ${MediaStore.Images.Media._ID} ASC"
     val result = ArrayList<Photo>()
@@ -168,6 +188,8 @@ private fun queryPhotos(context: Context): List<Photo> {
             val orientationCol = c.getColumnIndex(MediaStore.Images.Media.ORIENTATION)
             val takenCol = c.getColumnIndex(MediaStore.Images.Media.DATE_TAKEN)
             val addedCol = c.getColumnIndex(MediaStore.Images.Media.DATE_ADDED)
+            val widthCol = c.getColumnIndex(MediaStore.Images.Media.WIDTH)
+            val heightCol = c.getColumnIndex(MediaStore.Images.Media.HEIGHT)
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
                 result.add(
@@ -177,7 +199,9 @@ private fun queryPhotos(context: Context): List<Photo> {
                         if (orientationCol >= 0) c.getInt(orientationCol) else 0,
                         // Date taken if known, otherwise the date it was added
                         (if (takenCol >= 0) c.getLong(takenCol) else 0L).takeIf { it > 0 }
-                            ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L)
+                            ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L),
+                        if (widthCol >= 0) c.getInt(widthCol) else 0,
+                        if (heightCol >= 0) c.getInt(heightCol) else 0
                     )
                 )
             }
@@ -233,13 +257,15 @@ actual fun PhotoGrid(
         if (!hasPhotoAccess(context)) permissionLauncher.launch(readPermissions())
     }
 
-    var photos by remember { mutableStateOf<List<Photo>>(emptyList()) }
-    var loaded by remember { mutableStateOf(false) }
+    @Suppress("UNCHECKED_CAST")
+    var photos by remember { mutableStateOf((controller.photoCache as? List<Photo>) ?: emptyList()) }
+    var loaded by remember { mutableStateOf(controller.photoCache != null) }
     val refreshTick = PhotoLibraryState.refreshTick
     LaunchedEffect(granted, refreshTick) {
         granted = hasPhotoAccess(context)
         photos = if (granted) withContext(Dispatchers.IO) { queryPhotos(context) } else emptyList()
         controller.totalCount = photos.size
+        controller.photoCache = photos
         loaded = true
     }
 
@@ -289,9 +315,8 @@ actual fun PhotoGrid(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
-    var levelIndex by rememberSaveable { mutableIntStateOf(DEFAULT_LEVEL) }
-    // One scroll state per zoom level, so the level being faded in can be positioned first
-    val gridStates = COLUMN_LEVELS.map { rememberLazyGridState() }
+    // One scroll state per zoom level (held by the controller, so they survive tab switches)
+    val gridStates = controller.gridStates
 
     // Pinch state: the level being faded in, how far along the fade is, and whether it is positioned
     var pinchTarget by remember { mutableStateOf<Int?>(null) }
@@ -301,11 +326,10 @@ actual fun PhotoGrid(
     val jobs = remember { arrayOfNulls<Job>(2) } // 0 = release animation, 1 = positioning
 
     // Open at the newest photo (last item = bottom of the list)
-    var didInitialScroll by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(photos.size) {
-        if (!didInitialScroll && photos.isNotEmpty()) {
-            gridStates[levelIndex].scrollToItem(photos.lastIndex)
-            didInitialScroll = true
+        if (!controller.didInitialScroll && photos.isNotEmpty()) {
+            gridStates[controller.levelIndex].scrollToItem(photos.lastIndex)
+            controller.didInitialScroll = true
         }
     }
 
@@ -314,9 +338,9 @@ actual fun PhotoGrid(
     LaunchedEffect(controller.newestRequest) {
         if (controller.newestRequest != handledNewest) {
             handledNewest = controller.newestRequest
-            val columns = COLUMN_LEVELS[levelIndex]
+            val columns = COLUMN_LEVELS[controller.levelIndex]
             scrollLinear(
-                gridStates[levelIndex], columns, photos.size,
+                gridStates[controller.levelIndex], columns, photos.size,
                 with(density) { spacingFor(columns).toPx() }, toBottom = true
             )
         }
@@ -325,9 +349,9 @@ actual fun PhotoGrid(
     LaunchedEffect(controller.oldestRequest) {
         if (controller.oldestRequest != handledOldest) {
             handledOldest = controller.oldestRequest
-            val columns = COLUMN_LEVELS[levelIndex]
+            val columns = COLUMN_LEVELS[controller.levelIndex]
             scrollLinear(
-                gridStates[levelIndex], columns, photos.size,
+                gridStates[controller.levelIndex], columns, photos.size,
                 with(density) { spacingFor(columns).toPx() }, toBottom = false
             )
         }
@@ -335,8 +359,8 @@ actual fun PhotoGrid(
 
     // Keep the title's subtitle and "at the top" flag up to date
     val vietnamese = AppStrings.vietnamese
-    LaunchedEffect(levelIndex, photos, vietnamese) {
-        val state = gridStates[levelIndex]
+    LaunchedEffect(controller.levelIndex, photos, vietnamese) {
+        val state = gridStates[controller.levelIndex]
         snapshotFlow {
             val info = state.layoutInfo
             val top = info.beforeContentPadding
@@ -352,7 +376,7 @@ actual fun PhotoGrid(
             GridTrack(lo, hi, !state.canScrollForward, !state.canScrollBackward)
         }.distinctUntilChanged().collect { t ->
             controller.atTop = t.atTop
-            val columns = COLUMN_LEVELS[levelIndex]
+            val columns = COLUMN_LEVELS[controller.levelIndex]
             // 10 per row: month pill. 20 per row: nothing at all.
             controller.monthLabel = ""
             controller.yearLabel = ""
@@ -385,11 +409,11 @@ actual fun PhotoGrid(
         }
     }
 
-    // Put the grid of level `target` where the grid of the starting level currently is
-    suspend fun syncTarget(target: Int) {
-        val source = gridStates[startLevel[0]]
-        val destination = gridStates[target]
-        val columns = COLUMN_LEVELS[target]
+    // Put the grid of level `to` where the grid of level `from` currently is
+    suspend fun syncTarget(from: Int, to: Int) {
+        val source = gridStates[from]
+        val destination = gridStates[to]
+        val columns = COLUMN_LEVELS[to]
         if (!source.canScrollForward) {
             destination.scrollToItem(photos.lastIndex) // staying at the newest photo
         } else {
@@ -397,38 +421,60 @@ actual fun PhotoGrid(
         }
     }
 
+    val pendingBase = remember { intArrayOf(-1) }
+
     fun onPinchStart() {
         jobs[0]?.cancel()
         jobs[1]?.cancel()
-        startLevel[0] = levelIndex
+        startLevel[0] = controller.levelIndex
+        pendingBase[0] = -1
         pinchTarget = null
         pinchSynced = false
         pinchProgress = 0f
     }
 
     fun onPinchScale(ratio: Float) {
-        // Fingers apart (ratio > 1) = bigger photos = fewer columns; fingers together = more columns
-        val direction = when {
-            ratio > 1.02f -> -1
-            ratio < 0.98f -> 1
-            else -> 0
+        // How many zoom steps the fingers have travelled (+ = fingers apart = bigger photos).
+        // Several levels can be crossed in one pinch; the fractional part is the fade to the next.
+        val sensitivity = DockSettings.pinchSensitivityPercent / 100f
+        val z = ln(ratio) / ln(1.35f) * sensitivity
+        val whole = if (z >= 0f) floor(z).toInt() else ceil(z).toInt()
+        val frac = abs(z - whole)
+        val base = (startLevel[0] - whole).coerceIn(0, COLUMN_LEVELS.lastIndex)
+        val main = controller.levelIndex
+
+        if (base != main) {
+            // Crossed one or more whole levels: move to that level's grid, keeping the position
+            if (pendingBase[0] != base) {
+                pendingBase[0] = base
+                pinchTarget = null
+                pinchSynced = false
+                pinchProgress = 0f
+                jobs[1]?.cancel()
+                jobs[1] = scope.launch {
+                    syncTarget(controller.levelIndex, base)
+                    controller.levelIndex = base
+                    pendingBase[0] = -1
+                }
+            }
+            return
         }
-        val target = (startLevel[0] + direction)
-            .takeIf { direction != 0 && it in COLUMN_LEVELS.indices }
+
+        val direction = if (z > 0f) -1 else 1
+        val target = (main + direction).takeIf { frac > 0.02f && it in COLUMN_LEVELS.indices }
         if (target != pinchTarget) {
             pinchTarget = target
             pinchSynced = false
             jobs[1]?.cancel()
             if (target != null) {
                 jobs[1] = scope.launch {
-                    syncTarget(target)
+                    syncTarget(main, target)
                     if (pinchTarget == target) pinchSynced = true
                 }
             }
         }
         // The fade follows the fingers and never completes until they are lifted
-        pinchProgress = if (target == null) 0f else
-            (abs(ln(ratio)) / ln(1.5f)).coerceIn(0f, 0.999f)
+        pinchProgress = if (target == null) 0f else frac.coerceIn(0f, 0.999f)
     }
 
     fun onPinchEnd() {
@@ -439,7 +485,7 @@ actual fun PhotoGrid(
                 animate(pinchProgress, if (commit) 1f else 0f, animationSpec = tween(180)) { v, _ ->
                     pinchProgress = v
                 }
-                if (commit) levelIndex = target
+                if (commit) controller.levelIndex = target
             }
             pinchTarget = null
             pinchSynced = false
@@ -479,8 +525,8 @@ actual fun PhotoGrid(
             }
         }
     ) {
-        key(levelIndex) {
-            PhotoLevelGrid(photos, levelIndex, gridStates[levelIndex], contentPadding) { 1f }
+        key(controller.levelIndex) {
+            PhotoLevelGrid(photos, controller.levelIndex, gridStates[controller.levelIndex], contentPadding) { 1f }
         }
         pinchTarget?.let { target ->
             key(target) {
@@ -489,8 +535,8 @@ actual fun PhotoGrid(
                 }
             }
         }
-        if (COLUMN_LEVELS[levelIndex] == 10) {
-            StickyMonthPills(photos, gridStates[levelIndex], controller.stickyTop, vietnamese)
+        if (COLUMN_LEVELS[controller.levelIndex] == 10) {
+            StickyMonthPills(photos, gridStates[controller.levelIndex], controller.stickyTop, vietnamese)
         }
     }
 }
@@ -551,7 +597,7 @@ private fun StickyMonthPills(
     val style = TextStyle(
         monthColor,
         DockSettings.subtitleSizeSp.sp,
-        fontFamily = AppFonts.family(DockSettings.subtitleWeight),
+        fontFamily = AppFonts.family(DockSettings.pillWeight),
         fontSynthesis = FontSynthesis.None
     )
 
@@ -637,7 +683,10 @@ private suspend fun scrollLinear(
     if (!toBottom && !state.canScrollBackward) return
     val info = state.layoutInfo
     val first = info.visibleItemsInfo.firstOrNull() ?: return
-    val rowHeight = first.size.height + spacingPx
+    // With one column the photos have different heights: use the average of those on screen
+    val rowHeight = (if (columns == 1)
+        info.visibleItemsInfo.map { it.size.height }.average().toFloat()
+    else first.size.height.toFloat()) + spacingPx
     val rows = (count + columns - 1) / columns
     val contentHeight =
         rows * rowHeight - spacingPx + info.beforeContentPadding + info.afterContentPadding
@@ -700,7 +749,8 @@ private fun PhotoCell(photo: Photo, level: Int) {
     }
     Box(
         Modifier
-            .aspectRatio(1f)
+            // One per row shows each photo in its real shape (never taller than 9:21)
+            .aspectRatio(if (level == 0) photo.aspect else 1f)
             .background(Color.Gray.copy(alpha = 0.2f))
     ) {
         bitmap?.let {
