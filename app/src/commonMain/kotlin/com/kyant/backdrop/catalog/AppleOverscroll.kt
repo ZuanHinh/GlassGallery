@@ -1,7 +1,8 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.OverscrollEffect
@@ -21,11 +22,14 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 
 /**
- * iOS-style rubber band: pulling past the end moves the content with growing resistance, and
- * letting go makes it settle back smoothly (no Android stretch or glow).
+ * Port of the StackOverflow answer (q/40758635, a/40775953, CC BY-SA 3.0): unconsumed scroll moves the
+ * content with the finger, and
+ * letting go animates it back to 0 (no Android stretch or glow).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -71,13 +75,9 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
             remaining -= back
         }
         val consumed = if (remaining != 0f) performScroll(Offset(delta.x, remaining)).y else 0f
-        val over = remaining - consumed
-        if (over != 0f) {
-            // Pulling further: the content moves less and less (iOS-style resistance)
-            val limit = extent * 0.45f
-            val resistance = 0.55f * (1f - abs(offset) / limit).coerceIn(0f, 1f)
-            offset += over * resistance
-        }
+        // Like OverScrollBounceBehavior: whatever the list could not consume moves the content
+        // one to one with the finger (mOverScrollY -= dyUnconsumed)
+        offset += remaining - consumed
         return delta
     }
 
@@ -85,23 +85,23 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
         velocity: Velocity,
         performFling: suspend (Velocity) -> Velocity
     ) {
+        // onStopNestedScroll: animate the translation back to 0 once the finger lifts
         if (offset != 0f) {
-            // Released while stretched: settle back smoothly
             performFling(Velocity.Zero)
-            settle(0f, dampingRatio = 1f, stiffness = 260f)
+            settle()
         } else {
-            val left = performFling(velocity).y
-            // The fling ran into the end: a small bounce, like iOS
-            if (left != 0f) settle(left * 0.1f, dampingRatio = 0.8f, stiffness = 220f)
+            performFling(velocity)
         }
     }
 
-    private suspend fun settle(initialVelocity: Float, dampingRatio: Float, stiffness: Float) {
+    private suspend fun settle() {
+        // ViewPropertyAnimator default: 300 ms, accelerate-decelerate (cosine ease in/out)
         animate(
             initialValue = offset,
             targetValue = 0f,
-            initialVelocity = initialVelocity,
-            animationSpec = spring(dampingRatio = dampingRatio, stiffness = stiffness)
+            animationSpec = tween(300, easing = Easing { t ->
+                (cos((t + 1.0) * PI) / 2.0 + 0.5).toFloat()
+            })
         ) { value, _ -> offset = value }
         offset = 0f
     }
