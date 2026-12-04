@@ -172,6 +172,9 @@ private fun BottomTabsContentInner() {
         // The content is recorded too, so the glass dock and the header blur can see it
         val contentBackdrop = rememberLayerBackdrop()
         val glassBackdrop = rememberCombinedBackdrop(backdrop, contentBackdrop)
+        // Content + the header blur together, so the two top buttons also pick up the blur
+        val topBackdrop = rememberLayerBackdrop()
+        val topButtonsBackdrop = rememberCombinedBackdrop(backdrop, topBackdrop)
 
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
@@ -199,6 +202,7 @@ private fun BottomTabsContentInner() {
         // Status bar icons follow the title colour
         SideEffect { SystemBars.lightIcons = titleColor.luminance() > 0.5f }
 
+        Box(Modifier.fillMaxSize().layerBackdrop(topBackdrop)) {
         if (selectedTabIndex == 0) {
             PhotoGrid(
                 photoController,
@@ -220,6 +224,7 @@ private fun BottomTabsContentInner() {
                 HeaderBlur(glassBackdrop, statusBarHeight, (strongBlur / 3f).dp, LightFade, blurTint, darkness * 0.4f)
                 HeaderBlur(glassBackdrop, statusBarHeight, strongBlur.dp, StrongFade, blurTint, darkness)
             }
+        }
         }
 
         // White band behind the title, visible only at the oldest photo
@@ -256,7 +261,7 @@ private fun BottomTabsContentInner() {
             fun roundIconButton(painter: androidx.compose.ui.graphics.painter.Painter) {
                 LiquidButton(
                     onClick = { /* menu comes later */ },
-                    backdrop = glassBackdrop,
+                    backdrop = topButtonsBackdrop,
                     modifier = Modifier.size(41f.dp),
                     surfaceColor = topButtonSurface,
                     blurDp = DockSettings.searchBlurDp,
@@ -280,7 +285,7 @@ private fun BottomTabsContentInner() {
                 roundIconButton(selectPainter)
                 LiquidButton(
                     onClick = { /* selection mode comes later */ },
-                    backdrop = glassBackdrop,
+                    backdrop = topButtonsBackdrop,
                     modifier = Modifier.height(41f.dp),
                     surfaceColor = topButtonSurface,
                     blurDp = DockSettings.searchBlurDp,

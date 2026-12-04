@@ -650,7 +650,7 @@ private val EN_MONTHS = arrayOf(
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 )
 
-/** "3 thg 11–7 thg 11, 2026" (Vietnamese) or "3 Nov – 7 Nov, 2026" (English). */
+/** "3–7 thg 11, 2026" (same month), "3 thg 10–7 thg 11, 2026" (Vietnamese) or "3 Nov – 7 Nov, 2026" (English). */
 private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String {
     val a = Calendar.getInstance().apply { timeInMillis = fromMs }
     val b = Calendar.getInstance().apply { timeInMillis = toMs }
@@ -664,6 +664,9 @@ private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String
     val dash = if (vietnamese) "–" else " – "
     return when {
         ad == bd && am == bm && ay == by -> "${day(ad, am)}, $ay"
+        // Same month: "3–7 thg 11, 2026"
+        ay == by && am == bm -> if (vietnamese) "$ad–$bd thg ${am + 1}, $ay"
+        else "$ad–$bd ${EN_MONTHS[am]}, $ay"
         ay == by -> "${day(ad, am)}$dash${day(bd, bm)}, $ay"
         else -> "${day(ad, am)}, $ay$dash${day(bd, bm)}, $by"
     }

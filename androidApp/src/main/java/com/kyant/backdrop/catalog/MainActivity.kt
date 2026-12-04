@@ -109,9 +109,11 @@ class MainActivity : ComponentActivity() {
         DockSettings.pinchSensitivityPercent = prefs.getInt(
             SettingsActivity.KEY_PINCH_SENSITIVITY, DockSettings.DEFAULT_PINCH_SENSITIVITY
         ).toFloat()
-        DockSettings.titleWeight = prefs.getInt(
-            SettingsActivity.KEY_TITLE_WEIGHT, DockSettings.DEFAULT_TITLE_WEIGHT
-        )
+        // Fixed 700; 900 when Android's "Bold text" accessibility option is on
+        DockSettings.titleWeight =
+            if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                resources.configuration.fontWeightAdjustment > 0
+            ) 900 else DockSettings.DEFAULT_TITLE_WEIGHT
         DockSettings.labelWeight = prefs.getInt(
             SettingsActivity.KEY_LABEL_WEIGHT, DockSettings.DEFAULT_LABEL_WEIGHT
         )
