@@ -78,8 +78,16 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
         }
         val consumed = if (remaining != 0f) performScroll(Offset(delta.x, remaining)).y else 0f
         // Like OverScrollBounceBehavior: whatever the list could not consume moves the content
-        // one to one with the finger (mOverScrollY -= dyUnconsumed)
-        offset += remaining - consumed
+        // (here with growing resistance instead of 1:1)
+        val over = remaining - consumed
+        if (over != 0f) {
+            // iOS rubber band: the deeper the pull, the less the content follows.
+            // Same as offset = d * x*c / (x*c + d) written per step: factor = c * (1 - |offset|/d)^2
+            val c = (0.55f * DockSettings.overscrollSensitivityPercent / 100f).coerceIn(0.05f, 1f)
+            val d = extent * 0.5f
+            val room = (1f - abs(offset) / d).coerceIn(0f, 1f)
+            offset += over * c * room * room
+        }
         return delta
     }
 

@@ -140,6 +140,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
         ),
         SettingSpec(
+            KEY_OVERSCROLL_SENSITIVITY,
+            AppStrings.pick("Độ nhạy kéo quá mép (overscroll)", "Overscroll sensitivity"),
+            AppStrings.pick("độ nhạy overscroll", "overscroll"),
+            AppStrings.pick("Kéo càng sâu thì lực kéo càng giảm. 100% = mặc định; thấp hơn thì nặng, nhanh chạm giới hạn; cao hơn thì nhẹ, kéo được sâu hơn.", "The deeper you pull, the less the content follows. 100% = default; lower is heavier and reaches the limit sooner, higher is lighter and goes deeper."),
+            DockSettings.DEFAULT_OVERSCROLL_SENSITIVITY, 20, 200, "%"
+        ),
+        SettingSpec(
+            KEY_TOP_BUTTON_SIZE,
+            AppStrings.pick("Cỡ 2 nút cạnh tiêu đề", "Title buttons size"),
+            AppStrings.pick("cỡ nút trên", "top buttons"),
+            AppStrings.pick("Chiều cao nút (icon và chữ \"Chọn\" to nhỏ theo). Nút luôn căn giữa theo dòng tiêu đề và cách mép phải 20dp.", "Button height (icon and \"Select\" text scale with it). Buttons stay centred on the title line, 20dp from the right edge."),
+            DockSettings.DEFAULT_TOP_BUTTON_SIZE_DP, 32, 60, "dp"
+        ),
+        SettingSpec(
             KEY_PILL_RADIUS,
             AppStrings.pick("Bo góc khung tháng/năm", "Month pill corner radius"),
             AppStrings.pick("bo góc khung", "pill radius"),
@@ -260,6 +274,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
+        const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
+        const val KEY_TOP_BUTTON_SIZE = "top_button_size_dp"
         const val KEY_PILL_RADIUS = "pill_radius_dp"
         const val KEY_TOP_BUTTON_TRANSPARENCY = "top_button_transparency_percent"
         const val KEY_TOP_BUTTON_LIGHT_LEVEL = "top_button_light_level"

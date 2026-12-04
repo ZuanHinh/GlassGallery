@@ -106,6 +106,12 @@ class MainActivity : ComponentActivity() {
         DockSettings.pillWeight = prefs.getInt(
             SettingsActivity.KEY_PILL_WEIGHT, DockSettings.DEFAULT_PILL_WEIGHT
         )
+        DockSettings.overscrollSensitivityPercent = prefs.getInt(
+            SettingsActivity.KEY_OVERSCROLL_SENSITIVITY, DockSettings.DEFAULT_OVERSCROLL_SENSITIVITY
+        ).toFloat()
+        DockSettings.topButtonSizeDp = prefs.getInt(
+            SettingsActivity.KEY_TOP_BUTTON_SIZE, DockSettings.DEFAULT_TOP_BUTTON_SIZE_DP
+        ).toFloat()
         DockSettings.pinchSensitivityPercent = prefs.getInt(
             SettingsActivity.KEY_PINCH_SENSITIVITY, DockSettings.DEFAULT_PINCH_SENSITIVITY
         ).toFloat()

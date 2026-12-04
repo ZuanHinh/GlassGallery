@@ -27,6 +27,8 @@ object DockSettings {
     const val DEFAULT_REFRACTION_PERCENT = 100
     const val DEFAULT_PILL_WEIGHT = 500
     const val DEFAULT_PINCH_SENSITIVITY = 100
+    const val DEFAULT_OVERSCROLL_SENSITIVITY = 100
+    const val DEFAULT_TOP_BUTTON_SIZE_DP = 41
     const val DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT = 100
     const val DEFAULT_TOP_BUTTON_LIGHT_LEVEL = 100
     const val DEFAULT_TOP_BUTTON_DARK_LEVEL = 0
@@ -89,6 +91,8 @@ object DockSettings {
     var pillWeight by mutableIntStateOf(DEFAULT_PILL_WEIGHT)
 
     /** How strongly a pinch changes the zoom, percent (100 = default). */
+    var overscrollSensitivityPercent by mutableFloatStateOf(DEFAULT_OVERSCROLL_SENSITIVITY.toFloat())
+    var topButtonSizeDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_SIZE_DP.toFloat())
     var pinchSensitivityPercent by mutableFloatStateOf(DEFAULT_PINCH_SENSITIVITY.toFloat())
 
     /** Transparency of the two buttons next to the title: 100 = fully transparent glass. */

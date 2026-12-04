@@ -250,11 +250,15 @@ private fun BottomTabsContentInner() {
         val selectPainter = rememberVectorPainter(SelectIcon)
         val ellipsisPainter = rememberVectorPainter(EllipsisIcon)
         val personPainter = rememberVectorPainter(PersonIcon)
+        // The buttons are centred on the title line (its centre is 16 + 41/2 dp below the status
+        // bar) whatever their size, and keep 20dp from the right edge
+        val btn = DockSettings.topButtonSizeDp
+        val btnScale = btn / 41f
         Row(
             Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 16f.dp, end = 20f.dp),
+                .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
             horizontalArrangement = Arrangement.spacedBy(8f.dp)
         ) {
             @Composable
@@ -262,7 +266,7 @@ private fun BottomTabsContentInner() {
                 LiquidButton(
                     onClick = { /* menu comes later */ },
                     backdrop = topButtonsBackdrop,
-                    modifier = Modifier.size(41f.dp),
+                    modifier = Modifier.size(btn.dp),
                     surfaceColor = topButtonSurface,
                     blurDp = DockSettings.searchBlurDp,
                     horizontalPadding = 0f.dp,
@@ -272,7 +276,7 @@ private fun BottomTabsContentInner() {
                 ) {
                     Box(
                         Modifier
-                            .size(20f.dp)
+                            .size((20f * btnScale).dp)
                             .paint(
                                 painter,
                                 colorFilter = ColorFilter.tint(titleColor),
@@ -286,7 +290,8 @@ private fun BottomTabsContentInner() {
                 LiquidButton(
                     onClick = { /* selection mode comes later */ },
                     backdrop = topButtonsBackdrop,
-                    modifier = Modifier.height(41f.dp),
+                    modifier = Modifier.height(btn.dp),
+                    horizontalPadding = (16f * btnScale).dp,
                     surfaceColor = topButtonSurface,
                     blurDp = DockSettings.searchBlurDp,
                     highlightAngle = DockSettings.buttonHighlightAngle,
@@ -297,7 +302,7 @@ private fun BottomTabsContentInner() {
                         AppStrings.pick("Chọn", "Select"),
                         style = TextStyle(
                             titleColor,
-                            16f.sp,
+                            (16f * btnScale).sp,
                             fontFamily = AppFonts.family(DockSettings.selectWeight),
                             fontSynthesis = FontSynthesis.None
                         )
