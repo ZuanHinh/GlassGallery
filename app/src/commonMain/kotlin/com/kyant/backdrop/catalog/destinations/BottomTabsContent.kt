@@ -218,13 +218,14 @@ private fun BottomTabsContentInner() {
         // Black tint darkens the band slightly so the white title stays readable
         val blurTint = Color.Black
         val darkness = DockSettings.headerDarknessPercent / 100f * 0.6f
-        Box(Modifier.align(Alignment.TopStart)) {
+        // Hidden once the white/black band is shown, so no dark tint is left over it (e.g. while
+        // overscrolling at the oldest photo)
+        Box(Modifier.align(Alignment.TopStart).graphicsLayer { alpha = 1f - topProgress }) {
             val strongBlur = DockSettings.headerBlurDp
             if (strongBlur > 0f && selectedTabIndex == 0) {
                 HeaderBlur(glassBackdrop, statusBarHeight, (strongBlur / 3f).dp, LightFade, blurTint, darkness * 0.4f)
                 HeaderBlur(glassBackdrop, statusBarHeight, strongBlur.dp, StrongFade, blurTint, darkness)
             }
-        }
         }
 
         // White band behind the title, visible only at the oldest photo
@@ -236,6 +237,7 @@ private fun BottomTabsContentInner() {
                 .graphicsLayer { alpha = topProgress }
                 .background(bandColor)
         )
+        }
 
         // Surface of the transparent glass buttons (search and select)
         val searchSurface = (if (isLightTheme) Color.White else Color.Black)
