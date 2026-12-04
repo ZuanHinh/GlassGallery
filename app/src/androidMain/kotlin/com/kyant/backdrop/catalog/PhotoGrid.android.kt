@@ -770,6 +770,75 @@ private fun StickyMonthPills(
     }
 }
 
+private class GridTrack(val lo: Int, val hi: Int, val atNewest: Boolean, val atTop: Boolean) {
+    override fun equals(other: Any?) = other is GridTrack && lo == other.lo && hi == other.hi &&
+        atNewest == other.atNewest && atTop == other.atTop
+
+    override fun hashCode() = ((lo * 31 + hi) * 31 + atNewest.hashCode()) * 31 + atTop.hashCode()
+}
+
+private val EN_MONTHS = arrayOf(
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+)
+
+/** "3 – 7 thg 11, 2026" (same month) or "3 thg 10 – 7 thg 11, 2026" (Vietnamese); "3 – 7 Nov 2026" or "3 Oct – 7 Nov 2026" (English). */
+private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String {
+    val a = Calendar.getInstance().apply { timeInMillis = fromMs }
+    val b = Calendar.getInstance().apply { timeInMillis = toMs }
+    val ad = a.get(Calendar.DAY_OF_MONTH)
+    val am = a.get(Calendar.MONTH)
+    val ay = a.get(Calendar.YEAR)
+    val bd = b.get(Calendar.DAY_OF_MONTH)
+    val bm = b.get(Calendar.MONTH)
+    val by = b.get(Calendar.YEAR)
+    fun day(d: Int, m: Int) = if (vietnamese) "$d thg ${m + 1}" else "$d ${EN_MONTHS[m]}"
+    val dash = " – "
+    // Vietnamese keeps "…, 2026"; English drops the comma: "3–7 Nov 2026"
+    val comma = if (vietnamese) "," else ""
+    return when {
+        ad == bd && am == bm && ay == by -> "${day(ad, am)}$comma $ay"
+        // Same month: "3–7 thg 11, 2026" / "3–7 Nov 2026"
+        ay == by && am == bm -> if (vietnamese) "$ad – $bd thg ${am + 1}, $ay"
+        else "$ad – $bd ${EN_MONTHS[am]} $ay"
+        ay == by -> "${day(ad, am)}$dash${day(bd, bm)}$comma $ay"
+        else -> "${day(ad, am)}$comma $ay$dash${day(bd, bm)}$comma $by"
+    }
+}
+
+/** Scrolls to the newest (bottom) or oldest (top) photo in 0.5 s at constant speed. */
+private suspend fun scrollLinear(
+    state: LazyGridState,
+    columns: Int,
+    count: Int,
+    spacingPx: Float,
+    toBottom: Boolean
+) {
+    if (count == 0) return
+    // Already there: a second tap must not move anything
+    if (toBottom && !state.canScrollForward) return
+    if (!toBottom && !state.canScrollBackward) return
+    val info = state.layoutInfo
+    val first = info.visibleItemsInfo.firstOrNull() ?: return
+    // With one column the photos have different heights: use the average of those on screen
+    val rowHeight = (if (columns == 1)
+        info.visibleItemsInfo.map { it.size.height }.average().toFloat()
+    else first.size.height.toFloat()) + spacingPx
+    val rows = (count + columns - 1) / columns
+    val contentHeight =
+        rows * rowHeight - spacingPx + info.beforeContentPadding + info.afterContentPadding
+    val maxScroll = (contentHeight - info.viewportSize.height).coerceAtLeast(0f)
+    val current = first.row * rowHeight - first.offset.y + info.beforeContentPadding
+    val target = if (toBottom) maxScroll else 0f
+    val distance = target - current
+    if (abs(distance) > 1f) {
+        state.animateScrollBy(distance, tween(durationMillis = 500, easing = LinearEasing))
+    }
+    // Land exactly on the end, in case the estimate was a pixel or two off
+    if (toBottom && state.canScrollForward) state.scrollToItem(count - 1)
+    if (!toBottom && state.canScrollBackward) state.scrollToItem(0)
+}
+
+
 @Composable
 private fun PhotoLevelGrid(
     photos: List<Photo>,
