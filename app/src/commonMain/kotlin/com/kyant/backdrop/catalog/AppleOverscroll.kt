@@ -83,8 +83,10 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
         if (over != 0f) {
             // iOS rubber band: the deeper the pull, the less the content follows.
             // Same as offset = d * x*c / (x*c + d) written per step: factor = c * (1 - |offset|/d)^2
-            val c = (0.55f * DockSettings.overscrollSensitivityPercent / 100f).coerceIn(0.05f, 1f)
-            val d = extent * 0.5f
+            // Sensitivity raises both how much the content follows (c) and how deep it can go (d)
+            val k = DockSettings.overscrollSensitivityPercent / 100f
+            val c = (0.75f * k).coerceIn(0.05f, 1f)
+            val d = extent * 0.5f * k.coerceAtLeast(0.2f)
             val room = (1f - abs(offset) / d).coerceIn(0f, 1f)
             offset += over * c * room * room
         }
@@ -108,14 +110,14 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
 
     private suspend fun bounce(leftover: Float) {
         val id = dragId
-        val gain = 0.3f * DockSettings.overscrollSensitivityPercent / 100f
+        val gain = 0.9f * DockSettings.overscrollSensitivityPercent / 100f
         val v = (leftover * gain).coerceIn(-extent * 3f, extent * 3f)
         try {
             animate(
                 initialValue = 0f,
                 targetValue = 0f,
                 initialVelocity = v,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = 200f, visibilityThreshold = 0.5f)
+                animationSpec = spring(dampingRatio = 0.75f, stiffness = 170f, visibilityThreshold = 0.5f)
             ) { value, _ ->
                 if (dragId != id) throw CancellationException("dragged again")
                 offset = value

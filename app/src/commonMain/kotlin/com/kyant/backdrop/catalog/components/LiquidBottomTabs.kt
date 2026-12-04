@@ -44,6 +44,8 @@ import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.backdrop.catalog.utils.DampedDragAnimation
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.isRenderEffectSupported
+import com.kyant.backdrop.isRuntimeShaderSupported
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
@@ -66,19 +68,23 @@ fun LiquidBottomTabs(
     tabsCount: Int,
     modifier: Modifier = Modifier,
     onSelectedTabClick: (index: Int) -> Unit = {},
+    /** 0 = normal style, 1 = dark style (used in light mode while photos pass behind the dock). */
+    darkProgress: () -> Float = { 0f },
+    /** 0..1: makes the blue selected icon slightly see-through so bright photos lift it. */
+    selectedIconFade: () -> Float = { 0f },
     content: @Composable RowScope.() -> Unit
 ) {
     val isLightTheme = !isSystemInDarkTheme()
-    val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
-        else Color(0xFF0091FF)
+    // 0 = light style, 1 = dark style. In dark mode it is always 1.
+    fun dark(): Float = if (isLightTheme) darkProgress() else 1f
+    fun mix(light: Color, darkColor: Color): Color =
+        androidx.compose.ui.graphics.lerp(light, darkColor, dark())
+    fun accentNow(): Color = mix(Color(0xFF0088FF), Color(0xFF0091FF))
     val containerAlpha = DockSettings.containerAlpha
-    val containerColor =
-        if (isLightTheme) Color(0xFFFAFAFA).copy(containerAlpha)
-        else Color(0xFF2C2C2C).copy(containerAlpha)
+    fun containerNow(): Color = mix(Color(0xFFFAFAFA), Color(0xFF2C2C2C)).copy(containerAlpha)
     // The floating thumb sees the dock through this tint (adjustable separately in settings).
     val thumbAlpha = DockSettings.thumbAlpha
-    val thumbContainerColor = containerColor.copy(alpha = thumbAlpha)
+    fun thumbContainerNow(): Color = containerNow().copy(alpha = thumbAlpha)
     // Fade blur and the thumb's pressed tint out as transparency approaches 100%
     val dockBlurFactor = (containerAlpha / 0.4f).coerceAtMost(1f)
     val thumbEffectFactor = (thumbAlpha / 0.2f).coerceAtMost(1f)
@@ -207,8 +213,15 @@ fun LiquidBottomTabs(
                         scaleY = scale
                     },
                     onDrawSurface = {
-                        drawRect(containerColor)
+                        drawRect(containerNow())
                         drawRect(dockLift)
+                        // No refraction shader (older Android): a white / black veil so the dock stays readable
+                        if (!isRuntimeShaderSupported()) {
+                            drawRect(
+                                mix(Color.White, Color(0xFF1C1C1E))
+                                    .copy(alpha = if (isRenderEffectSupported()) 0.6f else 0.78f)
+                            )
+                        }
                     }
                 )
                 .then(interactiveHighlight.modifier)
@@ -254,7 +267,7 @@ fun LiquidBottomTabs(
                             )
                         },
                         onDrawSurface = {
-                            drawRect(thumbContainerColor)
+                            drawRect(thumbContainerNow())
                             drawRect(thumbLift)
                         }
                     )
@@ -262,7 +275,11 @@ fun LiquidBottomTabs(
                     .height(56f.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 4f.dp)
-                    .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
+                    .graphicsLayer {
+                        colorFilter = ColorFilter.tint(
+                            accentNow().copy(alpha = 1f - 0.2f * selectedIconFade())
+                        )
+                    },
                 verticalAlignment = Alignment.CenterVertically,
                 content = content
             )
@@ -323,13 +340,14 @@ fun LiquidBottomTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
                         drawRect(
-                            if (isLightTheme) Color.Black.copy(0.1f)
-                            else Color.White.copy(0.1f),
+                            mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
                             alpha = 1f - progress
                         )
                         drawRect(
-                            if (isLightTheme) Color.Black.copy(alpha = 0.03f * progress * thumbEffectFactor)
-                            else Color.White.copy(alpha = 0.1f * progress * thumbEffectFactor)
+                            mix(
+                                Color.Black.copy(alpha = 0.03f * progress * thumbEffectFactor),
+                                Color.White.copy(alpha = 0.1f * progress * thumbEffectFactor)
+                            )
                         )
                     }
                 )

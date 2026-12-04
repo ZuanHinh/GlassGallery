@@ -23,6 +23,9 @@ import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.isRenderEffectSupported
+import com.kyant.backdrop.isRuntimeShaderSupported
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
@@ -50,6 +53,11 @@ fun LiquidButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val animationScope = rememberCoroutineScope()
+    // Without the refraction shader (older Android) the glass would be see-through and hard to
+    // read, so a white / black veil is added (denser when there is no blur either)
+    val veil = if (isRuntimeShaderSupported()) Color.Unspecified
+    else (if (isSystemInDarkTheme()) Color(0xFF1C1C1E) else Color.White)
+        .copy(alpha = if (isRenderEffectSupported()) 0.6f else 0.78f)
 
     val interactiveHighlight = remember(animationScope) {
         InteractiveHighlight(
@@ -103,6 +111,9 @@ fun LiquidButton(
                     }
                     if (surfaceColor.isSpecified) {
                         drawRect(surfaceColor)
+                    }
+                    if (veil.isSpecified) {
+                        drawRect(veil)
                     }
                 }
             )

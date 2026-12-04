@@ -59,7 +59,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import kotlin.math.pow
@@ -247,6 +252,20 @@ private fun queryPhotos(context: Context): List<Photo> {
     // Oldest to newest by the date the photo was taken (MediaStore's own order mixes years)
     result.sortWith(compareBy<Photo>({ it.dateMillis }, { it.id }))
     return result
+}
+
+/**
+ * Moves the pixels to graphics memory right here on the loading thread. A normal bitmap is only
+ * uploaded to the GPU the first time it is drawn, which stalls a frame for every new photo that
+ * scrolls in or appears while zooming. Falls back to the original if the copy is not possible.
+ */
+private fun Bitmap.toGpuBitmap(): Bitmap {
+    if (Build.VERSION.SDK_INT < 26 || config == Bitmap.Config.HARDWARE) return this
+    return try {
+        copy(Bitmap.Config.HARDWARE, false)?.also { recycle() } ?: this
+    } catch (_: Throwable) {
+        this
+    }
 }
 
 private fun loadThumbnail(context: Context, photo: Photo, edge: Int): Bitmap? = try {
@@ -565,10 +584,32 @@ actual fun PhotoGrid(
         }
     }
 
+    // Scrollbar on the right (press and hold the thumb, then drag)
+    val scroller = remember { FastScroller() }
+    scroller.state = gridStates[controller.levelIndex]
+    scroller.columns = COLUMN_LEVELS[controller.levelIndex]
+    scroller.count = photos.size
+    scroller.spacingPx = with(density) { spacingFor(scroller.columns).toPx() }
+    scroller.topPx = with(density) { contentPadding.calculateTopPadding().toPx() }
+    scroller.bottomPx = with(density) { contentPadding.calculateBottomPadding().toPx() }
+    scroller.minThumbPx = with(density) { 44.dp.toPx() }
+    scroller.edgePx = with(density) { 40.dp.toPx() }
+    val context2 = LocalContext.current
+
     Box(
-        modifier.pointerInput(Unit) {
+        modifier
+            .onSizeChanged { scroller.heightPx = it.height.toFloat() }
+            .pointerInput(Unit) {
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val firstDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val grabbed = fastScrollGesture(
+                    firstDown, scroller,
+                    onGrab = { hapticTick(context2, DockSettings.hapticStrengthPercent) },
+                    scrollTo = { index, offset ->
+                        scope.launch { scroller.state.scrollToItem(index, offset) }
+                    }
+                )
+                if (grabbed) return@awaitEachGesture
                 var pinching = false
                 var finished = false
                 var startDistance = 1f
@@ -621,6 +662,7 @@ actual fun PhotoGrid(
                 )
             }
         }
+        FastScrollThumb(scroller)
         if (COLUMN_LEVELS[controller.levelIndex] == 10) {
             StickyMonthPills(photos, gridStates[controller.levelIndex], controller.stickyTop, vietnamese)
         }
@@ -661,20 +703,15 @@ private fun StickyMonthPills(
     val runs = remember(photos) { buildMonthRuns(photos) }
     val density = LocalDensity.current
     val topPx = with(density) { top.roundToPx() }
-    var pillHeight by remember { mutableIntStateOf(0) }
-    val items = state.layoutInfo.visibleItemsInfo
-    if (runs.isEmpty() || items.isEmpty()) return
-
-    var firstIdx = Int.MAX_VALUE
-    var lastIdx = -1
-    val rowTop = HashMap<Int, Int>()
-    val rowHeight = HashMap<Int, Int>()
-    for (it in items) {
-        firstIdx = min(firstIdx, it.index)
-        lastIdx = max(lastIdx, it.index)
-        rowTop[it.index] = it.offset.y
-        rowHeight[it.index] = it.size.height
+    // Which photos are on screen: changes only when a row enters or leaves, so this composable
+    // does not recompose on every scrolled pixel
+    val range by remember(state) {
+        derivedStateOf {
+            val items = state.layoutInfo.visibleItemsInfo
+            if (items.isEmpty()) IntRange.EMPTY else items.first().index..items.last().index
+        }
     }
+    if (runs.isEmpty() || range.isEmpty()) return
 
     val dark = isSystemInDarkTheme()
     val pillColor = if (dark) Color.Black else Color.White
@@ -691,23 +728,31 @@ private fun StickyMonthPills(
         for (k in runs.indices) {
             val run = runs[k]
             val nextStart = if (k + 1 < runs.size) runs[k + 1].start else Int.MAX_VALUE
-            if (run.start > lastIdx || nextStart <= firstIdx) continue
-            // The first month never detaches downwards; others follow their first photo's row
-            // Once detached it sits in the vertical middle of that photo's row
-            fun centred(idx: Int): Int? {
-                val t = rowTop[idx] ?: return null
-                return t + ((rowHeight[idx] ?: 0) - pillHeight) / 2
-            }
-            val startY = if (k == 0) null else centred(run.start)
-            var y = if (startY == null) topPx else max(topPx, startY)
-            // Pushed up by the next month's pill
-            val nextY = centred(nextStart)
-            if (nextY != null) y = min(y, max(topPx, nextY) - pillHeight)
+            if (run.start > range.last || nextStart <= range.first) continue
             Row(
                 Modifier
                     .padding(start = 20.dp)
-                    .offset { IntOffset(0, y - topPx) }
-                    .onSizeChanged { pillHeight = it.height }
+                    // The position is worked out while placing, from the grid's layout of this very
+                    // frame. (Reading it during composition made the pill trail one frame behind
+                    // the photos, and by a different distance on slower or faster screens.)
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) {
+                            val items = state.layoutInfo.visibleItemsInfo
+                            fun centred(idx: Int): Int? {
+                                val item = items.firstOrNull { it.index == idx } ?: return null
+                                return item.offset.y + (item.size.height - placeable.height) / 2
+                            }
+                            // The first month never detaches downwards; others follow their first
+                            // photo's row, sitting in the vertical middle of it
+                            val startY = if (k == 0) null else centred(run.start)
+                            var y = if (startY == null) topPx else max(topPx, startY)
+                            // Pushed up by the next month's pill
+                            val nextY = centred(nextStart)
+                            if (nextY != null) y = min(y, max(topPx, nextY) - placeable.height)
+                            placeable.place(0, y - topPx)
+                        }
+                    }
                     .background(
                         pillColor.copy(alpha = DockSettings.PILL_OPACITY),
                         RoundedCornerShape(DockSettings.pillRadiusDp.dp)
@@ -723,74 +768,6 @@ private fun StickyMonthPills(
             }
         }
     }
-}
-
-private class GridTrack(val lo: Int, val hi: Int, val atNewest: Boolean, val atTop: Boolean) {
-    override fun equals(other: Any?) = other is GridTrack && lo == other.lo && hi == other.hi &&
-        atNewest == other.atNewest && atTop == other.atTop
-
-    override fun hashCode() = ((lo * 31 + hi) * 31 + atNewest.hashCode()) * 31 + atTop.hashCode()
-}
-
-private val EN_MONTHS = arrayOf(
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-)
-
-/** "3 – 7 thg 11, 2026" (same month) or "3 thg 10 – 7 thg 11, 2026" (Vietnamese); "3 – 7 Nov 2026" or "3 Oct – 7 Nov 2026" (English). */
-private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String {
-    val a = Calendar.getInstance().apply { timeInMillis = fromMs }
-    val b = Calendar.getInstance().apply { timeInMillis = toMs }
-    val ad = a.get(Calendar.DAY_OF_MONTH)
-    val am = a.get(Calendar.MONTH)
-    val ay = a.get(Calendar.YEAR)
-    val bd = b.get(Calendar.DAY_OF_MONTH)
-    val bm = b.get(Calendar.MONTH)
-    val by = b.get(Calendar.YEAR)
-    fun day(d: Int, m: Int) = if (vietnamese) "$d thg ${m + 1}" else "$d ${EN_MONTHS[m]}"
-    val dash = " – "
-    // Vietnamese keeps "…, 2026"; English drops the comma: "3–7 Nov 2026"
-    val comma = if (vietnamese) "," else ""
-    return when {
-        ad == bd && am == bm && ay == by -> "${day(ad, am)}$comma $ay"
-        // Same month: "3–7 thg 11, 2026" / "3–7 Nov 2026"
-        ay == by && am == bm -> if (vietnamese) "$ad – $bd thg ${am + 1}, $ay"
-        else "$ad – $bd ${EN_MONTHS[am]} $ay"
-        ay == by -> "${day(ad, am)}$dash${day(bd, bm)}$comma $ay"
-        else -> "${day(ad, am)}$comma $ay$dash${day(bd, bm)}$comma $by"
-    }
-}
-
-/** Scrolls to the newest (bottom) or oldest (top) photo in 0.5 s at constant speed. */
-private suspend fun scrollLinear(
-    state: LazyGridState,
-    columns: Int,
-    count: Int,
-    spacingPx: Float,
-    toBottom: Boolean
-) {
-    if (count == 0) return
-    // Already there: a second tap must not move anything
-    if (toBottom && !state.canScrollForward) return
-    if (!toBottom && !state.canScrollBackward) return
-    val info = state.layoutInfo
-    val first = info.visibleItemsInfo.firstOrNull() ?: return
-    // With one column the photos have different heights: use the average of those on screen
-    val rowHeight = (if (columns == 1)
-        info.visibleItemsInfo.map { it.size.height }.average().toFloat()
-    else first.size.height.toFloat()) + spacingPx
-    val rows = (count + columns - 1) / columns
-    val contentHeight =
-        rows * rowHeight - spacingPx + info.beforeContentPadding + info.afterContentPadding
-    val maxScroll = (contentHeight - info.viewportSize.height).coerceAtLeast(0f)
-    val current = first.row * rowHeight - first.offset.y + info.beforeContentPadding
-    val target = if (toBottom) maxScroll else 0f
-    val distance = target - current
-    if (abs(distance) > 1f) {
-        state.animateScrollBy(distance, tween(durationMillis = 500, easing = LinearEasing))
-    }
-    // Land exactly on the end, in case the estimate was a pixel or two off
-    if (toBottom && state.canScrollForward) state.scrollToItem(count - 1)
-    if (!toBottom && state.canScrollBackward) state.scrollToItem(0)
 }
 
 @Composable
@@ -810,6 +787,9 @@ private fun PhotoLevelGrid(
             .fillMaxSize()
             .graphicsLayer {
                 this.alpha = alpha()
+                // Photos never overlap, so fade each one instead of rendering the whole grid
+                // into an offscreen buffer first (much cheaper while zooming)
+                compositingStrategy = CompositingStrategy.ModulateAlpha
                 layer(this)
             },
         state = state,
@@ -833,7 +813,7 @@ private fun PhotoCell(photo: Photo, level: Int) {
                 decodeGate.withPermit {
                     // The cell may have scrolled away while waiting in line: skip the work
                     ensureActive()
-                    loadThumbnail(context, photo, THUMB_SIZES[level])?.asImageBitmap()
+                    loadThumbnail(context, photo, THUMB_SIZES[level])?.toGpuBitmap()?.asImageBitmap()
                 }
             }
             if (loaded != null) {
@@ -856,5 +836,194 @@ private fun PhotoCell(photo: Photo, level: Int) {
                 contentScale = ContentScale.Crop
             )
         }
+    }
+}
+
+
+/** State of the scrollbar on the right: where the thumb is, and whether it is being dragged. */
+private class FastScroller {
+    var state: LazyGridState = LazyGridState()
+    var columns = 5
+    var count = 0
+    var spacingPx = 0f
+    var topPx = 0f
+    var bottomPx = 0f
+    var heightPx = 0f
+    var minThumbPx = 0f
+    var edgePx = 0f
+    var visible by mutableStateOf(false)
+    var dragging by mutableStateOf(false)
+    private var dragFraction = 0f
+
+    private fun trackPx() = heightPx - topPx - bottomPx
+
+    /** (fraction scrolled 0..1, thumb length in px), or null when there is nothing to show. */
+    fun metrics(): Pair<Float, Float>? {
+        val info = state.layoutInfo
+        val items = info.visibleItemsInfo
+        val track = trackPx()
+        if (items.isEmpty() || count == 0 || track <= 0f) return null
+        var sum = 0f
+        for (item in items) sum += item.size.height
+        val rowH = sum / items.size + spacingPx
+        val rows = (count + columns - 1) / columns
+        val viewport = (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding)
+            .toFloat().coerceAtLeast(1f)
+        val viewportRows = viewport / rowH
+        val maxRows = (rows - viewportRows).coerceAtLeast(0.001f)
+        val first = items.first()
+        val rowFloat = first.index / columns + (info.beforeContentPadding - first.offset.y) / rowH
+        val fraction = (rowFloat / maxRows).coerceIn(0f, 1f)
+        val thumb = (track * viewportRows / rows).coerceIn(minThumbPx.coerceAtMost(track), track)
+        return fraction to thumb
+    }
+
+    fun hit(x: Float, y: Float, width: Float): Boolean {
+        if (!visible || x < width - edgePx) return false
+        val (fraction, thumb) = metrics() ?: return false
+        val thumbTop = topPx + (trackPx() - thumb) * fraction
+        return y >= thumbTop - edgePx / 2 && y <= thumbTop + thumb + edgePx / 2
+    }
+
+    fun begin() {
+        dragFraction = metrics()?.first ?: 0f
+        dragging = true
+    }
+
+    /** Moves the finger by dy; returns (row index, pixel offset into that row) to scroll to. */
+    fun dragBy(dy: Float): Pair<Int, Int>? {
+        val (_, thumb) = metrics() ?: return null
+        val travel = (trackPx() - thumb).coerceAtLeast(1f)
+        dragFraction = (dragFraction + dy / travel).coerceIn(0f, 1f)
+        val info = state.layoutInfo
+        val items = info.visibleItemsInfo
+        if (items.isEmpty()) return null
+        var sum = 0f
+        for (item in items) sum += item.size.height
+        val rowH = sum / items.size + spacingPx
+        val rows = (count + columns - 1) / columns
+        val viewport = (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding)
+            .toFloat().coerceAtLeast(1f)
+        val maxRows = (rows - viewport / rowH).coerceAtLeast(0f)
+        val rowFloat = dragFraction * maxRows
+        val row = floor(rowFloat).toInt()
+        return (row * columns).coerceIn(0, count - 1) to ((rowFloat - row) * rowH).toInt()
+    }
+
+    fun end() {
+        dragging = false
+    }
+}
+
+/** Short tick when the scrollbar is grabbed; strength comes from settings (0 = off). */
+private fun hapticTick(context: Context, strengthPercent: Float) {
+    if (strengthPercent <= 0f) return
+    try {
+        val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            context.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+        } ?: return
+        val amplitude = (strengthPercent / 100f * 255f).toInt().coerceIn(1, 255)
+        val effect = if (vibrator.hasAmplitudeControl()) {
+            android.os.VibrationEffect.createOneShot(20, amplitude)
+        } else {
+            android.os.VibrationEffect.createOneShot(20, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+        }
+        vibrator.vibrate(effect)
+    } catch (_: Throwable) {
+    }
+}
+
+/**
+ * Press and hold on the scrollbar thumb, then drag to move through the library. Runs on the
+ * Initial pass so the grid underneath never sees these touches. Returns true if it took the touch.
+ */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.fastScrollGesture(
+    down: androidx.compose.ui.input.pointer.PointerInputChange,
+    scroller: FastScroller,
+    onGrab: () -> Unit,
+    scrollTo: (Int, Int) -> Unit
+): Boolean {
+    if (!scroller.hit(down.position.x, down.position.y, size.width.toFloat())) return false
+    var anyPressed = true
+    val held = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            anyPressed = event.changes.any { it.pressed }
+            val change = event.changes.firstOrNull { it.id == down.id }
+            if (change == null || !change.pressed ||
+                (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+            ) return@withTimeoutOrNull false
+        }
+        @Suppress("UNREACHABLE_CODE")
+        true
+    }
+    if (held != null) {
+        // Lifted or moved before the long press: an ordinary touch, nothing is consumed. Wait for
+        // the fingers to go up (a pinch that starts on the scrollbar strip is not handled).
+        while (anyPressed) {
+            anyPressed = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
+        }
+        return true
+    }
+    scroller.begin()
+    onGrab()
+    do {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        val change = event.changes.firstOrNull { it.id == down.id }
+        if (change != null) {
+            scroller.dragBy(change.position.y - change.previousPosition.y)?.let { (i, o) -> scrollTo(i, o) }
+        }
+        event.changes.forEach { it.consume() }
+    } while (event.changes.any { it.pressed })
+    scroller.end()
+    return true
+}
+
+/** The dark rounded bar on the right edge: shows while scrolling, fades out afterwards. */
+@Composable
+private fun FastScrollThumb(scroller: FastScroller, modifier: Modifier = Modifier) {
+    val dark = isSystemInDarkTheme()
+    val scrolling = scroller.state.isScrollInProgress
+    val dragging = scroller.dragging
+    LaunchedEffect(scrolling, dragging) {
+        if (scrolling || dragging) {
+            scroller.visible = true
+        } else {
+            kotlinx.coroutines.delay(900)
+            scroller.visible = false
+        }
+    }
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        if (scroller.visible) 1f else 0f, tween(220)
+    )
+    val width by androidx.compose.animation.core.animateDpAsState(if (dragging) 8.dp else 4.dp, tween(120))
+    if (alpha <= 0.01f) return
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(end = 3.dp)
+                .layout { measurable, constraints ->
+                    val metrics = scroller.metrics()
+                    val thumb = metrics?.second?.toInt() ?: 0
+                    val placeable = measurable.measure(
+                        Constraints.fixed(width.roundToPx(), thumb.coerceAtLeast(0))
+                    )
+                    layout(placeable.width, constraints.maxHeight) {
+                        val fraction = metrics?.first ?: 0f
+                        val track = constraints.maxHeight - scroller.topPx - scroller.bottomPx
+                        val y = scroller.topPx + (track - thumb) * fraction
+                        placeable.place(0, y.toInt())
+                    }
+                }
+                .graphicsLayer { this.alpha = alpha }
+                .background(
+                    if (dark) Color.White.copy(alpha = 0.5f) else Color.Black.copy(alpha = 0.42f),
+                    RoundedCornerShape(50)
+                )
+        )
     }
 }

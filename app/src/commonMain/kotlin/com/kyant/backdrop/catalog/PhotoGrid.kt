@@ -40,6 +40,18 @@ class PhotoGridController {
     /** Small line under the title: item count at the newest page, date range elsewhere. */
     var subtitle by mutableStateOf("")
 
+    /**
+     * True as soon as any photo has scrolled in behind the dock, i.e. the list is no longer resting
+     * at the newest end (where the last row stops just above the dock).
+     */
+    fun photosUnderDock(): Boolean {
+        val info = gridStates[levelIndex].layoutInfo
+        if (info.visibleItemsInfo.isEmpty() || totalCount == 0) return false
+        val last = info.visibleItemsInfo.lastOrNull { it.index == totalCount - 1 } ?: return true
+        val line = info.viewportSize.height - info.afterContentPadding
+        return last.offset.y + last.size.height - line > 2
+    }
+
     fun scrollToNewest() {
         newestRequest++
     }

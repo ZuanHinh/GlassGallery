@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.kyant.backdrop.catalog.SystemBars
 import com.kyant.backdrop.catalog.components.LiquidButton
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
@@ -222,7 +224,25 @@ private fun BottomTabsContentInner() {
         // overscrolling at the oldest photo)
         Box(Modifier.align(Alignment.TopStart).graphicsLayer { alpha = 1f - topProgress }) {
             val strongBlur = DockSettings.headerBlurDp
-            if (strongBlur > 0f && selectedTabIndex == 0) {
+            if (!isRuntimeShaderSupported() && selectedTabIndex == 0) {
+                // Older Android (no live blur / fade shader): a plain black fade instead, with its
+                // own darkness setting. The newer-Android blur and its darkness are left as they are.
+                val a = DockSettings.legacyHeaderDarknessPercent / 100f * 0.9f
+                val full = statusBarHeight + TitleZone
+                val end = full + StrongFade
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(end)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = a),
+                                (full / end) to Color.Black.copy(alpha = a),
+                                1f to Color.Transparent
+                            )
+                        )
+                )
+            } else if (strongBlur > 0f && selectedTabIndex == 0) {
                 HeaderBlur(glassBackdrop, statusBarHeight, (strongBlur / 3f).dp, LightFade, blurTint, darkness * 0.4f)
                 HeaderBlur(glassBackdrop, statusBarHeight, strongBlur.dp, StrongFade, blurTint, darkness)
             }
@@ -247,8 +267,16 @@ private fun BottomTabsContentInner() {
         // Library: filter icon + "Select". Collections: three dots + person.
         val topLevel = (if (isLightTheme) DockSettings.topButtonLightLevel
         else DockSettings.topButtonDarkLevel) / 100f
+        // At the top of the page (white / black band) or on Collections the buttons are always 100%
+        // transparent glass, so they read as pure white / black there. Once photos scroll
+        // behind them they follow the transparency from settings.
+        val buttonsAtTop by animateFloatAsState(
+            if (selectedTabIndex == 1 || photoController.atTop) 1f else 0f, tween(300)
+        )
+        val topTransparency = DockSettings.topButtonTransparencyPercent +
+            (100f - DockSettings.topButtonTransparencyPercent) * buttonsAtTop
         val topButtonSurface = Color(topLevel, topLevel, topLevel)
-            .copy(alpha = (1f - DockSettings.topButtonTransparencyPercent / 100f) * 0.8f)
+            .copy(alpha = (1f - topTransparency / 100f) * 0.8f)
         val selectPainter = rememberVectorPainter(SelectIcon)
         val ellipsisPainter = rememberVectorPainter(EllipsisIcon)
         val personPainter = rememberVectorPainter(PersonIcon)
@@ -362,7 +390,22 @@ private fun BottomTabsContentInner() {
             )
         }
 
+        // Light mode: once photos pass behind the dock it fades into the dark glass style, and the
+        // blue selected icon becomes slightly see-through so bright photos lift it.
+        val photosUnderDock by remember {
+            derivedStateOf { photoController.photosUnderDock() }
+        }
+        val photosBehind = selectedTabIndex == 0 && photosUnderDock
+        val dockDark by animateFloatAsState(
+            if (isLightTheme && photosBehind) 1f else 0f, tween(250)
+        )
+        val iconFade by animateFloatAsState(if (photosBehind) 1f else 0f, tween(250))
+        val dockContentColor = lerp(contentColor, Color.White, dockDark)
+        val dockIconFilter = ColorFilter.tint(dockContentColor)
+
         LiquidBottomTabs(
+            darkProgress = { dockDark },
+            selectedIconFade = { iconFade },
             selectedTabIndex = { selectedTabIndex },
             onTabSelected = { selectedTabIndex = it },
             backdrop = glassBackdrop,
@@ -398,7 +441,7 @@ private fun BottomTabsContentInner() {
                                 .requiredSize(DockSettings.iconSizeDp.dp)
                                 .paint(
                                     painter,
-                                    colorFilter = iconColorFilter,
+                                    colorFilter = dockIconFilter,
                                     contentScale = ContentScale.Fit
                                 )
                         )
@@ -409,7 +452,7 @@ private fun BottomTabsContentInner() {
                     BasicText(
                         tab.title,
                         style = TextStyle(
-                            contentColor,
+                            dockContentColor,
                             DockSettings.labelSizeSp.sp,
                             fontFamily = AppFonts.family(DockSettings.labelWeight),
                             fontSynthesis = FontSynthesis.None,

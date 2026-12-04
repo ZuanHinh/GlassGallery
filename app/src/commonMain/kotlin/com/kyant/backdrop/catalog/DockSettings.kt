@@ -12,10 +12,10 @@ object DockSettings {
     const val DEFAULT_ICON_SIZE_DP = 28
     const val DEFAULT_LABEL_SIZE_SP = 12
     const val DEFAULT_HEADER_BLUR_DP = 18
-    const val DEFAULT_ICON_OFFSET_DP = 0
+    const val DEFAULT_ICON_OFFSET_DP = -8
     const val DEFAULT_TITLE_WEIGHT = 700
-    const val DEFAULT_LABEL_WEIGHT = 400
-    const val DEFAULT_SELECT_WEIGHT = 400
+    const val DEFAULT_LABEL_WEIGHT = 550
+    const val DEFAULT_SELECT_WEIGHT = 475
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
     const val DEFAULT_SUBTITLE_WEIGHT = 400
     const val DEFAULT_HEADER_DARKNESS_PERCENT = 25
@@ -28,7 +28,9 @@ object DockSettings {
     const val DEFAULT_PILL_WEIGHT = 500
     const val DEFAULT_PINCH_SENSITIVITY = 100
     const val DEFAULT_OVERSCROLL_SENSITIVITY = 100
-    const val DEFAULT_TOP_BUTTON_SIZE_DP = 41
+    const val DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT = 45
+    const val DEFAULT_HAPTIC_STRENGTH_PERCENT = 60
+    const val DEFAULT_TOP_BUTTON_SIZE_DP = 46
     const val DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT = 100
     const val DEFAULT_TOP_BUTTON_LIGHT_LEVEL = 100
     const val DEFAULT_TOP_BUTTON_DARK_LEVEL = 0
@@ -91,6 +93,8 @@ object DockSettings {
     var pillWeight by mutableIntStateOf(DEFAULT_PILL_WEIGHT)
 
     /** How strongly a pinch changes the zoom, percent (100 = default). */
+    var legacyHeaderDarknessPercent by mutableFloatStateOf(DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT.toFloat())
+    var hapticStrengthPercent by mutableFloatStateOf(DEFAULT_HAPTIC_STRENGTH_PERCENT.toFloat())
     var overscrollSensitivityPercent by mutableFloatStateOf(DEFAULT_OVERSCROLL_SENSITIVITY.toFloat())
     var topButtonSizeDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_SIZE_DP.toFloat())
     var pinchSensitivityPercent by mutableFloatStateOf(DEFAULT_PINCH_SENSITIVITY.toFloat())

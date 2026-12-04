@@ -35,13 +35,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_ICON_SIZE_DP, 16, 48, "dp"
         ),
         SettingSpec(
-            KEY_ICON_OFFSET,
-            AppStrings.pick("Khoảng cách giữa icon và chữ", "Gap between icon and label"),
-            AppStrings.pick("khoảng cách icon-chữ", "icon-label gap"),
-            AppStrings.pick("Âm = icon và chữ sát nhau hơn, dương = xa nhau hơn. Cả cụm icon + chữ luôn tự căn giữa thanh dock, cách đều trên và dưới.", "Negative = icon and label closer, positive = farther apart. The icon + label block is always centred in the dock, with equal space above and below."),
-            DockSettings.DEFAULT_ICON_OFFSET_DP, -20, 20, "dp"
-        ),
-        SettingSpec(
             KEY_LABEL_SIZE,
             AppStrings.pick("Cỡ chữ của thanh dock", "Dock label size"),
             AppStrings.pick("chữ", "label"),
@@ -140,18 +133,25 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
         ),
         SettingSpec(
+            KEY_LEGACY_HEADER_DARKNESS,
+            AppStrings.pick("Độ đen nền mờ tiêu đề (Android cũ)", "Header dark fade (older Android)"),
+            AppStrings.pick("đen tiêu đề (cũ)", "header fade (old)"),
+            AppStrings.pick("Chỉ dùng trên Android chưa có làm mờ trực tiếp (dưới Android 13). Là dải đen mờ dần phía trên, giúp chữ tiêu đề dễ đọc. Không ảnh hưởng thanh \"Độ đen\" của Android mới.", "Only used on Android without live blur (below Android 13): a black fade at the top that keeps the title readable. Does not affect the newer-Android darkness setting."),
+            DockSettings.DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_HAPTIC_STRENGTH,
+            AppStrings.pick("Cường độ rung khi giữ thanh cuộn", "Scrollbar haptic strength"),
+            AppStrings.pick("độ rung", "haptic"),
+            AppStrings.pick("Rung nhẹ khi nhấn giữ thanh cuộn bên phải. 0 = tắt rung.", "A short vibration when you press and hold the scrollbar on the right. 0 = off."),
+            DockSettings.DEFAULT_HAPTIC_STRENGTH_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_OVERSCROLL_SENSITIVITY,
             AppStrings.pick("Độ nhạy kéo quá mép (overscroll)", "Overscroll sensitivity"),
             AppStrings.pick("độ nhạy overscroll", "overscroll"),
             AppStrings.pick("Kéo càng sâu thì lực kéo càng giảm. 100% = mặc định; thấp hơn thì nặng, nhanh chạm giới hạn; cao hơn thì nhẹ, kéo được sâu hơn.", "The deeper you pull, the less the content follows. 100% = default; lower is heavier and reaches the limit sooner, higher is lighter and goes deeper."),
             DockSettings.DEFAULT_OVERSCROLL_SENSITIVITY, 20, 200, "%"
-        ),
-        SettingSpec(
-            KEY_TOP_BUTTON_SIZE,
-            AppStrings.pick("Cỡ 2 nút cạnh tiêu đề", "Title buttons size"),
-            AppStrings.pick("cỡ nút trên", "top buttons"),
-            AppStrings.pick("Chiều cao nút (icon và chữ \"Chọn\" to nhỏ theo). Nút luôn căn giữa theo dòng tiêu đề và cách mép phải 20dp.", "Button height (icon and \"Select\" text scale with it). Buttons stay centred on the title line, 20dp from the right edge."),
-            DockSettings.DEFAULT_TOP_BUTTON_SIZE_DP, 32, 60, "dp"
         ),
         SettingSpec(
             KEY_PILL_RADIUS,
@@ -187,20 +187,6 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("chữ phụ", "subtitle"),
             AppStrings.pick("Dòng chữ nhỏ dưới \"Thư viện\" (số mục / khoảng ngày).", "The small line under the title (item count / date range)."),
             DockSettings.DEFAULT_SUBTITLE_SIZE_SP, 8, 24, "sp"
-        ),
-        SettingSpec(
-            KEY_LABEL_WEIGHT,
-            AppStrings.pick("Độ đậm chữ thanh dock", "Dock label font weight"),
-            AppStrings.pick("đậm chữ dock", "label weight"),
-            AppStrings.pick("Chỉ cho chữ dưới icon trên thanh dock. 100 = rất mỏng, 400 = regular, 700 = bold, 900 = rất đậm.", "Only for the labels under the dock icons. 100 = very thin, 400 = regular, 700 = bold, 900 = black."),
-            DockSettings.DEFAULT_LABEL_WEIGHT, 100, 900, ""
-        ),
-        SettingSpec(
-            KEY_SELECT_WEIGHT,
-            AppStrings.pick("Độ đậm chữ nút \"Chọn\"", "\"Select\" button font weight"),
-            AppStrings.pick("đậm chữ Chọn", "select weight"),
-            AppStrings.pick("Riêng cho nút \"Chọn\", không liên quan thanh dock. Thang 100–900.", "Only for the \"Select\" button, independent of the dock. Scale 100–900."),
-            DockSettings.DEFAULT_SELECT_WEIGHT, 100, 900, ""
         ),
     )
 
@@ -263,7 +249,6 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_THUMB_TRANSPARENCY = "thumb_transparency_percent"
         const val KEY_ICON_SIZE = "icon_size_dp"
         const val KEY_LABEL_SIZE = "label_size_sp"
-        const val KEY_ICON_OFFSET = "icon_offset_dp"
         const val KEY_HEADER_BLUR = "header_blur_dp"
         const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
         const val KEY_DOCK_HL_ANGLE = "dock_hl_angle"
@@ -275,7 +260,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
-        const val KEY_TOP_BUTTON_SIZE = "top_button_size_dp"
+        const val KEY_LEGACY_HEADER_DARKNESS = "legacy_header_darkness"
+        const val KEY_HAPTIC_STRENGTH = "haptic_strength"
         const val KEY_PILL_RADIUS = "pill_radius_dp"
         const val KEY_TOP_BUTTON_TRANSPARENCY = "top_button_transparency_percent"
         const val KEY_TOP_BUTTON_LIGHT_LEVEL = "top_button_light_level"
@@ -284,7 +270,5 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_SUBTITLE_WEIGHT = "subtitle_weight"
         const val KEY_SEARCH_TRANSPARENCY = "search_transparency_percent"
         const val KEY_SEARCH_BLUR = "search_blur_dp"
-        const val KEY_LABEL_WEIGHT = "label_weight"
-        const val KEY_SELECT_WEIGHT = "select_weight"
     }
 }

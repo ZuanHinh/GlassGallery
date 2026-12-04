@@ -51,9 +51,6 @@ class MainActivity : ComponentActivity() {
         DockSettings.iconSizeDp = prefs.getInt(
             SettingsActivity.KEY_ICON_SIZE, DockSettings.DEFAULT_ICON_SIZE_DP
         ).toFloat()
-        DockSettings.iconOffsetDp = prefs.getInt(
-            SettingsActivity.KEY_ICON_OFFSET, DockSettings.DEFAULT_ICON_OFFSET_DP
-        ).toFloat()
         DockSettings.labelSizeSp = prefs.getInt(
             SettingsActivity.KEY_LABEL_SIZE, DockSettings.DEFAULT_LABEL_SIZE_SP
         ).toFloat()
@@ -109,9 +106,6 @@ class MainActivity : ComponentActivity() {
         DockSettings.overscrollSensitivityPercent = prefs.getInt(
             SettingsActivity.KEY_OVERSCROLL_SENSITIVITY, DockSettings.DEFAULT_OVERSCROLL_SENSITIVITY
         ).toFloat()
-        DockSettings.topButtonSizeDp = prefs.getInt(
-            SettingsActivity.KEY_TOP_BUTTON_SIZE, DockSettings.DEFAULT_TOP_BUTTON_SIZE_DP
-        ).toFloat()
         DockSettings.pinchSensitivityPercent = prefs.getInt(
             SettingsActivity.KEY_PINCH_SENSITIVITY, DockSettings.DEFAULT_PINCH_SENSITIVITY
         ).toFloat()
@@ -120,12 +114,22 @@ class MainActivity : ComponentActivity() {
             if (android.os.Build.VERSION.SDK_INT >= 31 &&
                 resources.configuration.fontWeightAdjustment > 0
             ) 900 else DockSettings.DEFAULT_TITLE_WEIGHT
-        DockSettings.selectWeight = prefs.getInt(
-            SettingsActivity.KEY_SELECT_WEIGHT, DockSettings.DEFAULT_SELECT_WEIGHT
-        )
-        DockSettings.labelWeight = prefs.getInt(
-            SettingsActivity.KEY_LABEL_WEIGHT, DockSettings.DEFAULT_LABEL_WEIGHT
-        )
+        // "Select" button: fixed 475; 800 when Android's "Bold text" option is on
+        DockSettings.selectWeight =
+            if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                resources.configuration.fontWeightAdjustment > 0
+            ) 800 else DockSettings.DEFAULT_SELECT_WEIGHT
+        // Dock labels: fixed 550; 750 when Android's "Bold text" option is on
+        DockSettings.labelWeight =
+            if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                resources.configuration.fontWeightAdjustment > 0
+            ) 750 else DockSettings.DEFAULT_LABEL_WEIGHT
+        DockSettings.legacyHeaderDarknessPercent = prefs.getInt(
+            SettingsActivity.KEY_LEGACY_HEADER_DARKNESS, DockSettings.DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT
+        ).toFloat()
+        DockSettings.hapticStrengthPercent = prefs.getInt(
+            SettingsActivity.KEY_HAPTIC_STRENGTH, DockSettings.DEFAULT_HAPTIC_STRENGTH_PERCENT
+        ).toFloat()
         DockSettings.headerBlurDp = prefs.getInt(
             SettingsActivity.KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP
         ).toFloat()
