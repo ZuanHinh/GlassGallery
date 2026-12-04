@@ -662,13 +662,15 @@ private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String
     val by = b.get(Calendar.YEAR)
     fun day(d: Int, m: Int) = if (vietnamese) "$d thg ${m + 1}" else "$d ${EN_MONTHS[m]}"
     val dash = if (vietnamese) "–" else " – "
+    // Vietnamese keeps "…, 2026"; English drops the comma: "3–7 Nov 2026"
+    val comma = if (vietnamese) "," else ""
     return when {
-        ad == bd && am == bm && ay == by -> "${day(ad, am)}, $ay"
-        // Same month: "3–7 thg 11, 2026"
+        ad == bd && am == bm && ay == by -> "${day(ad, am)}$comma $ay"
+        // Same month: "3–7 thg 11, 2026" / "3–7 Nov 2026"
         ay == by && am == bm -> if (vietnamese) "$ad–$bd thg ${am + 1}, $ay"
-        else "$ad–$bd ${EN_MONTHS[am]}, $ay"
-        ay == by -> "${day(ad, am)}$dash${day(bd, bm)}, $ay"
-        else -> "${day(ad, am)}, $ay$dash${day(bd, bm)}, $by"
+        else "$ad–$bd ${EN_MONTHS[am]} $ay"
+        ay == by -> "${day(ad, am)}$dash${day(bd, bm)}$comma $ay"
+        else -> "${day(ad, am)}$comma $ay$dash${day(bd, bm)}$comma $by"
     }
 }
 
