@@ -100,7 +100,29 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
             performFling(Velocity.Zero)
             settle()
         } else {
-            performFling(velocity)
+            // A fling that runs into the end bounces out and back, from anywhere in the list
+            val left = performFling(velocity).y
+            if (left != 0f) bounce(left)
+        }
+    }
+
+    private suspend fun bounce(leftover: Float) {
+        val id = dragId
+        val gain = 0.3f * DockSettings.overscrollSensitivityPercent / 100f
+        val v = (leftover * gain).coerceIn(-extent * 3f, extent * 3f)
+        try {
+            animate(
+                initialValue = 0f,
+                targetValue = 0f,
+                initialVelocity = v,
+                animationSpec = spring(dampingRatio = 0.8f, stiffness = 200f, visibilityThreshold = 0.5f)
+            ) { value, _ ->
+                if (dragId != id) throw CancellationException("dragged again")
+                offset = value
+            }
+            offset = 0f
+        } catch (e: CancellationException) {
+            if (dragId == id) throw e
         }
     }
 

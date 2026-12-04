@@ -58,6 +58,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.TransformOrigin
+import kotlin.math.pow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -112,6 +117,37 @@ private class Photo(
             val ratio = if (sideways) height.toFloat() / width else width.toFloat() / height
             return ratio.coerceIn(9f / 21f, 21f / 9f)
         }
+}
+
+/**
+ * Where the photo under the pinch point sits in the current grid (x/y/w = top-left and width,
+ * "c") and where it will sit in the grid being zoomed to ("t"). Both grids are scaled and moved
+ * so that this photo glides from its old cell to its new one while the rest of each grid follows.
+ */
+private class PinchGeo(
+    val xc: Float, val yc: Float, val wc: Float,
+    val xt: Float, val yt: Float, val wt: Float
+) {
+    private fun x(p: Float) = xc + (xt - xc) * p
+    private fun y(p: Float) = yc + (yt - yc) * p
+
+    /** The grid being left: starts at scale 1, ends with its photos as big as the target's. */
+    fun applyCurrent(g: GraphicsLayerScope, p: Float) {
+        val s = (wt / wc).pow(p)
+        g.transformOrigin = TransformOrigin(0f, 0f)
+        g.scaleX = s; g.scaleY = s
+        g.translationX = x(p) - s * xc
+        g.translationY = y(p) - s * yc
+    }
+
+    /** The grid being entered: starts with its photos as big as the current ones, ends at 1. */
+    fun applyTarget(g: GraphicsLayerScope, p: Float) {
+        val s = (wc / wt).pow(1f - p)
+        g.transformOrigin = TransformOrigin(0f, 0f)
+        g.scaleX = s; g.scaleY = s
+        g.translationX = x(p) - s * xt
+        g.translationY = y(p) - s * yt
+    }
 }
 
 /** Photos per row for each zoom level, from the biggest photos to the smallest. */
@@ -322,6 +358,8 @@ actual fun PhotoGrid(
     var pinchTarget by remember { mutableStateOf<Int?>(null) }
     var pinchSynced by remember { mutableStateOf(false) }
     var pinchProgress by remember { mutableFloatStateOf(0f) }
+    var pinchGeo by remember { mutableStateOf<PinchGeo?>(null) }
+    val pivot = remember { floatArrayOf(0f, 0f) } // middle between the fingers, at pinch start
     val startLevel = remember { intArrayOf(0) }
     val jobs = remember { arrayOfNulls<Job>(2) } // 0 = release animation, 1 = positioning
 
@@ -409,26 +447,54 @@ actual fun PhotoGrid(
         }
     }
 
-    // Put the grid of level `to` where the grid of level `from` currently is
-    suspend fun syncTarget(from: Int, to: Int) {
+    // Put the grid of level `to` so the photo under the pinch point keeps its row position, and
+    // (when asked) report where that photo is in both grids so the zoom can glide between them.
+    suspend fun syncTarget(from: Int, to: Int, wantGeo: Boolean): PinchGeo? {
         val source = gridStates[from]
         val destination = gridStates[to]
-        val columns = COLUMN_LEVELS[to]
-        if (!source.canScrollForward) {
-            destination.scrollToItem(photos.lastIndex) // staying at the newest photo
-        } else {
-            destination.scrollToItem(source.firstVisibleItemIndex / columns * columns)
+        val items = source.layoutInfo.visibleItemsInfo
+        if (items.isEmpty()) return null
+        val px = pivot[0]
+        val py = pivot[1]
+        val hit = items.firstOrNull {
+            px >= it.offset.x && px < it.offset.x + it.size.width &&
+                py >= it.offset.y && py < it.offset.y + it.size.height
+        } ?: items.minByOrNull {
+            abs(it.offset.x + it.size.width / 2f - px) + abs(it.offset.y + it.size.height / 2f - py)
+        } ?: return null
+        val padTop = source.layoutInfo.beforeContentPadding
+        // Rows at the ends clamp by themselves, so the newest/oldest photo stays at its end
+        destination.scrollToItem(hit.index, padTop - hit.offset.y)
+        if (!wantGeo) return null
+
+        // Wait until the target grid has measured at the new position
+        var last: IntOffset? = null
+        repeat(12) { n ->
+            withFrameNanos { }
+            val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == hit.index }
+            if (d != null && n >= 1 && last == d.offset) {
+                if (d.size.width <= 0 || hit.size.width <= 0) return null
+                return PinchGeo(
+                    hit.offset.x.toFloat(), hit.offset.y.toFloat(), hit.size.width.toFloat(),
+                    d.offset.x.toFloat(), d.offset.y.toFloat(), d.size.width.toFloat()
+                )
+            }
+            last = d?.offset
         }
+        return null
     }
 
     val pendingBase = remember { intArrayOf(-1) }
 
-    fun onPinchStart() {
+    fun onPinchStart(center: Offset) {
         jobs[0]?.cancel()
         jobs[1]?.cancel()
         startLevel[0] = controller.levelIndex
         pendingBase[0] = -1
+        pivot[0] = center.x
+        pivot[1] = center.y
         pinchTarget = null
+        pinchGeo = null
         pinchSynced = false
         pinchProgress = 0f
     }
@@ -448,11 +514,12 @@ actual fun PhotoGrid(
             if (pendingBase[0] != base) {
                 pendingBase[0] = base
                 pinchTarget = null
+                pinchGeo = null
                 pinchSynced = false
                 pinchProgress = 0f
                 jobs[1]?.cancel()
                 jobs[1] = scope.launch {
-                    syncTarget(controller.levelIndex, base)
+                    syncTarget(controller.levelIndex, base, false)
                     controller.levelIndex = base
                     pendingBase[0] = -1
                 }
@@ -464,12 +531,16 @@ actual fun PhotoGrid(
         val target = (main + direction).takeIf { frac > 0.02f && it in COLUMN_LEVELS.indices }
         if (target != pinchTarget) {
             pinchTarget = target
+            pinchGeo = null
             pinchSynced = false
             jobs[1]?.cancel()
             if (target != null) {
                 jobs[1] = scope.launch {
-                    syncTarget(main, target)
-                    if (pinchTarget == target) pinchSynced = true
+                    val geo = syncTarget(main, target, true)
+                    if (pinchTarget == target) {
+                        pinchGeo = geo
+                        pinchSynced = true
+                    }
                 }
             }
         }
@@ -488,6 +559,7 @@ actual fun PhotoGrid(
                 if (commit) controller.levelIndex = target
             }
             pinchTarget = null
+            pinchGeo = null
             pinchSynced = false
             pinchProgress = 0f
         }
@@ -508,7 +580,7 @@ actual fun PhotoGrid(
                         if (!pinching) {
                             pinching = true
                             startDistance = distance.coerceAtLeast(1f)
-                            onPinchStart()
+                            onPinchStart((pressed[0].position + pressed[1].position) / 2f)
                         } else {
                             onPinchScale(distance / startDistance)
                         }
@@ -526,13 +598,27 @@ actual fun PhotoGrid(
         }
     ) {
         key(controller.levelIndex) {
-            PhotoLevelGrid(photos, controller.levelIndex, gridStates[controller.levelIndex], contentPadding) { 1f }
+            PhotoLevelGrid(
+                photos, controller.levelIndex, gridStates[controller.levelIndex], contentPadding,
+                alpha = { 1f },
+                layer = { g ->
+                    val geo = pinchGeo
+                    if (geo != null && pinchTarget != null && pinchSynced) {
+                        geo.applyCurrent(g, pinchProgress)
+                    }
+                }
+            )
         }
         pinchTarget?.let { target ->
             key(target) {
-                PhotoLevelGrid(photos, target, gridStates[target], contentPadding) {
-                    if (pinchSynced) pinchProgress else 0f
-                }
+                PhotoLevelGrid(
+                    photos, target, gridStates[target], contentPadding,
+                    alpha = { if (pinchSynced) pinchProgress else 0f },
+                    layer = { g ->
+                        val geo = pinchGeo
+                        if (geo != null && pinchSynced) geo.applyTarget(g, pinchProgress)
+                    }
+                )
             }
         }
         if (COLUMN_LEVELS[controller.levelIndex] == 10) {
@@ -650,7 +736,7 @@ private val EN_MONTHS = arrayOf(
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 )
 
-/** "3–7 thg 11, 2026" (same month), "3 thg 10–7 thg 11, 2026" (Vietnamese) or "3 Nov – 7 Nov, 2026" (English). */
+/** "3 – 7 thg 11, 2026" (same month) or "3 thg 10 – 7 thg 11, 2026" (Vietnamese); "3 – 7 Nov 2026" or "3 Oct – 7 Nov 2026" (English). */
 private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String {
     val a = Calendar.getInstance().apply { timeInMillis = fromMs }
     val b = Calendar.getInstance().apply { timeInMillis = toMs }
@@ -661,14 +747,14 @@ private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String
     val bm = b.get(Calendar.MONTH)
     val by = b.get(Calendar.YEAR)
     fun day(d: Int, m: Int) = if (vietnamese) "$d thg ${m + 1}" else "$d ${EN_MONTHS[m]}"
-    val dash = if (vietnamese) "–" else " – "
+    val dash = " – "
     // Vietnamese keeps "…, 2026"; English drops the comma: "3–7 Nov 2026"
     val comma = if (vietnamese) "," else ""
     return when {
         ad == bd && am == bm && ay == by -> "${day(ad, am)}$comma $ay"
         // Same month: "3–7 thg 11, 2026" / "3–7 Nov 2026"
-        ay == by && am == bm -> if (vietnamese) "$ad–$bd thg ${am + 1}, $ay"
-        else "$ad–$bd ${EN_MONTHS[am]} $ay"
+        ay == by && am == bm -> if (vietnamese) "$ad – $bd thg ${am + 1}, $ay"
+        else "$ad – $bd ${EN_MONTHS[am]} $ay"
         ay == by -> "${day(ad, am)}$dash${day(bd, bm)}$comma $ay"
         else -> "${day(ad, am)}$comma $ay$dash${day(bd, bm)}$comma $by"
     }
@@ -713,7 +799,8 @@ private fun PhotoLevelGrid(
     level: Int,
     state: LazyGridState,
     contentPadding: PaddingValues,
-    alpha: () -> Float
+    alpha: () -> Float,
+    layer: (GraphicsLayerScope) -> Unit = {}
 ) {
     val columns = COLUMN_LEVELS[level]
     val spacing = spacingFor(columns)
@@ -721,7 +808,10 @@ private fun PhotoLevelGrid(
         columns = GridCells.Fixed(columns),
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { this.alpha = alpha() },
+            .graphicsLayer {
+                this.alpha = alpha()
+                layer(this)
+            },
         state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(spacing),
