@@ -1,8 +1,7 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.OverscrollEffect
@@ -22,14 +21,13 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
-import kotlin.math.PI
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
-import kotlin.math.cos
 
 /**
  * Port of the StackOverflow answer (q/40758635, a/40775953, CC BY-SA 3.0): unconsumed scroll moves the
  * content with the finger, and
- * letting go animates it back to 0 (no Android stretch or glow).
+ * letting go settles it back to 0 with a soft spring (no Android stretch or glow).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -54,6 +52,9 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
     private var offset by mutableFloatStateOf(0f)
     private var extent = 1f
 
+    /** Bumped whenever a finger drags again, which stops a running settle animation. */
+    private var dragId = 0
+
     override val isInProgress: Boolean get() = offset != 0f
 
     private fun visual(): Float = offset
@@ -66,6 +67,7 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
         val d = delta.y
         if (d == 0f || source != NestedScrollSource.UserInput) return performScroll(delta)
 
+        dragId++ // a new drag takes over from any running settle animation
         var remaining = d
         // Moving back toward the edge: the content follows the finger one to one, so a swipe
         // in the other direction is picked up immediately.
@@ -95,15 +97,22 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
     }
 
     private suspend fun settle() {
-        // ViewPropertyAnimator default: 300 ms, accelerate-decelerate (cosine ease in/out)
-        animate(
-            initialValue = offset,
-            targetValue = 0f,
-            animationSpec = tween(300, easing = Easing { t ->
-                (cos((t + 1.0) * PI) / 2.0 + 0.5).toFloat()
-            })
-        ) { value, _ -> offset = value }
-        offset = 0f
+        val id = dragId
+        try {
+            // Critically damped spring: quick at first, then a long soft tail (no hard stop)
+            animate(
+                initialValue = offset,
+                targetValue = 0f,
+                animationSpec = spring(dampingRatio = 1f, stiffness = 140f, visibilityThreshold = 0.5f)
+            ) { value, _ ->
+                // The finger is back: stop animating at once so the drag is not fought over
+                if (dragId != id) throw CancellationException("dragged again")
+                offset = value
+            }
+            offset = 0f
+        } catch (e: CancellationException) {
+            if (dragId == id) throw e // a real cancellation, not "dragged again"
+        }
     }
 
     override val node: DelegatableNode = object : Modifier.Node(), LayoutModifierNode {

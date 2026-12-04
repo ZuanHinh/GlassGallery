@@ -73,7 +73,7 @@ class SettingsActivity : ComponentActivity() {
             KEY_SUBTITLE_WEIGHT,
             AppStrings.pick("Độ đậm chữ dòng phụ dưới tiêu đề", "Subtitle font weight"),
             AppStrings.pick("đậm chữ phụ", "subtitle weight"),
-            AppStrings.pick("Cùng thang 100–900 như trên.", "Same 100–900 scale as above."),
+            AppStrings.pick("Chỉ cho chữ dưới icon trên thanh dock. 100 = rất mỏng, 400 = regular, 700 = bold, 900 = rất đậm.", "Only for the labels under the dock icons. 100 = very thin, 400 = regular, 700 = bold, 900 = black."),
             DockSettings.DEFAULT_SUBTITLE_WEIGHT, 100, 900, ""
         ),
         SettingSpec(
@@ -178,8 +178,15 @@ class SettingsActivity : ComponentActivity() {
             KEY_LABEL_WEIGHT,
             AppStrings.pick("Độ đậm chữ thanh dock", "Dock label font weight"),
             AppStrings.pick("đậm chữ dock", "label weight"),
-            AppStrings.pick("Cùng thang 100–900 như trên.", "Same 100–900 scale as above."),
+            AppStrings.pick("Chỉ cho chữ dưới icon trên thanh dock. 100 = rất mỏng, 400 = regular, 700 = bold, 900 = rất đậm.", "Only for the labels under the dock icons. 100 = very thin, 400 = regular, 700 = bold, 900 = black."),
             DockSettings.DEFAULT_LABEL_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_SELECT_WEIGHT,
+            AppStrings.pick("Độ đậm chữ nút \"Chọn\"", "\"Select\" button font weight"),
+            AppStrings.pick("đậm chữ Chọn", "select weight"),
+            AppStrings.pick("Riêng cho nút \"Chọn\", không liên quan thanh dock. Thang 100–900.", "Only for the \"Select\" button, independent of the dock. Scale 100–900."),
+            DockSettings.DEFAULT_SELECT_WEIGHT, 100, 900, ""
         ),
     )
 
@@ -262,5 +269,6 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_SEARCH_TRANSPARENCY = "search_transparency_percent"
         const val KEY_SEARCH_BLUR = "search_blur_dp"
         const val KEY_LABEL_WEIGHT = "label_weight"
+        const val KEY_SELECT_WEIGHT = "select_weight"
     }
 }

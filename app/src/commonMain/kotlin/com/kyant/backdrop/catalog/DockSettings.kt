@@ -15,6 +15,7 @@ object DockSettings {
     const val DEFAULT_ICON_OFFSET_DP = 0
     const val DEFAULT_TITLE_WEIGHT = 700
     const val DEFAULT_LABEL_WEIGHT = 400
+    const val DEFAULT_SELECT_WEIGHT = 400
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
     const val DEFAULT_SUBTITLE_WEIGHT = 400
     const val DEFAULT_HEADER_DARKNESS_PERCENT = 25
@@ -55,6 +56,7 @@ object DockSettings {
 
     /** Font weight (100..900) of the dock labels. */
     var labelWeight by mutableIntStateOf(DEFAULT_LABEL_WEIGHT)
+    var selectWeight by mutableIntStateOf(DEFAULT_SELECT_WEIGHT)
 
     /** Size of the small line under the page title, in sp. */
     var subtitleSizeSp by mutableFloatStateOf(DEFAULT_SUBTITLE_SIZE_SP.toFloat())

@@ -298,7 +298,7 @@ private fun BottomTabsContentInner() {
                         style = TextStyle(
                             titleColor,
                             16f.sp,
-                            fontFamily = AppFonts.family(DockSettings.labelWeight),
+                            fontFamily = AppFonts.family(DockSettings.selectWeight),
                             fontSynthesis = FontSynthesis.None
                         )
                     )
