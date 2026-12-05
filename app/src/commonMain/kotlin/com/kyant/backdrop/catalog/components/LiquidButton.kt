@@ -50,14 +50,16 @@ fun LiquidButton(
     highlightAngle: Float = 45f,
     highlightBrightness: Float = 1f,
     refraction: Float = 1f,
+    /** 0 = normal style, 1 = dark style (light mode while photos pass behind the dock). */
+    darkProgress: () -> Float = { 0f },
     content: @Composable RowScope.() -> Unit
 ) {
     val animationScope = rememberCoroutineScope()
     // Without the refraction shader (older Android) the glass would be see-through and hard to
     // read, so a white / black veil is added (denser when there is no blur either)
-    val veil = if (isRuntimeShaderSupported()) Color.Unspecified
-    else (if (isSystemInDarkTheme()) Color(0xFF1C1C1E) else Color.White)
-        .copy(alpha = if (isRenderEffectSupported()) 0.6f else 0.78f)
+    val systemDark = isSystemInDarkTheme()
+    val needsVeil = !isRuntimeShaderSupported()
+    val veilAlpha = if (isRenderEffectSupported()) 0.6f else 0.78f
 
     val interactiveHighlight = remember(animationScope) {
         InteractiveHighlight(
@@ -112,8 +114,12 @@ fun LiquidButton(
                     if (surfaceColor.isSpecified) {
                         drawRect(surfaceColor)
                     }
-                    if (veil.isSpecified) {
-                        drawRect(veil)
+                    if (needsVeil) {
+                        val dark = if (systemDark) 1f else darkProgress()
+                        drawRect(
+                            androidx.compose.ui.graphics.lerp(Color.White, Color(0xFF1C1C1E), dark)
+                                .copy(alpha = veilAlpha)
+                        )
                     }
                 }
             )

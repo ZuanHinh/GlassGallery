@@ -85,8 +85,6 @@ fun LiquidBottomTabs(
     // The floating thumb sees the dock through this tint (adjustable separately in settings).
     val thumbAlpha = DockSettings.thumbAlpha
     fun thumbContainerNow(): Color = containerNow().copy(alpha = thumbAlpha)
-    // Fade blur and the thumb's pressed tint out as transparency approaches 100%
-    val dockBlurFactor = (containerAlpha / 0.4f).coerceAtMost(1f)
     val thumbEffectFactor = (thumbAlpha / 0.2f).coerceAtMost(1f)
     // Things seen through a transparent surface are lifted by up to 5% so they read clearly
     val dockLift = Color.White.copy(alpha = 0.05f * (1f - containerAlpha))
@@ -196,7 +194,7 @@ fun LiquidBottomTabs(
                     shape = { Capsule() },
                     effects = {
                         vibrancy()
-                        blur(8f.dp.toPx() * dockBlurFactor)
+                        blur(DockSettings.dockBlurDp.dp.toPx())
                         val r = DockSettings.dockRefractionPercent / 100f
                         lens(24f.dp.toPx() * r, 24f.dp.toPx() * r)
                     },

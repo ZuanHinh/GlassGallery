@@ -215,6 +215,18 @@ private fun BottomTabsContentInner() {
             Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop))
         }
 
+        // White band behind the title, visible only at the oldest photo
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .height(headerHeight)
+                .graphicsLayer { alpha = topProgress }
+                .background(bandColor)
+        )
+        }
+
+        // (Outside the layer the two top buttons look through, so they do not get this blur)
         // Live progressive blur from the top edge down past the title: strong over the status bar
         // and title, then softening gradually. Two layers (strong + light) make the ramp smooth.
         // Black tint darkens the band slightly so the white title stays readable
@@ -248,16 +260,6 @@ private fun BottomTabsContentInner() {
             }
         }
 
-        // White band behind the title, visible only at the oldest photo
-        Box(
-            Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .height(headerHeight)
-                .graphicsLayer { alpha = topProgress }
-                .background(bandColor)
-        )
-        }
 
         // Surface of the transparent glass buttons (search and select)
         val searchSurface = (if (isLightTheme) Color.White else Color.Black)
@@ -267,11 +269,11 @@ private fun BottomTabsContentInner() {
         // Library: filter icon + "Select". Collections: three dots + person.
         val topLevel = (if (isLightTheme) DockSettings.topButtonLightLevel
         else DockSettings.topButtonDarkLevel) / 100f
-        // At the top of the page (white / black band) or on Collections the buttons are always 100%
-        // transparent glass, so they read as pure white / black there. Once photos scroll
+        // Light mode: at the top of the page (white band) or on Collections the buttons are always
+        // 100% transparent glass, so they read as pure white there. Dark mode follows settings. Once photos scroll
         // behind them they follow the transparency from settings.
         val buttonsAtTop by animateFloatAsState(
-            if (selectedTabIndex == 1 || photoController.atTop) 1f else 0f, tween(300)
+            if (isLightTheme && (selectedTabIndex == 1 || photoController.atTop)) 1f else 0f, tween(300)
         )
         val topTransparency = DockSettings.topButtonTransparencyPercent +
             (100f - DockSettings.topButtonTransparencyPercent) * buttonsAtTop
@@ -298,7 +300,7 @@ private fun BottomTabsContentInner() {
                     backdrop = topButtonsBackdrop,
                     modifier = Modifier.size(btn.dp),
                     surfaceColor = topButtonSurface,
-                    blurDp = DockSettings.searchBlurDp,
+                    blurDp = DockSettings.topButtonBlurDp,
                     horizontalPadding = 0f.dp,
                     highlightAngle = DockSettings.buttonHighlightAngle,
                     highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
@@ -323,7 +325,7 @@ private fun BottomTabsContentInner() {
                     modifier = Modifier.height(btn.dp),
                     horizontalPadding = (16f * btnScale).dp,
                     surfaceColor = topButtonSurface,
-                    blurDp = DockSettings.searchBlurDp,
+                    blurDp = DockSettings.topButtonBlurDp,
                     highlightAngle = DockSettings.buttonHighlightAngle,
                     highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
                     refraction = DockSettings.buttonRefractionPercent / 100f
@@ -477,7 +479,9 @@ private fun BottomTabsContentInner() {
                 .navigationBarsPadding()
                 .padding(end = 20f.dp, bottom = DockBottomMargin)
                 .size(DockHeight),
-            surfaceColor = searchSurface,
+            // Follows the dock into the dark style while photos pass behind it
+            surfaceColor = lerp(searchSurface, Color.Black.copy(alpha = searchSurface.alpha), dockDark),
+            darkProgress = { dockDark },
             blurDp = DockSettings.searchBlurDp,
             highlightAngle = DockSettings.buttonHighlightAngle,
             highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
@@ -487,7 +491,7 @@ private fun BottomTabsContentInner() {
             Box(
                 Modifier
                     .size(28f.dp)
-                    .paint(searchPainter, colorFilter = iconColorFilter, contentScale = ContentScale.Fit)
+                    .paint(searchPainter, colorFilter = dockIconFilter, contentScale = ContentScale.Fit)
             )
         }
     }

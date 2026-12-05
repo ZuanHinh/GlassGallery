@@ -28,6 +28,8 @@ object DockSettings {
     const val DEFAULT_PILL_WEIGHT = 500
     const val DEFAULT_PINCH_SENSITIVITY = 100
     const val DEFAULT_OVERSCROLL_SENSITIVITY = 100
+    const val DEFAULT_TOP_BUTTON_BLUR_DP = 2
+    const val DEFAULT_DOCK_BLUR_DP = 8
     const val DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT = 45
     const val DEFAULT_HAPTIC_STRENGTH_PERCENT = 60
     const val DEFAULT_TOP_BUTTON_SIZE_DP = 46
@@ -93,6 +95,8 @@ object DockSettings {
     var pillWeight by mutableIntStateOf(DEFAULT_PILL_WEIGHT)
 
     /** How strongly a pinch changes the zoom, percent (100 = default). */
+    var topButtonBlurDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_BLUR_DP.toFloat())
+    var dockBlurDp by mutableFloatStateOf(DEFAULT_DOCK_BLUR_DP.toFloat())
     var legacyHeaderDarknessPercent by mutableFloatStateOf(DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT.toFloat())
     var hapticStrengthPercent by mutableFloatStateOf(DEFAULT_HAPTIC_STRENGTH_PERCENT.toFloat())
     var overscrollSensitivityPercent by mutableFloatStateOf(DEFAULT_OVERSCROLL_SENSITIVITY.toFloat())

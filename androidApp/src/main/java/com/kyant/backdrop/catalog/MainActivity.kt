@@ -124,6 +124,12 @@ class MainActivity : ComponentActivity() {
             if (android.os.Build.VERSION.SDK_INT >= 31 &&
                 resources.configuration.fontWeightAdjustment > 0
             ) 750 else DockSettings.DEFAULT_LABEL_WEIGHT
+        DockSettings.topButtonBlurDp = prefs.getInt(
+            SettingsActivity.KEY_TOP_BUTTON_BLUR, DockSettings.DEFAULT_TOP_BUTTON_BLUR_DP
+        ).toFloat()
+        DockSettings.dockBlurDp = prefs.getInt(
+            SettingsActivity.KEY_DOCK_BLUR, DockSettings.DEFAULT_DOCK_BLUR_DP
+        ).toFloat()
         DockSettings.legacyHeaderDarknessPercent = prefs.getInt(
             SettingsActivity.KEY_LEGACY_HEADER_DARKNESS, DockSettings.DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT
         ).toFloat()

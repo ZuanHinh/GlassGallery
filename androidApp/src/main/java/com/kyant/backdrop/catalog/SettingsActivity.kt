@@ -133,6 +133,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
         ),
         SettingSpec(
+            KEY_TOP_BUTTON_BLUR,
+            AppStrings.pick("Độ mờ nền của 2 nút cạnh tiêu đề", "Title buttons background blur"),
+            AppStrings.pick("mờ nút trên", "top buttons blur"),
+            AppStrings.pick("Riêng cho 2 nút cạnh Thư viện / Bộ sưu tập, không liên quan độ mờ của phần tiêu đề hay của nút tìm kiếm.", "Only for the two buttons next to Library / Collections; independent of the header blur and the search button."),
+            DockSettings.DEFAULT_TOP_BUTTON_BLUR_DP, 0, 30, "dp"
+        ),
+        SettingSpec(
+            KEY_DOCK_BLUR,
+            AppStrings.pick("Độ mờ nền của thanh dock", "Dock background blur"),
+            AppStrings.pick("mờ dock", "dock blur"),
+            AppStrings.pick("Riêng cho thanh dock, độc lập với độ trong suốt của nó.", "Only for the dock, independent of its transparency."),
+            DockSettings.DEFAULT_DOCK_BLUR_DP, 0, 30, "dp"
+        ),
+        SettingSpec(
             KEY_LEGACY_HEADER_DARKNESS,
             AppStrings.pick("Độ đen nền mờ tiêu đề (Android cũ)", "Header dark fade (older Android)"),
             AppStrings.pick("đen tiêu đề (cũ)", "header fade (old)"),
@@ -260,6 +274,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
+        const val KEY_TOP_BUTTON_BLUR = "top_button_blur_dp"
+        const val KEY_DOCK_BLUR = "dock_blur_dp"
         const val KEY_LEGACY_HEADER_DARKNESS = "legacy_header_darkness"
         const val KEY_HAPTIC_STRENGTH = "haptic_strength"
         const val KEY_PILL_RADIUS = "pill_radius_dp"
