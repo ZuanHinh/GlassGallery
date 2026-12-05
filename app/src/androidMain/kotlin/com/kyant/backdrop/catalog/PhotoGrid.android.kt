@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.drawscope.drawImage
 import androidx.compose.ui.unit.IntSize
 import android.graphics.ImageDecoder
 import kotlin.math.exp
