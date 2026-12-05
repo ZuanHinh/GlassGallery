@@ -21,6 +21,11 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.drawImage
+import androidx.compose.ui.unit.IntSize
 import android.graphics.ImageDecoder
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -212,6 +217,16 @@ private val thumbCache = object : LruCache<Long, ImageBitmap>(
 
 private fun cacheKey(id: Long, level: Int) = id * 8 + level
 
+// A tiny (40 px) version of every photo, filled in the background. Whatever layout you zoom to
+// has something to show on its very first frame (blurry, then it sharpens), so cells never
+// appear empty and nothing has to be decoded in the middle of a pinch.
+private const val TINY_EDGE = 40
+private val tinyCache = object : LruCache<Long, ImageBitmap>(
+    minOf(48 * 1024L, Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()
+) {
+    override fun sizeOf(key: Long, value: ImageBitmap): Int = value.width * value.height * 4 / 1024 + 1
+}
+
 /** The thumbnail for this level, or any other resolution as a stand-in while the right one loads. */
 private fun cachedThumb(id: Long, level: Int): ImageBitmap? {
     thumbCache.get(cacheKey(id, level))?.let { return it }
@@ -220,7 +235,7 @@ private fun cachedThumb(id: Long, level: Int): ImageBitmap? {
             if (l in COLUMN_LEVELS.indices) thumbCache.get(cacheKey(id, l))?.let { return it }
         }
     }
-    return null
+    return tinyCache.get(id)
 }
 
 /**
@@ -634,8 +649,8 @@ actual fun PhotoGrid(
         val soft = 1f - exp(-1.6f * over)
         overScale = when {
             over <= 0f -> 1f
-            pos < 0f -> 1f + 0.12f * soft
-            else -> 1f - 0.08f * soft
+            pos < 0f -> 1f + 0f * soft
+            else -> 1f - 0f * soft
         }
         val whole = if (z >= 0f) floor(z).toInt() else ceil(z).toInt()
         val frac = abs(z - whole)
@@ -772,36 +787,37 @@ actual fun PhotoGrid(
             }
         }
     ) {
-        key(controller.levelIndex) {
-            PhotoLevelGrid(
-                photos, controller.levelIndex, gridStates[controller.levelIndex], contentPadding,
-                alpha = { 1f },
-                layer = { g ->
-                    val geo = pinchGeo
-                    if (geo != null && pinchTarget != null && pinchSynced) {
-                        geo.applyCurrent(g, pinchProgress)
-                    } else if (overScale != 1f) {
-                        g.transformOrigin = TransformOrigin(
-                            pivot[0] / g.size.width.coerceAtLeast(1f),
-                            pivot[1] / g.size.height.coerceAtLeast(1f)
-                        )
-                        g.scaleX = overScale
-                        g.scaleY = overScale
-                    }
-                }
-            )
+        TinyThumbLoader(photos)
+        // Each level's grid keeps its own composition (keyed by level): when the grid that was
+        // fading in becomes the main one it is reused as is, nothing is composed a second time.
+        val levels = buildList {
+            add(controller.levelIndex)
+            pinchTarget?.let { if (it != controller.levelIndex) add(it) }
         }
-        pinchTarget?.let { target ->
-            key(target) {
-                PhotoLevelGrid(
-                    photos, target, gridStates[target], contentPadding,
-                    prefetch = false,
-                    alpha = { if (pinchSynced) pinchProgress.coerceIn(0f, 1f) else 0f },
-                    layer = { g ->
-                        val geo = pinchGeo
-                        if (geo != null && pinchSynced) geo.applyTarget(g, pinchProgress)
-                    }
-                )
+        for (lvl in levels) {
+            key(lvl) {
+                if (lvl == controller.levelIndex) {
+                    PhotoLevelGrid(
+                        photos, lvl, gridStates[lvl], contentPadding,
+                        alpha = { 1f },
+                        layer = { g ->
+                            val geo = pinchGeo
+                            if (geo != null && pinchTarget != null && pinchSynced) {
+                                geo.applyCurrent(g, pinchProgress)
+                            }
+                        }
+                    )
+                } else {
+                    PhotoLevelGrid(
+                        photos, lvl, gridStates[lvl], contentPadding,
+                        prefetch = false,
+                        alpha = { if (pinchSynced) pinchProgress.coerceIn(0f, 1f) else 0f },
+                        layer = { g ->
+                            val geo = pinchGeo
+                            if (geo != null && pinchSynced) geo.applyTarget(g, pinchProgress)
+                        }
+                    )
+                }
             }
         }
         FastScrollThumb(scroller)
@@ -1021,6 +1037,30 @@ private fun PhotoLevelGrid(
  * scrolling calms down, so they are already there when you get to them.
  */
 @Composable
+private fun TinyThumbLoader(photos: List<Photo>) {
+    val context = LocalContext.current
+    LaunchedEffect(photos) {
+        withContext(Dispatchers.IO) {
+            delay(1500) // let the first screen load first
+            for (i in photos.indices.reversed()) { // newest first
+                ensureActive()
+                val photo = photos[i]
+                if (tinyCache.get(photo.id) != null) continue
+                val raw = loadThumbnail(context, photo, TINY_EDGE) ?: continue
+                val scale = TINY_EDGE.toFloat() / max(raw.width, raw.height)
+                val small = if (scale < 1f) {
+                    Bitmap.createScaledBitmap(
+                        raw, (raw.width * scale).roundToInt().coerceAtLeast(1),
+                        (raw.height * scale).roundToInt().coerceAtLeast(1), true
+                    ).also { if (it !== raw) raw.recycle() }
+                } else raw
+                tinyCache.put(photo.id, small.toGpuBitmap().asImageBitmap())
+            }
+        }
+    }
+}
+
+@Composable
 private fun PrefetchThumbs(photos: List<Photo>, state: LazyGridState, level: Int) {
     val context = LocalContext.current
     LaunchedEffect(state, level, photos) {
@@ -1048,7 +1088,7 @@ private fun PrefetchThumbs(photos: List<Photo>, state: LazyGridState, level: Int
 @Composable
 private fun PhotoCell(photo: Photo, level: Int) {
     val context = LocalContext.current
-    val bitmap by produceState<ImageBitmap?>(cachedThumb(photo.id, level), photo.id, level) {
+    val bitmap = produceState<ImageBitmap?>(cachedThumb(photo.id, level), photo.id, level) {
         cachedAtLeast(photo.id, level)?.let {
             value = it
             return@produceState
@@ -1072,26 +1112,34 @@ private fun PhotoCell(photo: Photo, level: Int) {
             value = loaded
         }
     }
-    Box(
+    val radius = cornerFor(level)
+    // One light node per photo: drawn directly (the bitmap is read while drawing, so a photo
+    // arriving never recomposes anything)
+    Spacer(
         Modifier
             // One per row shows each photo in its real shape (never taller than 9:21)
             .aspectRatio(if (level == 0) photo.aspect else 1f)
-            .then(
-                if (cornerFor(level) > 0f) Modifier.clip(RoundedCornerShape(cornerFor(level).dp))
-                else Modifier
-            )
-            // Placeholder only until the photo is there (one less layer to draw per cell)
-            .then(if (bitmap == null) Modifier.background(Color.Gray.copy(alpha = 0.2f)) else Modifier)
-    ) {
-        bitmap?.let {
-            Image(
-                it,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        }
-    }
+            .then(if (radius > 0f) Modifier.clip(RoundedCornerShape(radius.dp)) else Modifier)
+            .drawBehind {
+                val img = bitmap.value
+                if (img == null) {
+                    drawRect(Color.Gray.copy(alpha = 0.2f))
+                } else {
+                    val dw = size.width
+                    val dh = size.height
+                    val scale = max(dw / img.width, dh / img.height)
+                    val sw = (dw / scale).roundToInt().coerceIn(1, img.width)
+                    val sh = (dh / scale).roundToInt().coerceIn(1, img.height)
+                    drawImage(
+                        img,
+                        srcOffset = IntOffset((img.width - sw) / 2, (img.height - sh) / 2),
+                        srcSize = IntSize(sw, sh),
+                        dstSize = IntSize(dw.roundToInt().coerceAtLeast(1), dh.roundToInt().coerceAtLeast(1)),
+                        filterQuality = FilterQuality.Low
+                    )
+                }
+            }
+    )
 }
 
 

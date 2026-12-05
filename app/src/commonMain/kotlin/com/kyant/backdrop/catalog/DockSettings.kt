@@ -35,7 +35,7 @@ object DockSettings {
     const val DEFAULT_GAP_3_DP = 1
     const val DEFAULT_GAP_5_DP = 1
     const val DEFAULT_CORNER_1_DP = 0
-    const val DEFAULT_CORNER_3_DP = 5
+    const val DEFAULT_CORNER_3_DP = 3
     const val DEFAULT_CORNER_5_DP = 3
     const val DEFAULT_DOCK_BLUR_DP = 8
     const val DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT = 45
