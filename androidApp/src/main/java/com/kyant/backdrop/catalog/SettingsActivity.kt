@@ -133,6 +133,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
         ),
         SettingSpec(
+            KEY_BUTTON_DRAG_LIMIT,
+            AppStrings.pick("Giới hạn nút trượt khi kéo", "Button slide limit while dragging"),
+            AppStrings.pick("giới hạn trượt", "slide limit"),
+            AppStrings.pick("Nút (và icon bên trong) trượt theo ngón tay tối đa bấy nhiêu dp rồi dừng, để kéo mạnh cũng không lệch xuống quá. 0 = không trượt, chỉ phình/giãn.", "The button (and its icon) follows the finger at most this far, so a hard pull can't send it too low. 0 = no sliding, only swelling/stretching."),
+            DockSettings.DEFAULT_BUTTON_DRAG_LIMIT_DP, 0, 46, "dp"
+        ),
+        SettingSpec(
             KEY_BUTTON_BOUNCE,
             AppStrings.pick("Độ nảy khi thả tay (nút kính)", "Bounce on release (glass buttons)"),
             AppStrings.pick("độ nảy nút", "button bounce"),
@@ -281,6 +288,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
+        const val KEY_BUTTON_DRAG_LIMIT = "button_drag_limit_dp"
         const val KEY_BUTTON_BOUNCE = "button_bounce"
         const val KEY_TOP_BUTTON_BLUR = "top_button_blur_dp"
         const val KEY_DOCK_BLUR = "dock_blur_dp"

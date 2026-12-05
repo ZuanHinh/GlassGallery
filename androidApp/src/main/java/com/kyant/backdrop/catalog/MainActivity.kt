@@ -124,6 +124,9 @@ class MainActivity : ComponentActivity() {
             if (android.os.Build.VERSION.SDK_INT >= 31 &&
                 resources.configuration.fontWeightAdjustment > 0
             ) 750 else DockSettings.DEFAULT_LABEL_WEIGHT
+        DockSettings.buttonDragLimitDp = prefs.getInt(
+            SettingsActivity.KEY_BUTTON_DRAG_LIMIT, DockSettings.DEFAULT_BUTTON_DRAG_LIMIT_DP
+        ).toFloat()
         DockSettings.buttonBouncePercent = prefs.getInt(
             SettingsActivity.KEY_BUTTON_BOUNCE, DockSettings.DEFAULT_BUTTON_BOUNCE_PERCENT
         ).toFloat()

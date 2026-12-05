@@ -30,6 +30,7 @@ object DockSettings {
     const val DEFAULT_OVERSCROLL_SENSITIVITY = 100
     const val DEFAULT_TOP_BUTTON_BLUR_DP = 2
     const val DEFAULT_BUTTON_BOUNCE_PERCENT = 60
+    const val DEFAULT_BUTTON_DRAG_LIMIT_DP = 14
     const val DEFAULT_DOCK_BLUR_DP = 8
     const val DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT = 45
     const val DEFAULT_HAPTIC_STRENGTH_PERCENT = 60
@@ -96,6 +97,7 @@ object DockSettings {
     var pillWeight by mutableIntStateOf(DEFAULT_PILL_WEIGHT)
 
     /** How strongly a pinch changes the zoom, percent (100 = default). */
+    var buttonDragLimitDp by mutableFloatStateOf(DEFAULT_BUTTON_DRAG_LIMIT_DP.toFloat())
     var buttonBouncePercent by mutableFloatStateOf(DEFAULT_BUTTON_BOUNCE_PERCENT.toFloat())
     /** Spring damping for the glass buttons: 0% bounce = 1.0 (none), 100% = 0.2 (very bouncy). */
     val buttonDampingRatio: Float get() = 1f - 0.8f * (buttonBouncePercent / 100f)

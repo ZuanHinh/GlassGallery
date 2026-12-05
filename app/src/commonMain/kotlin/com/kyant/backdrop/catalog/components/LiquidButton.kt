@@ -54,6 +54,8 @@ fun LiquidButton(
     darkProgress: () -> Float = { 0f },
     /** Spring damping on release: 0.5 = original bounce, 1 = none. */
     dampingRatio: Float = 0.5f,
+    /** The most (dp) the button may slide away from its place while dragged. */
+    dragLimit: Dp = 46.dp,
     content: @Composable RowScope.() -> Unit
 ) {
     val animationScope = rememberCoroutineScope()
@@ -89,7 +91,7 @@ fun LiquidButton(
                         val progress = interactiveHighlight.pressProgress
                         val scale = lerp(1f, 1f + 4f.dp.toPx() / size.height, progress)
 
-                        val maxOffset = size.minDimension
+                        val maxOffset = minOf(size.minDimension, dragLimit.toPx()).coerceAtLeast(0.01f)
                         val initialDerivative = 0.05f
                         val offset = interactiveHighlight.offset
                         translationX = maxOffset * tanh(initialDerivative * offset.x / maxOffset)

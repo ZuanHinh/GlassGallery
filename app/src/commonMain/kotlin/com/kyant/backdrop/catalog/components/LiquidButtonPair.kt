@@ -79,6 +79,8 @@ fun LiquidButtonPair(
     refraction: Float = 1f,
     /** Spring damping on release: 0.5 = original bounce, 1 = none. */
     dampingRatio: Float = 0.5f,
+    /** The most (dp) a button may slide away from its place while dragged. */
+    dragLimit: Dp = 14.dp,
     firstContent: @Composable BoxScope.() -> Unit,
     secondContent: @Composable BoxScope.() -> Unit
 ) {
@@ -90,7 +92,7 @@ fun LiquidButtonPair(
     val needsVeil = !isRuntimeShaderSupported()
     val veilAlpha = if (isRenderEffectSupported()) 0.6f else 0.78f
     // Room around the buttons so the glass can swell past their edges
-    val margin = 12.dp
+    val margin = dragLimit + 8.dp
 
     Box(
         modifier
@@ -144,7 +146,7 @@ fun LiquidButtonPair(
         val heightPx = with(androidx.compose.ui.platform.LocalDensity.current) { height.toPx() }
         val marginPx = with(androidx.compose.ui.platform.LocalDensity.current) { margin.toPx() }
         val bumpPx = with(androidx.compose.ui.platform.LocalDensity.current) { 4f.dp.toPx() }
-        geometry.configure(marginPx, heightPx, gapPx, bumpPx)
+        geometry.configure(marginPx, heightPx, gapPx, bumpPx, with(androidx.compose.ui.platform.LocalDensity.current) { dragLimit.toPx() })
 
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             Box(
@@ -220,8 +222,10 @@ private class PairGeometry {
     private var height = 0f
     private var gap = 0f
     private var bump = 0f
+    private var dragLimit = 0f
 
-    fun configure(margin: Float, height: Float, gap: Float, bump: Float) {
+    fun configure(margin: Float, height: Float, gap: Float, bump: Float, dragLimit: Float) {
+        this.dragLimit = dragLimit
         this.margin = margin
         this.height = height
         this.gap = gap
@@ -241,8 +245,10 @@ private class PairGeometry {
         val scale = 1f + (bump / h) * progress
         val maxOffset = min(w, h)
         val offset = ih.offset
-        val tx = maxOffset * tanh(0.05f * offset.x / maxOffset)
-        val ty = maxOffset * tanh(0.05f * offset.y / maxOffset)
+        // Slides with the finger at first, then stops at the limit from settings
+        val slide = min(maxOffset, dragLimit).coerceAtLeast(0.01f)
+        val tx = slide * tanh(0.05f * offset.x / slide)
+        val ty = slide * tanh(0.05f * offset.y / slide)
         val maxDragScale = bump / h
         val angle = atan2(offset.y, offset.x)
         val maxDim = max(w, h)
@@ -331,15 +337,25 @@ private data class PairShape(
             val xs = FloatArray(n + 1)
             val top = FloatArray(n + 1)
             val bottom = FloatArray(n + 1)
+            var ok = true
             for (i in 0..n) {
                 val t = i / n.toFloat()
                 val x = xMin + (xMax - xMin) * (1f - cos(PI.toFloat() * t)) / 2f
                 xs[i] = x
-                val yRef = when {
+                // A point of this column that is surely inside the glass (try a few); if there is
+                // none the two buttons are not really joined here
+                val line = when {
                     x <= c1x -> c1y
                     x >= c2x -> c2y
                     else -> c1y + (c2y - c1y) * (x - c1x) / (c2x - c1x)
                 }
+                val yRef = when {
+                    sdf(x, line) < 0f -> line
+                    sdf(x, c1y) < 0f -> c1y
+                    sdf(x, c2y) < 0f -> c2y
+                    else -> { ok = false; line }
+                }
+                if (!ok) break
                 var inside = yRef
                 var outside = yRef - reach
                 repeat(16) {
@@ -355,11 +371,15 @@ private data class PairShape(
                 }
                 bottom[i] = inside
             }
-            union = Path().apply {
-                moveTo(xs[0], top[0])
-                for (i in 1..n) lineTo(xs[i], top[i])
-                for (i in n downTo 0) lineTo(xs[i], bottom[i])
-                close()
+            // A neck thinner than a couple of pixels is only a sliver: treat it as already apart
+            val neckIndex = n / 2
+            if (ok && bottom[neckIndex] - top[neckIndex] >= 2f) {
+                union = Path().apply {
+                    moveTo(xs[0], top[0])
+                    for (i in 1..n) lineTo(xs[i], top[i])
+                    for (i in n downTo 0) lineTo(xs[i], bottom[i])
+                    close()
+                }
             }
         }
         return Outline.Generic(union)
