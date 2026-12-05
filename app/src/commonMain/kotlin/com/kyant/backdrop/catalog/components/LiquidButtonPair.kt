@@ -45,6 +45,10 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.isRenderEffectSupported
 import com.kyant.backdrop.isRuntimeShaderSupported
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tanh
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -71,18 +75,20 @@ fun LiquidButtonPair(
     highlightAngle: Float = 45f,
     highlightBrightness: Float = 1f,
     refraction: Float = 1f,
+    /** Spring damping on release: 0.5 = original bounce, 1 = none. */
+    dampingRatio: Float = 0.5f,
     firstContent: @Composable BoxScope.() -> Unit,
     secondContent: @Composable BoxScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val first = remember(scope) { InteractiveHighlight(animationScope = scope) }
-    val second = remember(scope) { InteractiveHighlight(animationScope = scope) }
+    val first = remember(scope, dampingRatio) { InteractiveHighlight(scope, dampingRatio) }
+    val second = remember(scope, dampingRatio) { InteractiveHighlight(scope, dampingRatio) }
     val geometry = remember { PairGeometry() }
     val systemDark = isSystemInDarkTheme()
     val needsVeil = !isRuntimeShaderSupported()
     val veilAlpha = if (isRenderEffectSupported()) 0.6f else 0.78f
     // Room around the buttons so the glass can swell past their edges
-    val margin = 8.dp
+    val margin = 12.dp
 
     Box(
         modifier
@@ -96,7 +102,7 @@ fun LiquidButtonPair(
             }
             .drawBackdrop(
                 backdrop = backdrop,
-                shape = { geometry.shape(first.pressProgress, second.pressProgress) },
+                shape = { geometry.shape(first, second) },
                 effects = {
                     vibrancy()
                     if (blurDp > 0f) blur(blurDp.dp.toPx())
@@ -105,13 +111,13 @@ fun LiquidButtonPair(
                         val refractionAmount = 24f.dp.toPx() * refraction
                         if (refractionHeight > 0f && refractionAmount > 0f) {
                             if (padding > 0f) padding = (padding - refractionHeight).coerceAtLeast(0f)
-                            val s = geometry.shape(first.pressProgress, second.pressProgress)
+                            val s = geometry.shape(first, second)
                             val offset = padding
                             runtimeShaderEffect("PairLens", PAIR_LENS, "content") {
                                 setFloatUniform("offset", -offset, -offset)
-                                setFloatUniform("c1", s.c1x, s.cy)
+                                setFloatUniform("c1", s.c1x, s.c1y)
                                 setFloatUniform("h1", s.h1x, s.h1y)
-                                setFloatUniform("c2", s.c2x, s.cy)
+                                setFloatUniform("c2", s.c2x, s.c2y)
                                 setFloatUniform("h2", s.h2x, s.h2y)
                                 setFloatUniform("k", s.k)
                                 setFloatUniform("refractionHeight", refractionHeight)
@@ -135,8 +141,8 @@ fun LiquidButtonPair(
         val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { gap.toPx() }
         val heightPx = with(androidx.compose.ui.platform.LocalDensity.current) { height.toPx() }
         val marginPx = with(androidx.compose.ui.platform.LocalDensity.current) { margin.toPx() }
-        val swellPx = with(androidx.compose.ui.platform.LocalDensity.current) { 3f.dp.toPx() }
-        geometry.configure(marginPx, heightPx, gapPx, swellPx)
+        val bumpPx = with(androidx.compose.ui.platform.LocalDensity.current) { 4f.dp.toPx() }
+        geometry.configure(marginPx, heightPx, gapPx, bumpPx)
 
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             Box(
@@ -149,8 +155,9 @@ fun LiquidButtonPair(
             ) {
                 Box(
                     Modifier.graphicsLayer {
-                        val s = 1f + 0.08f * first.pressProgress
-                        scaleX = s; scaleY = s
+                        val x = geometry.transform(first, geometry.heightOnly(), geometry.heightOnly())
+                        translationX = x.tx; translationY = x.ty
+                        scaleX = x.sx; scaleY = x.sy
                     },
                     contentAlignment = Alignment.Center,
                     content = firstContent
@@ -168,8 +175,9 @@ fun LiquidButtonPair(
             ) {
                 Box(
                     Modifier.graphicsLayer {
-                        val s = 1f + 0.08f * second.pressProgress
-                        scaleX = s; scaleY = s
+                        val x = geometry.transform(second, geometry.rightWidthPx(), geometry.heightOnly())
+                        translationX = x.tx; translationY = x.ty
+                        scaleX = x.sx; scaleY = x.sy
                     },
                     contentAlignment = Alignment.Center,
                     content = secondContent
@@ -185,41 +193,67 @@ private class PairGeometry {
     private var margin = 0f
     private var height = 0f
     private var gap = 0f
-    private var swell = 0f
+    private var bump = 0f
 
-    fun configure(margin: Float, height: Float, gap: Float, swell: Float) {
+    fun configure(margin: Float, height: Float, gap: Float, bump: Float) {
         this.margin = margin
         this.height = height
         this.gap = gap
-        this.swell = swell
+        this.bump = bump
     }
 
-    /** p1 / p2: how much each button is pressed (0..1). */
-    fun shape(p1: Float, p2: Float): PairShape {
-        val w2 = max(rightWidth, height)
-        val e1 = swell * p1
-        val e2 = swell * p2
-        val cy = margin + height / 2f
-        val c1x = margin + height / 2f
-        val c2x = margin + height + gap + w2 / 2f
-        val surfaceGap = gap - e1 - e2
+    fun heightOnly() = height
+    fun rightWidthPx() = max(rightWidth, height)
+
+    /**
+     * The same press / drag behaviour as a single LiquidButton: the button swells a little when
+     * pressed, follows the finger a short way and stretches in the direction of the drag.
+     */
+    fun transform(ih: InteractiveHighlight, w: Float, h: Float): ButtonTransform {
+        if (h <= 0f) return ButtonTransform(0f, 0f, 1f, 1f)
+        val progress = ih.pressProgress
+        val scale = 1f + (bump / h) * progress
+        val maxOffset = min(w, h)
+        val offset = ih.offset
+        val tx = maxOffset * tanh(0.05f * offset.x / maxOffset)
+        val ty = maxOffset * tanh(0.05f * offset.y / maxOffset)
+        val maxDragScale = bump / h
+        val angle = atan2(offset.y, offset.x)
+        val maxDim = max(w, h)
+        val sx = scale + maxDragScale * abs(cos(angle) * offset.x / maxDim) * min(w / h, 1f)
+        val sy = scale + maxDragScale * abs(sin(angle) * offset.y / maxDim) * min(h / w, 1f)
+        return ButtonTransform(tx, ty, sx, sy)
+    }
+
+    fun shape(first: InteractiveHighlight, second: InteractiveHighlight): PairShape {
+        val w2 = rightWidthPx()
+        val t1 = transform(first, height, height)
+        val t2 = transform(second, w2, height)
+        val c1x = margin + height / 2f + t1.tx
+        val c1y = margin + height / 2f + t1.ty
+        val c2x = margin + height + gap + w2 / 2f + t2.tx
+        val c2y = margin + height / 2f + t2.ty
+        val h1x = height / 2f * t1.sx
+        val h1y = height / 2f * t1.sy
+        val h2x = w2 / 2f * t2.sx
+        val h2y = height / 2f * t2.sy
+        val surfaceGap = (c2x - h2x) - (c1x + h1x)
         // The glass neck: starts once a button is pressed, wide enough to bridge the gap
-        val k = (surfaceGap * 2f + 10f) * max(p1, p2) * 1.2f
-        return PairShape(
-            c1x, cy, height / 2f + e1, height / 2f + e1,
-            c2x, w2 / 2f + e2, height / 2f + e2,
-            k
-        )
+        val press = max(first.pressProgress, second.pressProgress)
+        val k = (max(surfaceGap, 0f) * 2f + 10f) * press * 1.2f
+        return PairShape(c1x, c1y, h1x, h1y, c2x, c2y, h2x, h2y, k)
     }
 }
 
+private class ButtonTransform(val tx: Float, val ty: Float, val sx: Float, val sy: Float)
+
 private data class PairShape(
-    val c1x: Float, val cy: Float, val h1x: Float, val h1y: Float,
-    val c2x: Float, val h2x: Float, val h2y: Float,
+    val c1x: Float, val c1y: Float, val h1x: Float, val h1y: Float,
+    val c2x: Float, val c2y: Float, val h2x: Float, val h2y: Float,
     val k: Float
 ) : Shape {
 
-    private fun sdRoundRect(px: Float, py: Float, cx: Float, hx: Float, hy: Float): Float {
+    private fun sdRoundRect(px: Float, py: Float, cx: Float, cy: Float, hx: Float, hy: Float): Float {
         val r = min(hx, hy)
         val qx = abs(px - cx) - (hx - r)
         val qy = abs(py - cy) - (hy - r)
@@ -228,8 +262,8 @@ private data class PairShape(
     }
 
     private fun sdf(px: Float, py: Float): Float {
-        val a = sdRoundRect(px, py, c1x, h1x, h1y)
-        val b = sdRoundRect(px, py, c2x, h2x, h2y)
+        val a = sdRoundRect(px, py, c1x, c1y, h1x, h1y)
+        val b = sdRoundRect(px, py, c2x, c2y, h2x, h2y)
         if (k <= 0f) return min(a, b)
         val h = max(k - abs(a - b), 0f) / k
         return min(a, b) - h * h * k * 0.25f
@@ -239,7 +273,7 @@ private data class PairShape(
         val left = Path().apply {
             addRoundRect(
                 RoundRect(
-                    Rect(c1x - h1x, cy - h1y, c1x + h1x, cy + h1y),
+                    Rect(c1x - h1x, c1y - h1y, c1x + h1x, c1y + h1y),
                     CornerRadius(min(h1x, h1y))
                 )
             )
@@ -247,7 +281,7 @@ private data class PairShape(
         val right = Path().apply {
             addRoundRect(
                 RoundRect(
-                    Rect(c2x - h2x, cy - h2y, c2x + h2x, cy + h2y),
+                    Rect(c2x - h2x, c2y - h2y, c2x + h2x, c2y + h2y),
                     CornerRadius(min(h2x, h2y))
                 )
             )
@@ -256,24 +290,34 @@ private data class PairShape(
 
         // Joined: trace the metaball boundary between the two centres so the neck matches the shader
         val midX = (c1x + c2x) / 2f
-        if (k > 0f && sdf(midX, cy) < 0f) {
+        val midY = (c1y + c2y) / 2f
+        if (k > 0f && sdf(midX, midY) < 0f) {
             val steps = 28
             val reach = max(h1y, h2y) + k
             val top = FloatArray(steps + 1)
+            val bottom = FloatArray(steps + 1)
             for (i in 0..steps) {
                 val x = c1x + (c2x - c1x) * i / steps
-                var inside = cy // inside the glass
-                var outside = cy - reach // outside the glass
+                val yRef = c1y + (c2y - c1y) * i / steps
+                var inside = yRef
+                var outside = yRef - reach
                 repeat(14) {
                     val mid = (inside + outside) / 2f
                     if (sdf(x, mid) < 0f) inside = mid else outside = mid
                 }
                 top[i] = inside
+                inside = yRef
+                outside = yRef + reach
+                repeat(14) {
+                    val mid = (inside + outside) / 2f
+                    if (sdf(x, mid) < 0f) inside = mid else outside = mid
+                }
+                bottom[i] = inside
             }
             val neck = Path().apply {
                 moveTo(c1x, top[0])
                 for (i in 1..steps) lineTo(c1x + (c2x - c1x) * i / steps, top[i])
-                for (i in steps downTo 0) lineTo(c1x + (c2x - c1x) * i / steps, 2f * cy - top[i])
+                for (i in steps downTo 0) lineTo(c1x + (c2x - c1x) * i / steps, bottom[i])
                 close()
             }
             union = Path.combine(PathOperation.Union, union, neck)

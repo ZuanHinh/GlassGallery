@@ -133,6 +133,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
         ),
         SettingSpec(
+            KEY_BUTTON_BOUNCE,
+            AppStrings.pick("Độ nảy khi thả tay (nút kính)", "Bounce on release (glass buttons)"),
+            AppStrings.pick("độ nảy nút", "button bounce"),
+            AppStrings.pick("Cho 2 nút cạnh tiêu đề và nút tìm kiếm. 0% = về chỗ cũ mượt, không nảy; 100% = nảy mạnh và lắc lâu. Mặc định 60% giống bản gốc.", "For the two title buttons and the search button. 0% = settles smoothly with no bounce; 100% = bounces a lot and wobbles. Default 60% matches the original."),
+            DockSettings.DEFAULT_BUTTON_BOUNCE_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_TOP_BUTTON_BLUR,
             AppStrings.pick("Độ mờ nền của 2 nút cạnh tiêu đề", "Title buttons background blur"),
             AppStrings.pick("mờ nút trên", "top buttons blur"),
@@ -274,6 +281,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
+        const val KEY_BUTTON_BOUNCE = "button_bounce"
         const val KEY_TOP_BUTTON_BLUR = "top_button_blur_dp"
         const val KEY_DOCK_BLUR = "dock_blur_dp"
         const val KEY_LEGACY_HEADER_DARKNESS = "legacy_header_darkness"

@@ -52,6 +52,8 @@ fun LiquidButton(
     refraction: Float = 1f,
     /** 0 = normal style, 1 = dark style (light mode while photos pass behind the dock). */
     darkProgress: () -> Float = { 0f },
+    /** Spring damping on release: 0.5 = original bounce, 1 = none. */
+    dampingRatio: Float = 0.5f,
     content: @Composable RowScope.() -> Unit
 ) {
     val animationScope = rememberCoroutineScope()
@@ -61,9 +63,10 @@ fun LiquidButton(
     val needsVeil = !isRuntimeShaderSupported()
     val veilAlpha = if (isRenderEffectSupported()) 0.6f else 0.78f
 
-    val interactiveHighlight = remember(animationScope) {
+    val interactiveHighlight = remember(animationScope, dampingRatio) {
         InteractiveHighlight(
-            animationScope = animationScope
+            animationScope = animationScope,
+            dampingRatio = dampingRatio
         )
     }
 

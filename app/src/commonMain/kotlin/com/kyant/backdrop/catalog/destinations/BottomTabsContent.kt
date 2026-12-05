@@ -316,6 +316,7 @@ private fun BottomTabsContentInner() {
             highlightAngle = DockSettings.buttonHighlightAngle,
             highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
             refraction = DockSettings.buttonRefractionPercent / 100f,
+            dampingRatio = DockSettings.buttonDampingRatio,
             firstContent = { iconBox(if (selectedTabIndex == 0) selectPainter else ellipsisPainter) },
             secondContent = {
                 if (selectedTabIndex == 0) {
@@ -470,6 +471,7 @@ private fun BottomTabsContentInner() {
             // Follows the dock into the dark style while photos pass behind it
             surfaceColor = lerp(searchSurface, Color.Black.copy(alpha = searchSurface.alpha), dockDark),
             darkProgress = { dockDark },
+            dampingRatio = DockSettings.buttonDampingRatio,
             blurDp = DockSettings.searchBlurDp,
             highlightAngle = DockSettings.buttonHighlightAngle,
             highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
