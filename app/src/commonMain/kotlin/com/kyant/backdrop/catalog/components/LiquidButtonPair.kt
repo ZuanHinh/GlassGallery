@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.matchParentSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +46,7 @@ import com.kyant.backdrop.effects.runtimeShaderEffect
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.isRenderEffectSupported
 import com.kyant.backdrop.isRuntimeShaderSupported
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -162,6 +165,19 @@ fun LiquidButtonPair(
                     contentAlignment = Alignment.Center,
                     content = firstContent
                 )
+                // The light that comes on under the finger, kept inside this button's glass
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            val x = geometry.transform(first, geometry.heightOnly(), geometry.heightOnly())
+                            translationX = x.tx; translationY = x.ty
+                            scaleX = x.sx; scaleY = x.sy
+                            shape = RoundedCornerShape(50)
+                            clip = true
+                        }
+                        .then(first.modifier)
+                )
             }
             Box(
                 Modifier
@@ -169,18 +185,29 @@ fun LiquidButtonPair(
                     .defaultMinSize(minWidth = height)
                     .onSizeChanged { geometry.rightWidth = it.width.toFloat() }
                     .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onSecondClick)
-                    .then(second.gestureModifier)
-                    .padding(horizontal = secondHorizontalPadding),
+                    .then(second.gestureModifier),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
-                    Modifier.graphicsLayer {
+                    Modifier.padding(horizontal = secondHorizontalPadding).graphicsLayer {
                         val x = geometry.transform(second, geometry.rightWidthPx(), geometry.heightOnly())
                         translationX = x.tx; translationY = x.ty
                         scaleX = x.sx; scaleY = x.sy
                     },
                     contentAlignment = Alignment.Center,
                     content = secondContent
+                )
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            val x = geometry.transform(second, geometry.rightWidthPx(), geometry.heightOnly())
+                            translationX = x.tx; translationY = x.ty
+                            scaleX = x.sx; scaleY = x.sy
+                            shape = RoundedCornerShape(50)
+                            clip = true
+                        }
+                        .then(second.modifier)
                 )
             }
         }
@@ -220,9 +247,13 @@ private class PairGeometry {
         val maxDragScale = bump / h
         val angle = atan2(offset.y, offset.x)
         val maxDim = max(w, h)
-        val sx = scale + maxDragScale * abs(cos(angle) * offset.x / maxDim) * min(w / h, 1f)
-        val sy = scale + maxDragScale * abs(sin(angle) * offset.y / maxDim) * min(h / w, 1f)
-        return ButtonTransform(tx, ty, sx, sy)
+        // Quick at first, then more and more resistance, so the glass never over-stretches
+        val limit = maxOffset * 1.2f
+        val ox = limit * tanh(offset.x / limit)
+        val oy = limit * tanh(offset.y / limit)
+        val sx = scale + maxDragScale * abs(cos(angle) * ox / maxDim) * min(w / h, 1f)
+        val sy = scale + maxDragScale * abs(sin(angle) * oy / maxDim) * min(h / w, 1f)
+        return ButtonTransform(tx, ty, sx.coerceAtMost(1.3f), sy.coerceAtMost(1.3f))
     }
 
     fun shape(first: InteractiveHighlight, second: InteractiveHighlight): PairShape {
@@ -288,39 +319,49 @@ private data class PairShape(
         }
         var union = Path.combine(PathOperation.Union, left, right)
 
-        // Joined: trace the metaball boundary between the two centres so the neck matches the shader
+        // Joined: one smooth outline, traced over the whole width of the shape with the same
+        // signed distance the refraction uses (samples are packed at both ends, where the
+        // outline turns). A single continuous curve keeps the rim light even all the way round.
         val midX = (c1x + c2x) / 2f
         val midY = (c1y + c2y) / 2f
         if (k > 0f && sdf(midX, midY) < 0f) {
-            val steps = 28
-            val reach = max(h1y, h2y) + k
-            val top = FloatArray(steps + 1)
-            val bottom = FloatArray(steps + 1)
-            for (i in 0..steps) {
-                val x = c1x + (c2x - c1x) * i / steps
-                val yRef = c1y + (c2y - c1y) * i / steps
+            val xMin = c1x - h1x
+            val xMax = c2x + h2x
+            val n = 220
+            val reach = max(h1y, h2y) + k + abs(c1y - c2y)
+            val xs = FloatArray(n + 1)
+            val top = FloatArray(n + 1)
+            val bottom = FloatArray(n + 1)
+            for (i in 0..n) {
+                val t = i / n.toFloat()
+                val x = xMin + (xMax - xMin) * (1f - cos(PI.toFloat() * t)) / 2f
+                xs[i] = x
+                val yRef = when {
+                    x <= c1x -> c1y
+                    x >= c2x -> c2y
+                    else -> c1y + (c2y - c1y) * (x - c1x) / (c2x - c1x)
+                }
                 var inside = yRef
                 var outside = yRef - reach
-                repeat(14) {
-                    val mid = (inside + outside) / 2f
-                    if (sdf(x, mid) < 0f) inside = mid else outside = mid
+                repeat(16) {
+                    val m = (inside + outside) / 2f
+                    if (sdf(x, m) < 0f) inside = m else outside = m
                 }
                 top[i] = inside
                 inside = yRef
                 outside = yRef + reach
-                repeat(14) {
-                    val mid = (inside + outside) / 2f
-                    if (sdf(x, mid) < 0f) inside = mid else outside = mid
+                repeat(16) {
+                    val m = (inside + outside) / 2f
+                    if (sdf(x, m) < 0f) inside = m else outside = m
                 }
                 bottom[i] = inside
             }
-            val neck = Path().apply {
-                moveTo(c1x, top[0])
-                for (i in 1..steps) lineTo(c1x + (c2x - c1x) * i / steps, top[i])
-                for (i in steps downTo 0) lineTo(c1x + (c2x - c1x) * i / steps, bottom[i])
+            union = Path().apply {
+                moveTo(xs[0], top[0])
+                for (i in 1..n) lineTo(xs[i], top[i])
+                for (i in n downTo 0) lineTo(xs[i], bottom[i])
                 close()
             }
-            union = Path.combine(PathOperation.Union, union, neck)
         }
         return Outline.Generic(union)
     }
@@ -375,5 +416,8 @@ half4 main(float2 coord) {
     if (len < 0.0001) {
         return content.eval(coord);
     }
-    return content.eval(coord + d * (grad / len));
+    // Near the middle line of a thin neck the normal flips direction; fade the bending out there
+    // instead of tearing the picture
+    float steady = smoothstep(0.35, 0.95, len / (2.0 * e));
+    return content.eval(coord + d * steady * (grad / len));
 }"""
