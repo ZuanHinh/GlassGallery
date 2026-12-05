@@ -222,6 +222,10 @@ private val tinyDispatcher = backgroundPool(1)
 @Volatile
 private var lastTouchMs = 0L
 
+/** True while the list is moving too fast to read: nothing is decoded until it slows down. */
+@Volatile
+private var scrollFast = false
+
 // Thumbnails live in graphics memory (not the Java heap), so the cache can be much larger than
 // 1/8 of the heap: it keeps a few hundred photos ready, which is what makes scrolling back and
 // zooming smooth. Capped at 160 MB.
@@ -345,21 +349,31 @@ private fun Bitmap.toGpuBitmap(): Bitmap {
     }
 }
 
-/** Decodes straight from the file at the screen's width (the system thumbnails are too small). */
-private fun loadThumbnail(context: Context, photo: Photo, edge: Int): Bitmap? {
-    if (edge >= fullWidthPx && Build.VERSION.SDK_INT >= 28) {
+/**
+ * Decodes straight from the file, already shrunk by the decoder itself (fast, and it never
+ * waits for the system to generate thumbnails). One per row is decoded at the screen's width;
+ * smaller layouts at the size their cells need.
+ */
+private fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: Boolean = true): Bitmap? {
+    if (Build.VERSION.SDK_INT >= 28) {
         try {
             return ImageDecoder.decodeBitmap(
                 ImageDecoder.createSource(context.contentResolver, photo.uri)
             ) { decoder, info, _ ->
                 val w = info.size.width
-                if (w > edge) {
-                    decoder.setTargetSize(edge, (info.size.height * edge.toFloat() / w).roundToInt().coerceAtLeast(1))
+                val h = info.size.height
+                val scale = if (edge >= fullWidthPx) edge.toFloat() / w else edge.toFloat() / min(w, h)
+                if (scale < 1f) {
+                    decoder.setTargetSize(
+                        (w * scale).roundToInt().coerceAtLeast(1),
+                        (h * scale).roundToInt().coerceAtLeast(1)
+                    )
                 }
-                decoder.allocator = ImageDecoder.ALLOCATOR_HARDWARE
+                decoder.allocator =
+                    if (hardware) ImageDecoder.ALLOCATOR_HARDWARE else ImageDecoder.ALLOCATOR_SOFTWARE
             }
         } catch (_: Throwable) {
-            // fall back to the thumbnail below
+            // videos and odd formats: the system thumbnail below
         }
     }
     return loadThumbnailBasic(context, photo, edge)
@@ -1026,7 +1040,43 @@ private fun PhotoLevelGrid(
 ) {
     val columns = COLUMN_LEVELS[level]
     val spacing = spacingFor(columns)
-    if (prefetch) PrefetchThumbs(photos, state, level)
+    if (prefetch) {
+        PrefetchThumbs(photos, state, level)
+        // Measures how fast the list moves (only while it moves; costs nothing when idle)
+        LaunchedEffect(state, columns) {
+            fun position(): Float {
+                val first = state.layoutInfo.visibleItemsInfo.firstOrNull() ?: return 0f
+                val pitch = first.size.height + 1f
+                return (first.index / columns) * pitch - first.offset.y
+            }
+            snapshotFlow { state.isScrollInProgress }.collectLatest { scrolling ->
+                if (!scrolling) {
+                    scrollFast = false
+                    return@collectLatest
+                }
+                var last = position()
+                var lastT = System.nanoTime()
+                var smooth = 0f
+                try {
+                    while (true) {
+                        withFrameNanos { }
+                        val now = System.nanoTime()
+                        val pos = position()
+                        val dt = (now - lastT) / 1_000_000f
+                        if (dt > 0f) {
+                            val v = abs(pos - last) / dt // px per ms
+                            smooth = smooth * 0.6f + v * 0.4f
+                            scrollFast = smooth > 1.0f
+                        }
+                        last = pos
+                        lastT = now
+                    }
+                } finally {
+                    scrollFast = false
+                }
+            }
+        }
+    }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         modifier = Modifier
@@ -1064,7 +1114,7 @@ private fun TinyThumbLoader(photos: List<Photo>) {
                 while (System.currentTimeMillis() - lastTouchMs < 1500) delay(300)
                 val photo = photos[i]
                 if (tinyCache.get(photo.id) != null) continue
-                val raw = loadThumbnail(context, photo, TINY_EDGE) ?: continue
+                val raw = loadThumbnail(context, photo, TINY_EDGE, hardware = false) ?: continue
                 val scale = TINY_EDGE.toFloat() / max(raw.width, raw.height)
                 val small = if (scale < 1f) {
                     Bitmap.createScaledBitmap(
@@ -1114,6 +1164,7 @@ private fun PhotoCell(photo: Photo, level: Int) {
         // Cells that fly past during a fast scroll are gone within a few ms: wait a moment so
         // they never start any work at all
         delay(30)
+        while (scrollFast) delay(60)
         cachedAtLeast(photo.id, level)?.let {
             value = it
             return@produceState
