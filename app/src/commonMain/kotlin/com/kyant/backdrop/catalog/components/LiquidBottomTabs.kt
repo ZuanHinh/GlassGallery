@@ -79,7 +79,7 @@ fun LiquidBottomTabs(
     fun dark(): Float = if (isLightTheme) darkProgress() else 1f
     fun mix(light: Color, darkColor: Color): Color =
         androidx.compose.ui.graphics.lerp(light, darkColor, dark())
-    fun accentNow(): Color = mix(Color(0xFF0088FF), Color(0xFF0091FF))
+    fun accentNow(): Color = mix(Color(0xFF0088FF), Color(0xFF45B2FF))
     val containerAlpha = DockSettings.containerAlpha
     fun containerNow(): Color = mix(Color(0xFFFAFAFA), Color(0xFF2C2C2C)).copy(containerAlpha)
     // The floating thumb sees the dock through this tint (adjustable separately in settings).

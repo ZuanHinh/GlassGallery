@@ -133,6 +133,48 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
         ),
         SettingSpec(
+            KEY_GAP_1,
+            AppStrings.pick("Khoảng cách giữa các ảnh (1 ảnh/hàng)", "Gap between photos (1 per row)"),
+            AppStrings.pick("khoảng cách 1", "gap 1"),
+            AppStrings.pick("0 = ảnh dính sát nhau. Từ 10 ảnh/hàng trở lên luôn không có khoảng cách.", "0 = photos touch. From 10 per row up there is never a gap."),
+            DockSettings.DEFAULT_GAP_1_DP, 0, 8, "dp"
+        ),
+        SettingSpec(
+            KEY_CORNER_1,
+            AppStrings.pick("Độ bo góc ảnh (1 ảnh/hàng)", "Photo corner radius (1 per row)"),
+            AppStrings.pick("bo góc 1", "corner 1"),
+            AppStrings.pick("0 = góc vuông.", "0 = square corners."),
+            DockSettings.DEFAULT_CORNER_1_DP, 0, 24, "dp"
+        ),
+        SettingSpec(
+            KEY_GAP_3,
+            AppStrings.pick("Khoảng cách giữa các ảnh (3 ảnh/hàng)", "Gap between photos (3 per row)"),
+            AppStrings.pick("khoảng cách 3", "gap 3"),
+            AppStrings.pick("0 = ảnh dính sát nhau. Từ 10 ảnh/hàng trở lên luôn không có khoảng cách.", "0 = photos touch. From 10 per row up there is never a gap."),
+            DockSettings.DEFAULT_GAP_3_DP, 0, 8, "dp"
+        ),
+        SettingSpec(
+            KEY_CORNER_3,
+            AppStrings.pick("Độ bo góc ảnh (3 ảnh/hàng)", "Photo corner radius (3 per row)"),
+            AppStrings.pick("bo góc 3", "corner 3"),
+            AppStrings.pick("0 = góc vuông.", "0 = square corners."),
+            DockSettings.DEFAULT_CORNER_3_DP, 0, 24, "dp"
+        ),
+        SettingSpec(
+            KEY_GAP_5,
+            AppStrings.pick("Khoảng cách giữa các ảnh (5 ảnh/hàng)", "Gap between photos (5 per row)"),
+            AppStrings.pick("khoảng cách 5", "gap 5"),
+            AppStrings.pick("0 = ảnh dính sát nhau. Từ 10 ảnh/hàng trở lên luôn không có khoảng cách.", "0 = photos touch. From 10 per row up there is never a gap."),
+            DockSettings.DEFAULT_GAP_5_DP, 0, 8, "dp"
+        ),
+        SettingSpec(
+            KEY_CORNER_5,
+            AppStrings.pick("Độ bo góc ảnh (5 ảnh/hàng)", "Photo corner radius (5 per row)"),
+            AppStrings.pick("bo góc 5", "corner 5"),
+            AppStrings.pick("0 = góc vuông.", "0 = square corners."),
+            DockSettings.DEFAULT_CORNER_5_DP, 0, 24, "dp"
+        ),
+        SettingSpec(
             KEY_BUTTON_DRAG_LIMIT,
             AppStrings.pick("Giới hạn nút trượt khi kéo", "Button slide limit while dragging"),
             AppStrings.pick("giới hạn trượt", "slide limit"),
@@ -289,6 +331,12 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
         const val KEY_BUTTON_DRAG_LIMIT = "button_drag_limit_dp"
+        const val KEY_GAP_1 = "gap_1_dp"
+        const val KEY_CORNER_1 = "corner_1_dp"
+        const val KEY_GAP_3 = "gap_3_dp"
+        const val KEY_CORNER_3 = "corner_3_dp"
+        const val KEY_GAP_5 = "gap_5_dp"
+        const val KEY_CORNER_5 = "corner_5_dp"
         const val KEY_BUTTON_BOUNCE = "button_bounce"
         const val KEY_TOP_BUTTON_BLUR = "top_button_blur_dp"
         const val KEY_DOCK_BLUR = "dock_blur_dp"

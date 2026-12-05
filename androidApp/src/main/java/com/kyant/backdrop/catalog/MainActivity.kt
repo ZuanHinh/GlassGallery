@@ -124,6 +124,24 @@ class MainActivity : ComponentActivity() {
             if (android.os.Build.VERSION.SDK_INT >= 31 &&
                 resources.configuration.fontWeightAdjustment > 0
             ) 750 else DockSettings.DEFAULT_LABEL_WEIGHT
+        DockSettings.gap1Dp = prefs.getInt(
+            SettingsActivity.KEY_GAP_1, DockSettings.DEFAULT_GAP_1_DP
+        ).toFloat()
+        DockSettings.corner1Dp = prefs.getInt(
+            SettingsActivity.KEY_CORNER_1, DockSettings.DEFAULT_CORNER_1_DP
+        ).toFloat()
+        DockSettings.gap3Dp = prefs.getInt(
+            SettingsActivity.KEY_GAP_3, DockSettings.DEFAULT_GAP_3_DP
+        ).toFloat()
+        DockSettings.corner3Dp = prefs.getInt(
+            SettingsActivity.KEY_CORNER_3, DockSettings.DEFAULT_CORNER_3_DP
+        ).toFloat()
+        DockSettings.gap5Dp = prefs.getInt(
+            SettingsActivity.KEY_GAP_5, DockSettings.DEFAULT_GAP_5_DP
+        ).toFloat()
+        DockSettings.corner5Dp = prefs.getInt(
+            SettingsActivity.KEY_CORNER_5, DockSettings.DEFAULT_CORNER_5_DP
+        ).toFloat()
         DockSettings.buttonDragLimitDp = prefs.getInt(
             SettingsActivity.KEY_BUTTON_DRAG_LIMIT, DockSettings.DEFAULT_BUTTON_DRAG_LIMIT_DP
         ).toFloat()

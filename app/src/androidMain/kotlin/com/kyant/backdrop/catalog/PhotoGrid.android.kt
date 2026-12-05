@@ -137,11 +137,19 @@ private class Photo(
  * so that this photo glides from its old cell to its new one while the rest of each grid follows.
  */
 private class PinchGeo(
-    val xc: Float, val yc: Float, val wc: Float,
-    val xt: Float, val yt: Float, val wt: Float
+    val xc: Float, val yc: Float, val wc: Float, val hc: Float,
+    val xt: Float, val yt: Float, val wt: Float, val ht: Float,
+    /** How far down the anchor photo the finger is (0 = top edge, 1 = bottom edge). */
+    val v: Float
 ) {
     private fun x(p: Float) = xc + (xt - xc) * p
-    private fun y(p: Float) = yc + (yt - yc) * p
+
+    /** Screen height of the point under the fingers: stays put (current and target agree). */
+    private fun pointY(p: Float): Float {
+        val a = yc + v * hc
+        val b = yt + v * ht
+        return a + (b - a) * p
+    }
 
     /** The grid being left: starts at scale 1, ends with its photos as big as the target's. */
     fun applyCurrent(g: GraphicsLayerScope, p: Float) {
@@ -149,7 +157,7 @@ private class PinchGeo(
         g.transformOrigin = TransformOrigin(0f, 0f)
         g.scaleX = s; g.scaleY = s
         g.translationX = x(p) - s * xc
-        g.translationY = y(p) - s * yc
+        g.translationY = (pointY(p) - v * hc * s) - s * yc
     }
 
     /** The grid being entered: starts with its photos as big as the current ones, ends at 1. */
@@ -158,7 +166,7 @@ private class PinchGeo(
         g.transformOrigin = TransformOrigin(0f, 0f)
         g.scaleX = s; g.scaleY = s
         g.translationX = x(p) - s * xt
-        g.translationY = y(p) - s * yt
+        g.translationY = (pointY(p) - v * ht * s) - s * yt
     }
 }
 
@@ -174,10 +182,20 @@ private var fullWidthPx = 1080
 
 private fun thumbEdge(level: Int) = if (level == 0) fullWidthPx else THUMB_SIZES[level]
 
-/** Very light rounding of the corners for the big layouts (none from 10 per row). */
-private val CORNER_DP = intArrayOf(7, 5, 3, 0, 0)
+/** Corner radius (dp) of the photos: adjustable for 1/3/5 per row, none from 10 per row. */
+private fun cornerFor(level: Int) = when (level) {
+    0 -> DockSettings.corner1Dp
+    1 -> DockSettings.corner3Dp
+    2 -> DockSettings.corner5Dp
+    else -> 0f
+}
 
-private fun spacingFor(columns: Int) = if (columns >= 10) 1.dp else 2.dp
+private fun spacingFor(columns: Int) = when {
+    columns >= 10 -> 0.dp
+    columns == 5 -> DockSettings.gap5Dp.dp
+    columns == 3 -> DockSettings.gap3Dp.dp
+    else -> DockSettings.gap1Dp.dp
+}
 
 // Decode at most 4 thumbnails at once. Without this limit, every visible/scrolled-past cell
 // starts its own decode at the same time and the CPU and storage are overwhelmed.
@@ -432,6 +450,8 @@ actual fun PhotoGrid(
     val bounceJob = remember { arrayOfNulls<Job>(1) }
     val pivot = remember { floatArrayOf(0f, 0f) } // middle between the fingers, at pinch start
     val startLevel = remember { intArrayOf(0) }
+    val anchor = remember { intArrayOf(-1) } // photo under the fingers when the pinch began
+    val anchorV = remember { floatArrayOf(0.5f) } // ...and how far down it the fingers were
     val jobs = remember { arrayOfNulls<Job>(2) } // 0 = release animation, 1 = positioning
 
     // Open at the newest photo (last item = bottom of the list)
@@ -527,15 +547,26 @@ actual fun PhotoGrid(
         if (items.isEmpty()) return null
         val px = pivot[0]
         val py = pivot[1]
-        val hit = items.firstOrNull {
+        // The photo under the fingers when the pinch began stays the anchor for the whole pinch
+        // (even across several levels), so the zoom never drifts away from the hand.
+        val hit = items.firstOrNull { it.index == anchor[0] } ?: items.firstOrNull {
             px >= it.offset.x && px < it.offset.x + it.size.width &&
                 py >= it.offset.y && py < it.offset.y + it.size.height
         } ?: items.minByOrNull {
             abs(it.offset.x + it.size.width / 2f - px) + abs(it.offset.y + it.size.height / 2f - py)
         } ?: return null
+        val v = if (hit.index == anchor[0]) anchorV[0] else
+            ((py - hit.offset.y) / hit.size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
         val padTop = source.layoutInfo.beforeContentPadding
+        // Size of the anchor photo in the grid being entered, to put the point under the
+        // fingers at the same screen height there
+        val cols = COLUMN_LEVELS[to]
+        val gap = with(density) { spacingFor(cols).toPx() }
+        val cellW = (source.layoutInfo.viewportSize.width - gap * (cols - 1)) / cols
+        val cellH = if (to == 0) cellW / photos[hit.index].aspect else cellW
+        val wantTop = py - v * cellH
         // Rows at the ends clamp by themselves, so the newest/oldest photo stays at its end
-        destination.scrollToItem(hit.index, padTop - hit.offset.y)
+        destination.scrollToItem(hit.index, (padTop - wantTop).roundToInt())
         if (!wantGeo) return null
 
         // Wait until the target grid has measured at the new position
@@ -546,8 +577,10 @@ actual fun PhotoGrid(
             if (d != null && n >= 1 && last == d.offset) {
                 if (d.size.width <= 0 || hit.size.width <= 0) return null
                 return PinchGeo(
-                    hit.offset.x.toFloat(), hit.offset.y.toFloat(), hit.size.width.toFloat(),
-                    d.offset.x.toFloat(), d.offset.y.toFloat(), d.size.width.toFloat()
+                    hit.offset.x.toFloat(), hit.offset.y.toFloat(),
+                    hit.size.width.toFloat(), hit.size.height.toFloat(),
+                    d.offset.x.toFloat(), d.offset.y.toFloat(),
+                    d.size.width.toFloat(), d.size.height.toFloat(), v
                 )
             }
             last = d?.offset
@@ -565,6 +598,20 @@ actual fun PhotoGrid(
         bounceJob[0]?.cancel()
         pivot[0] = center.x
         pivot[1] = center.y
+        anchor[0] = -1
+        gridStates[controller.levelIndex].layoutInfo.visibleItemsInfo.let { items ->
+            val hit = items.firstOrNull {
+                center.x >= it.offset.x && center.x < it.offset.x + it.size.width &&
+                    center.y >= it.offset.y && center.y < it.offset.y + it.size.height
+            } ?: items.minByOrNull {
+                abs(it.offset.x + it.size.width / 2f - center.x) +
+                    abs(it.offset.y + it.size.height / 2f - center.y)
+            }
+            if (hit != null) {
+                anchor[0] = hit.index
+                anchorV[0] = ((center.y - hit.offset.y) / hit.size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+            }
+        }
         pinchTarget = null
         pinchGeo = null
         pinchSynced = false
@@ -587,8 +634,8 @@ actual fun PhotoGrid(
         val soft = 1f - exp(-1.6f * over)
         overScale = when {
             over <= 0f -> 1f
-            pos < 0f -> 1f + 0.22f * soft
-            else -> 1f - 0.14f * soft
+            pos < 0f -> 1f + 0.12f * soft
+            else -> 1f - 0.08f * soft
         }
         val whole = if (z >= 0f) floor(z).toInt() else ceil(z).toInt()
         val frac = abs(z - whole)
@@ -651,7 +698,7 @@ actual fun PhotoGrid(
         if (overScale != 1f) {
             bounceJob[0]?.cancel()
             bounceJob[0] = scope.launch {
-                animate(overScale, 1f, animationSpec = spring(dampingRatio = 0.5f, stiffness = 260f)) { v, _ ->
+                animate(overScale, 1f, animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f)) { v, _ ->
                     overScale = v
                 }
             }
@@ -1030,7 +1077,7 @@ private fun PhotoCell(photo: Photo, level: Int) {
             // One per row shows each photo in its real shape (never taller than 9:21)
             .aspectRatio(if (level == 0) photo.aspect else 1f)
             .then(
-                if (CORNER_DP[level] > 0) Modifier.clip(RoundedCornerShape(CORNER_DP[level].dp))
+                if (cornerFor(level) > 0f) Modifier.clip(RoundedCornerShape(cornerFor(level).dp))
                 else Modifier
             )
             // Placeholder only until the photo is there (one less layer to draw per cell)

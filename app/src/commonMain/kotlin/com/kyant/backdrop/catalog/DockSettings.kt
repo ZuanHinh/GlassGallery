@@ -31,6 +31,12 @@ object DockSettings {
     const val DEFAULT_TOP_BUTTON_BLUR_DP = 2
     const val DEFAULT_BUTTON_BOUNCE_PERCENT = 60
     const val DEFAULT_BUTTON_DRAG_LIMIT_DP = 14
+    const val DEFAULT_GAP_1_DP = 1
+    const val DEFAULT_GAP_3_DP = 1
+    const val DEFAULT_GAP_5_DP = 1
+    const val DEFAULT_CORNER_1_DP = 0
+    const val DEFAULT_CORNER_3_DP = 5
+    const val DEFAULT_CORNER_5_DP = 3
     const val DEFAULT_DOCK_BLUR_DP = 8
     const val DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT = 45
     const val DEFAULT_HAPTIC_STRENGTH_PERCENT = 60
@@ -108,6 +114,16 @@ object DockSettings {
     var overscrollSensitivityPercent by mutableFloatStateOf(DEFAULT_OVERSCROLL_SENSITIVITY.toFloat())
     var topButtonSizeDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_SIZE_DP.toFloat())
     var pinchSensitivityPercent by mutableFloatStateOf(DEFAULT_PINCH_SENSITIVITY.toFloat())
+
+    /** Gap between photos (dp) for 1, 3 and 5 per row (10 and 20 per row have no gap). */
+    var gap1Dp by mutableFloatStateOf(DEFAULT_GAP_1_DP.toFloat())
+    var gap3Dp by mutableFloatStateOf(DEFAULT_GAP_3_DP.toFloat())
+    var gap5Dp by mutableFloatStateOf(DEFAULT_GAP_5_DP.toFloat())
+
+    /** Corner radius of photos (dp) for 1, 3 and 5 per row. */
+    var corner1Dp by mutableFloatStateOf(DEFAULT_CORNER_1_DP.toFloat())
+    var corner3Dp by mutableFloatStateOf(DEFAULT_CORNER_3_DP.toFloat())
+    var corner5Dp by mutableFloatStateOf(DEFAULT_CORNER_5_DP.toFloat())
 
     /** Transparency of the two buttons next to the title: 100 = fully transparent glass. */
     var topButtonTransparencyPercent by mutableFloatStateOf(DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT.toFloat())

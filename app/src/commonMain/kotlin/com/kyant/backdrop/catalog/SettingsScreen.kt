@@ -66,7 +66,7 @@ fun SettingsScreen(
     val dark = isSystemInDarkTheme()
     val background = if (dark) Color(0xFF121212) else Color.White
     val textColor = if (dark) Color.White else Color.Black
-    val accent = if (dark) Color(0xFF0091FF) else Color(0xFF0088FF)
+    val accent = if (dark) Color(0xFF45B2FF) else Color(0xFF0088FF)
     val backdrop = rememberCanvasBackdrop { drawRect(background) }
     val values = remember {
         mutableStateMapOf<String, Int>().apply {
