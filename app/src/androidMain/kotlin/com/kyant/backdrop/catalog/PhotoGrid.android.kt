@@ -23,6 +23,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clip
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
@@ -207,24 +208,25 @@ private fun spacingFor(columns: Int) = when {
 // starts its own decode at the same time and the CPU and storage are overwhelmed.
 private val decodeGate = Semaphore(3)
 
-private fun backgroundPool(threads: Int) = Executors.newFixedThreadPool(threads) { r ->
+private fun backgroundPool(threads: Int, priority: Int) = Executors.newFixedThreadPool(threads) { r ->
     Thread {
-        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+        android.os.Process.setThreadPriority(priority)
         r.run()
     }.apply { isDaemon = true }
 }.asCoroutineDispatcher()
 
 // Decoding runs on low-priority threads so it can never steal time from the UI thread
-private val decodeDispatcher = backgroundPool(3)
-private val tinyDispatcher = backgroundPool(1)
+// (the true "background" priority starves the decoders of CPU, so visible photos are
+// only slightly below normal; the 40 px job is the one that runs at background priority)
+private val decodeDispatcher = backgroundPool(3, 2)
+private val tinyDispatcher = backgroundPool(1, android.os.Process.THREAD_PRIORITY_BACKGROUND)
 
 /** Time of the last touch: the background tiny-thumbnail job waits while the hand is busy. */
 @Volatile
 private var lastTouchMs = 0L
 
 /** True while the list is moving too fast to read: nothing is decoded until it slows down. */
-@Volatile
-private var scrollFast = false
+private val scrollFastFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
 
 // Thumbnails live in graphics memory (not the Java heap), so the cache can be much larger than
 // 1/8 of the heap: it keeps a few hundred photos ready, which is what makes scrolling back and
@@ -355,6 +357,8 @@ private fun Bitmap.toGpuBitmap(): Bitmap {
  * smaller layouts at the size their cells need.
  */
 private fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: Boolean = true): Bitmap? {
+    // Small sizes: the system's ready-made thumbnails are the cheapest (cached, tiny files)
+    if (edge < fullWidthPx) loadThumbnailBasic(context, photo, edge)?.let { return it }
     if (Build.VERSION.SDK_INT >= 28) {
         try {
             return ImageDecoder.decodeBitmap(
@@ -376,7 +380,7 @@ private fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: B
             // videos and odd formats: the system thumbnail below
         }
     }
-    return loadThumbnailBasic(context, photo, edge)
+    return if (edge < fullWidthPx) null else loadThumbnailBasic(context, photo, edge)
 }
 
 private fun loadThumbnailBasic(context: Context, photo: Photo, edge: Int): Bitmap? = try {
@@ -1051,7 +1055,7 @@ private fun PhotoLevelGrid(
             }
             snapshotFlow { state.isScrollInProgress }.collectLatest { scrolling ->
                 if (!scrolling) {
-                    scrollFast = false
+                    scrollFastFlow.value = false
                     return@collectLatest
                 }
                 var last = position()
@@ -1066,13 +1070,13 @@ private fun PhotoLevelGrid(
                         if (dt > 0f) {
                             val v = abs(pos - last) / dt // px per ms
                             smooth = smooth * 0.6f + v * 0.4f
-                            scrollFast = smooth > 1.0f
+                            scrollFastFlow.value = smooth > 1.0f
                         }
                         last = pos
                         lastT = now
                     }
                 } finally {
-                    scrollFast = false
+                    scrollFastFlow.value = false
                 }
             }
         }
@@ -1164,7 +1168,8 @@ private fun PhotoCell(photo: Photo, level: Int) {
         // Cells that fly past during a fast scroll are gone within a few ms: wait a moment so
         // they never start any work at all
         delay(30)
-        while (scrollFast) delay(60)
+        // One wake-up for all waiting cells when the list slows down (no polling)
+        if (scrollFastFlow.value) scrollFastFlow.first { !it }
         cachedAtLeast(photo.id, level)?.let {
             value = it
             return@produceState
