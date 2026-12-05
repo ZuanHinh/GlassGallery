@@ -18,7 +18,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clip
+import android.graphics.ImageDecoder
+import kotlin.math.exp
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -86,6 +91,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -160,7 +167,15 @@ private val COLUMN_LEVELS = intArrayOf(1, 3, 5, 10, 20)
 private const val DEFAULT_LEVEL = 2 // 5 per row
 
 /** Thumbnail edge (px) requested for each level, so big photos stay sharp and tiny ones stay cheap. */
-private val THUMB_SIZES = intArrayOf(1000, 400, 288, 160, 96)
+private val THUMB_SIZES = intArrayOf(1000, 480, 320, 160, 96)
+
+/** Width (px) of the screen: one-per-row photos are decoded at this width so they look sharp. */
+private var fullWidthPx = 1080
+
+private fun thumbEdge(level: Int) = if (level == 0) fullWidthPx else THUMB_SIZES[level]
+
+/** Very light rounding of the corners for the big layouts (none from 10 per row). */
+private val CORNER_DP = intArrayOf(7, 5, 3, 0, 0)
 
 private fun spacingFor(columns: Int) = if (columns >= 10) 1.dp else 2.dp
 
@@ -168,8 +183,11 @@ private fun spacingFor(columns: Int) = if (columns >= 10) 1.dp else 2.dp
 // starts its own decode at the same time and the CPU and storage are overwhelmed.
 private val decodeGate = Semaphore(4)
 
+// Thumbnails live in graphics memory (not the Java heap), so the cache can be much larger than
+// 1/8 of the heap: it keeps a few hundred photos ready, which is what makes scrolling back and
+// zooming smooth. Capped at 160 MB.
 private val thumbCache = object : LruCache<Long, ImageBitmap>(
-    (Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()
+    minOf(160 * 1024L, Runtime.getRuntime().maxMemory() / 1024 / 2).toInt()
 ) {
     override fun sizeOf(key: Long, value: ImageBitmap): Int = value.width * value.height * 4 / 1024
 }
@@ -184,6 +202,16 @@ private fun cachedThumb(id: Long, level: Int): ImageBitmap? {
             if (l in COLUMN_LEVELS.indices) thumbCache.get(cacheKey(id, l))?.let { return it }
         }
     }
+    return null
+}
+
+/**
+ * A cached thumbnail that is at least as sharp as this level needs (the level's own, or a bigger
+ * one from a closer zoom). Showing a bigger one just scales it down, so no decoding is needed
+ * when zooming out.
+ */
+private fun cachedAtLeast(id: Long, level: Int): ImageBitmap? {
+    for (l in level downTo 0) thumbCache.get(cacheKey(id, l))?.let { return it }
     return null
 }
 
@@ -268,7 +296,27 @@ private fun Bitmap.toGpuBitmap(): Bitmap {
     }
 }
 
-private fun loadThumbnail(context: Context, photo: Photo, edge: Int): Bitmap? = try {
+/** Decodes straight from the file at the screen's width (the system thumbnails are too small). */
+private fun loadThumbnail(context: Context, photo: Photo, edge: Int): Bitmap? {
+    if (edge >= fullWidthPx && Build.VERSION.SDK_INT >= 28) {
+        try {
+            return ImageDecoder.decodeBitmap(
+                ImageDecoder.createSource(context.contentResolver, photo.uri)
+            ) { decoder, info, _ ->
+                val w = info.size.width
+                if (w > edge) {
+                    decoder.setTargetSize(edge, (info.size.height * edge.toFloat() / w).roundToInt().coerceAtLeast(1))
+                }
+                decoder.allocator = ImageDecoder.ALLOCATOR_HARDWARE
+            }
+        } catch (_: Throwable) {
+            // fall back to the thumbnail below
+        }
+    }
+    return loadThumbnailBasic(context, photo, edge)
+}
+
+private fun loadThumbnailBasic(context: Context, photo: Photo, edge: Int): Bitmap? = try {
     if (Build.VERSION.SDK_INT >= 29) {
         context.contentResolver.loadThumbnail(photo.uri, Size(edge, edge), null)
     } else {
@@ -372,12 +420,16 @@ actual fun PhotoGrid(
 
     // One scroll state per zoom level (held by the controller, so they survive tab switches)
     val gridStates = controller.gridStates
+    fullWidthPx = LocalContext.current.resources.displayMetrics.widthPixels.coerceIn(720, 1440)
 
     // Pinch state: the level being faded in, how far along the fade is, and whether it is positioned
     var pinchTarget by remember { mutableStateOf<Int?>(null) }
     var pinchSynced by remember { mutableStateOf(false) }
     var pinchProgress by remember { mutableFloatStateOf(0f) }
     var pinchGeo by remember { mutableStateOf<PinchGeo?>(null) }
+    // Rubber-band zoom past the first/last level (1 = none), springs back when the fingers lift
+    var overScale by remember { mutableFloatStateOf(1f) }
+    val bounceJob = remember { arrayOfNulls<Job>(1) }
     val pivot = remember { floatArrayOf(0f, 0f) } // middle between the fingers, at pinch start
     val startLevel = remember { intArrayOf(0) }
     val jobs = remember { arrayOfNulls<Job>(2) } // 0 = release animation, 1 = positioning
@@ -510,6 +562,7 @@ actual fun PhotoGrid(
         jobs[1]?.cancel()
         startLevel[0] = controller.levelIndex
         pendingBase[0] = -1
+        bounceJob[0]?.cancel()
         pivot[0] = center.x
         pivot[1] = center.y
         pinchTarget = null
@@ -523,24 +576,50 @@ actual fun PhotoGrid(
         // Several levels can be crossed in one pinch; the fractional part is the fade to the next.
         val sensitivity = DockSettings.pinchSensitivityPercent / 100f
         val z = ln(ratio) / ln(1.35f) * sensitivity
+        // Pushing past the biggest/smallest layout: the grid stretches with growing resistance
+        val pos = startLevel[0] - z
+        val last = COLUMN_LEVELS.lastIndex
+        val over = when {
+            pos < 0f -> -pos
+            pos > last -> pos - last
+            else -> 0f
+        }
+        val soft = 1f - exp(-1.6f * over)
+        overScale = when {
+            over <= 0f -> 1f
+            pos < 0f -> 1f + 0.22f * soft
+            else -> 1f - 0.14f * soft
+        }
         val whole = if (z >= 0f) floor(z).toInt() else ceil(z).toInt()
         val frac = abs(z - whole)
         val base = (startLevel[0] - whole).coerceIn(0, COLUMN_LEVELS.lastIndex)
         val main = controller.levelIndex
 
         if (base != main) {
-            // Crossed one or more whole levels: move to that level's grid, keeping the position
-            if (pendingBase[0] != base) {
-                pendingBase[0] = base
+            if (pinchTarget == base && pinchSynced) {
+                // The grid that was fading in is already in place: just make it the main one
+                jobs[1]?.cancel()
+                controller.levelIndex = base
                 pinchTarget = null
                 pinchGeo = null
                 pinchSynced = false
                 pinchProgress = 0f
+                pendingBase[0] = -1
+                onPinchScale(ratio)
+                return
+            }
+            // Several levels in one go: move to that level's grid, keeping the position
+            if (pendingBase[0] != base) {
+                pendingBase[0] = base
                 jobs[1]?.cancel()
                 jobs[1] = scope.launch {
                     syncTarget(controller.levelIndex, base, false)
                     controller.levelIndex = base
                     pendingBase[0] = -1
+                    pinchTarget = null
+                    pinchGeo = null
+                    pinchSynced = false
+                    pinchProgress = 0f
                 }
             }
             return
@@ -569,10 +648,18 @@ actual fun PhotoGrid(
 
     fun onPinchEnd() {
         val target = pinchTarget
+        if (overScale != 1f) {
+            bounceJob[0]?.cancel()
+            bounceJob[0] = scope.launch {
+                animate(overScale, 1f, animationSpec = spring(dampingRatio = 0.5f, stiffness = 260f)) { v, _ ->
+                    overScale = v
+                }
+            }
+        }
         jobs[0] = scope.launch {
             if (target != null && pinchSynced) {
                 val commit = pinchProgress >= 0.5f
-                animate(pinchProgress, if (commit) 1f else 0f, animationSpec = tween(180)) { v, _ ->
+                animate(pinchProgress, if (commit) 1f else 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 300f)) { v, _ ->
                     pinchProgress = v
                 }
                 if (commit) controller.levelIndex = target
@@ -646,6 +733,13 @@ actual fun PhotoGrid(
                     val geo = pinchGeo
                     if (geo != null && pinchTarget != null && pinchSynced) {
                         geo.applyCurrent(g, pinchProgress)
+                    } else if (overScale != 1f) {
+                        g.transformOrigin = TransformOrigin(
+                            pivot[0] / g.size.width.coerceAtLeast(1f),
+                            pivot[1] / g.size.height.coerceAtLeast(1f)
+                        )
+                        g.scaleX = overScale
+                        g.scaleY = overScale
                     }
                 }
             )
@@ -654,7 +748,8 @@ actual fun PhotoGrid(
             key(target) {
                 PhotoLevelGrid(
                     photos, target, gridStates[target], contentPadding,
-                    alpha = { if (pinchSynced) pinchProgress else 0f },
+                    prefetch = false,
+                    alpha = { if (pinchSynced) pinchProgress.coerceIn(0f, 1f) else 0f },
                     layer = { g ->
                         val geo = pinchGeo
                         if (geo != null && pinchSynced) geo.applyTarget(g, pinchProgress)
@@ -846,10 +941,12 @@ private fun PhotoLevelGrid(
     state: LazyGridState,
     contentPadding: PaddingValues,
     alpha: () -> Float,
-    layer: (GraphicsLayerScope) -> Unit = {}
+    layer: (GraphicsLayerScope) -> Unit = {},
+    prefetch: Boolean = true
 ) {
     val columns = COLUMN_LEVELS[level]
     val spacing = spacingFor(columns)
+    if (prefetch) PrefetchThumbs(photos, state, level)
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         modifier = Modifier
@@ -872,30 +969,72 @@ private fun PhotoLevelGrid(
     }
 }
 
+/**
+ * Loads the thumbnails just beyond the screen (a few rows each way) in the background once
+ * scrolling calms down, so they are already there when you get to them.
+ */
+@Composable
+private fun PrefetchThumbs(photos: List<Photo>, state: LazyGridState, level: Int) {
+    val context = LocalContext.current
+    LaunchedEffect(state, level, photos) {
+        snapshotFlow {
+            val items = state.layoutInfo.visibleItemsInfo
+            if (items.isEmpty()) null else items.first().index to items.last().index
+        }.distinctUntilChanged().collectLatest { range ->
+            if (range == null) return@collectLatest
+            delay(120)
+            val ahead = COLUMN_LEVELS[level] * 8
+            for (n in 1..ahead) {
+                for (idx in intArrayOf(range.second + n, range.first - n)) {
+                    val photo = photos.getOrNull(idx) ?: continue
+                    if (cachedAtLeast(photo.id, level) != null) continue
+                    val bitmap = withContext(Dispatchers.IO) {
+                        loadThumbnail(context, photo, thumbEdge(level))?.toGpuBitmap()?.asImageBitmap()
+                    }
+                    if (bitmap != null) thumbCache.put(cacheKey(photo.id, level), bitmap)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PhotoCell(photo: Photo, level: Int) {
     val context = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(cachedThumb(photo.id, level), photo.id, level) {
-        val key = cacheKey(photo.id, level)
-        if (thumbCache.get(key) == null) {
-            val loaded = withContext(Dispatchers.IO) {
-                decodeGate.withPermit {
-                    // The cell may have scrolled away while waiting in line: skip the work
-                    ensureActive()
-                    loadThumbnail(context, photo, THUMB_SIZES[level])?.toGpuBitmap()?.asImageBitmap()
-                }
+        cachedAtLeast(photo.id, level)?.let {
+            value = it
+            return@produceState
+        }
+        // Cells that fly past during a fast scroll are gone within a few ms: wait a moment so
+        // they never start any work at all
+        delay(30)
+        cachedAtLeast(photo.id, level)?.let {
+            value = it
+            return@produceState
+        }
+        val loaded = withContext(Dispatchers.IO) {
+            decodeGate.withPermit {
+                // The cell may have scrolled away while waiting in line: skip the work
+                ensureActive()
+                loadThumbnail(context, photo, thumbEdge(level))?.toGpuBitmap()?.asImageBitmap()
             }
-            if (loaded != null) {
-                thumbCache.put(key, loaded)
-                value = loaded
-            }
+        }
+        if (loaded != null) {
+            thumbCache.put(cacheKey(photo.id, level), loaded)
+            value = loaded
         }
     }
     Box(
         Modifier
             // One per row shows each photo in its real shape (never taller than 9:21)
             .aspectRatio(if (level == 0) photo.aspect else 1f)
-            .background(Color.Gray.copy(alpha = 0.2f))
+            .then(
+                if (CORNER_DP[level] > 0) Modifier.clip(RoundedCornerShape(CORNER_DP[level].dp))
+                else Modifier
+            )
+            // Placeholder only until the photo is there (one less layer to draw per cell)
+            .then(if (bitmap == null) Modifier.background(Color.Gray.copy(alpha = 0.2f)) else Modifier)
     ) {
         bitmap?.let {
             Image(
