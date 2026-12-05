@@ -21,6 +21,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clip
+import java.util.concurrent.Executors
+import kotlinx.coroutines.asCoroutineDispatcher
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.FilterQuality
@@ -203,7 +205,22 @@ private fun spacingFor(columns: Int) = when {
 
 // Decode at most 4 thumbnails at once. Without this limit, every visible/scrolled-past cell
 // starts its own decode at the same time and the CPU and storage are overwhelmed.
-private val decodeGate = Semaphore(4)
+private val decodeGate = Semaphore(3)
+
+private fun backgroundPool(threads: Int) = Executors.newFixedThreadPool(threads) { r ->
+    Thread {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+        r.run()
+    }.apply { isDaemon = true }
+}.asCoroutineDispatcher()
+
+// Decoding runs on low-priority threads so it can never steal time from the UI thread
+private val decodeDispatcher = backgroundPool(3)
+private val tinyDispatcher = backgroundPool(1)
+
+/** Time of the last touch: the background tiny-thumbnail job waits while the hand is busy. */
+@Volatile
+private var lastTouchMs = 0L
 
 // Thumbnails live in graphics memory (not the Java heap), so the cache can be much larger than
 // 1/8 of the heap: it keeps a few hundred photos ready, which is what makes scrolling back and
@@ -763,6 +780,7 @@ actual fun PhotoGrid(
                 var startDistance = 1f
                 do {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
+                    lastTouchMs = System.currentTimeMillis()
                     val pressed = event.changes.filter { it.pressed }
                     if (!finished && pressed.size >= 2) {
                         val distance = (pressed[0].position - pressed[1].position).getDistance()
@@ -1039,10 +1057,11 @@ private fun PhotoLevelGrid(
 private fun TinyThumbLoader(photos: List<Photo>) {
     val context = LocalContext.current
     LaunchedEffect(photos) {
-        withContext(Dispatchers.IO) {
+        withContext(tinyDispatcher) {
             delay(1500) // let the first screen load first
             for (i in photos.indices.reversed()) { // newest first
                 ensureActive()
+                while (System.currentTimeMillis() - lastTouchMs < 1500) delay(300)
                 val photo = photos[i]
                 if (tinyCache.get(photo.id) != null) continue
                 val raw = loadThumbnail(context, photo, TINY_EDGE) ?: continue
@@ -1069,12 +1088,12 @@ private fun PrefetchThumbs(photos: List<Photo>, state: LazyGridState, level: Int
         }.distinctUntilChanged().collectLatest { range ->
             if (range == null) return@collectLatest
             delay(120)
-            val ahead = COLUMN_LEVELS[level] * 8
+            val ahead = if (level == 0) 2 else COLUMN_LEVELS[level] * 6
             for (n in 1..ahead) {
                 for (idx in intArrayOf(range.second + n, range.first - n)) {
                     val photo = photos.getOrNull(idx) ?: continue
                     if (cachedAtLeast(photo.id, level) != null) continue
-                    val bitmap = withContext(Dispatchers.IO) {
+                    val bitmap = withContext(decodeDispatcher) {
                         loadThumbnail(context, photo, thumbEdge(level))?.toGpuBitmap()?.asImageBitmap()
                     }
                     if (bitmap != null) thumbCache.put(cacheKey(photo.id, level), bitmap)
@@ -1099,7 +1118,24 @@ private fun PhotoCell(photo: Photo, level: Int) {
             value = it
             return@produceState
         }
-        val loaded = withContext(Dispatchers.IO) {
+        if (level == 0) {
+            // Big photos: show a quick medium-size version first, and only decode the
+            // full-width one if the photo is still on screen a moment later
+            if (cachedAtLeast(photo.id, 1) == null) {
+                val quick = withContext(decodeDispatcher) {
+                    decodeGate.withPermit {
+                        ensureActive()
+                        loadThumbnail(context, photo, thumbEdge(1))?.toGpuBitmap()?.asImageBitmap()
+                    }
+                }
+                if (quick != null) {
+                    thumbCache.put(cacheKey(photo.id, 1), quick)
+                    value = quick
+                }
+            } else cachedAtLeast(photo.id, 1)?.let { value = it }
+            delay(150)
+        }
+        val loaded = withContext(decodeDispatcher) {
             decodeGate.withPermit {
                 // The cell may have scrolled away while waiting in line: skip the work
                 ensureActive()
