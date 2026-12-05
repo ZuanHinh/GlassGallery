@@ -3,6 +3,7 @@ package com.kyant.backdrop.catalog.destinations
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.kyant.backdrop.catalog.SystemBars
 import com.kyant.backdrop.catalog.components.LiquidButton
+import com.kyant.backdrop.catalog.components.LiquidButtonPair
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -286,50 +288,37 @@ private fun BottomTabsContentInner() {
         // bar) whatever their size, and keep 20dp from the right edge
         val btn = DockSettings.topButtonSizeDp
         val btnScale = btn / 41f
-        Row(
-            Modifier
+        // The two buttons are one piece of glass: pressing one swells it and joins it to the other
+        @Composable
+        fun BoxScope.iconBox(painter: androidx.compose.ui.graphics.painter.Painter) {
+            Box(
+                Modifier
+                    .size((20f * btnScale).dp)
+                    .paint(
+                        painter,
+                        colorFilter = ColorFilter.tint(titleColor),
+                        contentScale = ContentScale.Fit
+                    )
+            )
+        }
+        LiquidButtonPair(
+            backdrop = topButtonsBackdrop,
+            height = btn.dp,
+            onFirstClick = { /* menu comes later */ },
+            onSecondClick = { /* selection mode comes later */ },
+            modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
-            horizontalArrangement = Arrangement.spacedBy(8f.dp)
-        ) {
-            @Composable
-            fun roundIconButton(painter: androidx.compose.ui.graphics.painter.Painter) {
-                LiquidButton(
-                    onClick = { /* menu comes later */ },
-                    backdrop = topButtonsBackdrop,
-                    modifier = Modifier.size(btn.dp),
-                    surfaceColor = topButtonSurface,
-                    blurDp = DockSettings.topButtonBlurDp,
-                    horizontalPadding = 0f.dp,
-                    highlightAngle = DockSettings.buttonHighlightAngle,
-                    highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
-                    refraction = DockSettings.buttonRefractionPercent / 100f
-                ) {
-                    Box(
-                        Modifier
-                            .size((20f * btnScale).dp)
-                            .paint(
-                                painter,
-                                colorFilter = ColorFilter.tint(titleColor),
-                                contentScale = ContentScale.Fit
-                            )
-                    )
-                }
-            }
-            if (selectedTabIndex == 0) {
-                roundIconButton(selectPainter)
-                LiquidButton(
-                    onClick = { /* selection mode comes later */ },
-                    backdrop = topButtonsBackdrop,
-                    modifier = Modifier.height(btn.dp),
-                    horizontalPadding = (16f * btnScale).dp,
-                    surfaceColor = topButtonSurface,
-                    blurDp = DockSettings.topButtonBlurDp,
-                    highlightAngle = DockSettings.buttonHighlightAngle,
-                    highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
-                    refraction = DockSettings.buttonRefractionPercent / 100f
-                ) {
+            secondHorizontalPadding = if (selectedTabIndex == 0) (16f * btnScale).dp else 0f.dp,
+            surfaceColor = topButtonSurface,
+            blurDp = DockSettings.topButtonBlurDp,
+            highlightAngle = DockSettings.buttonHighlightAngle,
+            highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
+            refraction = DockSettings.buttonRefractionPercent / 100f,
+            firstContent = { iconBox(if (selectedTabIndex == 0) selectPainter else ellipsisPainter) },
+            secondContent = {
+                if (selectedTabIndex == 0) {
                     BasicText(
                         AppStrings.pick("Chọn", "Select"),
                         style = TextStyle(
@@ -339,12 +328,11 @@ private fun BottomTabsContentInner() {
                             fontSynthesis = FontSynthesis.None
                         )
                     )
+                } else {
+                    iconBox(personPainter)
                 }
-            } else {
-                roundIconButton(ellipsisPainter)
-                roundIconButton(personPainter)
             }
-        }
+        )
 
         // Large page title + small subtitle (change with the selected tab)
         Column(
