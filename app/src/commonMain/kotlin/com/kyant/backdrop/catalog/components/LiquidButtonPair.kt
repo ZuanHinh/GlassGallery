@@ -353,9 +353,19 @@ private data class PairShape(
                     sdf(x, line) < 0f -> line
                     sdf(x, c1y) < 0f -> c1y
                     sdf(x, c2y) < 0f -> c2y
-                    else -> { ok = false; line }
+                    else -> Float.NaN
                 }
-                if (!ok) break
+                if (yRef.isNaN()) {
+                    // Only the neck (between the two centres) has to be solid glass. At the two
+                    // extreme ends the outline simply closes on the middle line.
+                    if (x > c1x && x < c2x) {
+                        ok = false
+                        break
+                    }
+                    top[i] = line
+                    bottom[i] = line
+                    continue
+                }
                 var inside = yRef
                 var outside = yRef - reach
                 repeat(16) {
