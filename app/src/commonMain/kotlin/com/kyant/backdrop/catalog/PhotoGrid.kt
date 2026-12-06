@@ -3,12 +3,80 @@ package com.kyant.backdrop.catalog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+
+/** One photo's place on screen (like a grid item, but derived from a row of the list). */
+class CellInfo(val index: Int, val row: Int, val offset: IntOffset, val size: IntSize)
+
+class RowGridInfo(
+    val visibleItemsInfo: List<CellInfo>,
+    val beforeContentPadding: Int,
+    val afterContentPadding: Int,
+    val viewportSize: IntSize
+)
+
+/**
+ * The photo grid is a list of ROWS (one node per row that draws all of its photos) instead of
+ * one node per photo: hundreds fewer nodes to measure and place on every scrolled frame. This
+ * class makes it look like a grid to the rest of the code: it turns the visible rows into
+ * per-photo positions, and scrolls by photo index.
+ */
+class RowGridState(val columns: Int) {
+    val list = LazyListState()
+    var gapPx: Float = 0f
+    var count: Int = 0
+
+    private var srcInfo: Any? = null
+    private var srcGap = -1f
+    private var srcCount = -1
+    private var built: RowGridInfo? = null
+
+    val layoutInfo: RowGridInfo
+        get() {
+            val src = list.layoutInfo
+            val b = built
+            if (b != null && src === srcInfo && gapPx == srcGap && count == srcCount) return b
+            val width = src.viewportSize.width
+            val cellW = (width - gapPx * (columns - 1)) / columns
+            val cells = ArrayList<CellInfo>(src.visibleItemsInfo.size * columns)
+            for (row in src.visibleItemsInfo) {
+                for (c in 0 until columns) {
+                    val idx = row.index * columns + c
+                    if (idx >= count) break
+                    cells.add(
+                        CellInfo(
+                            idx, row.index,
+                            IntOffset((c * (cellW + gapPx)).roundToInt(), row.offset),
+                            IntSize(cellW.roundToInt(), row.size)
+                        )
+                    )
+                }
+            }
+            val info = RowGridInfo(cells, src.beforeContentPadding, src.afterContentPadding, src.viewportSize)
+            srcInfo = src
+            srcGap = gapPx
+            srcCount = count
+            built = info
+            return info
+        }
+
+    val canScrollForward: Boolean get() = list.canScrollForward
+    val canScrollBackward: Boolean get() = list.canScrollBackward
+    val isScrollInProgress: Boolean get() = list.isScrollInProgress
+
+    /** Scrolls so the row holding photo [index] sits [scrollOffset] px above its resting place. */
+    suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
+        list.scrollToItem(index / columns, scrollOffset)
+    }
+}
 
 /** Lets the rest of the UI ask the photo grid to scroll. */
 class PhotoGridController {
@@ -19,7 +87,7 @@ class PhotoGridController {
 
     // Kept here (not inside the screen) so switching tab and coming back changes nothing:
     // same zoom level, same scroll position per level, same photo list.
-    val gridStates: List<LazyGridState> = List(5) { LazyGridState() }
+    val gridStates: List<RowGridState> = listOf(1, 3, 5, 10, 20).map { RowGridState(it) }
     var levelIndex by mutableIntStateOf(2)
     var didInitialScroll: Boolean = false
     var photoCache: Any? = null

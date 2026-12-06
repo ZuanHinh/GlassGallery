@@ -52,12 +52,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -145,36 +145,31 @@ private class Photo(
  * so that this photo glides from its old cell to its new one while the rest of each grid follows.
  */
 private class PinchGeo(
-    val xc: Float, val yc: Float, val wc: Float, val hc: Float,
-    val xt: Float, val yt: Float, val wt: Float, val ht: Float,
-    /** How far down the anchor photo the finger is (0 = top edge, 1 = bottom edge). */
-    val v: Float
+    /** The point under the fingers, in the current grid's own coordinates. */
+    val acx: Float, val acy: Float,
+    /** The same spot (a neighbouring photo, in the column under the fingers) in the target grid. */
+    val atx: Float, val aty: Float,
+    val wc: Float, val wt: Float
 ) {
-    private fun x(p: Float) = xc + (xt - xc) * p
+    private fun x(p: Float) = acx + (atx - acx) * p
+    private fun y(p: Float) = acy + (aty - acy) * p
 
-    /** Screen height of the point under the fingers: stays put (current and target agree). */
-    private fun pointY(p: Float): Float {
-        val a = yc + v * hc
-        val b = yt + v * ht
-        return a + (b - a) * p
-    }
-
-    /** The grid being left: starts at scale 1, ends with its photos as big as the target's. */
+    /** The grid being left: starts as is, ends with its photos as big as the target's. */
     fun applyCurrent(g: GraphicsLayerScope, p: Float) {
         val s = (wt / wc).pow(p)
         g.transformOrigin = TransformOrigin(0f, 0f)
         g.scaleX = s; g.scaleY = s
-        g.translationX = x(p) - s * xc
-        g.translationY = (pointY(p) - v * hc * s) - s * yc
+        g.translationX = x(p) - s * acx
+        g.translationY = y(p) - s * acy
     }
 
-    /** The grid being entered: starts with its photos as big as the current ones, ends at 1. */
+    /** The grid being entered: starts with its photos as big as the current ones, ends as is. */
     fun applyTarget(g: GraphicsLayerScope, p: Float) {
         val s = (wc / wt).pow(1f - p)
         g.transformOrigin = TransformOrigin(0f, 0f)
         g.scaleX = s; g.scaleY = s
-        g.translationX = x(p) - s * xt
-        g.translationY = (pointY(p) - v * ht * s) - s * yt
+        g.translationX = x(p) - s * atx
+        g.translationY = y(p) - s * aty
     }
 }
 
@@ -541,8 +536,7 @@ actual fun PhotoGrid(
     val bounceJob = remember { arrayOfNulls<Job>(1) }
     val pivot = remember { floatArrayOf(0f, 0f) } // middle between the fingers, at pinch start
     val startLevel = remember { intArrayOf(0) }
-    val anchor = remember { intArrayOf(-1) } // photo under the fingers when the pinch began
-    val anchorV = remember { floatArrayOf(0.5f) } // ...and how far down it the fingers were
+    val startOffset = remember { floatArrayOf(0f) } // zoom stage carried over from an unfinished pinch
     val jobs = remember { arrayOfNulls<Job>(2) } // 0 = release animation, 1 = positioning
 
     // Open at the newest photo (last item = bottom of the list)
@@ -638,40 +632,42 @@ actual fun PhotoGrid(
         if (items.isEmpty()) return null
         val px = pivot[0]
         val py = pivot[1]
-        // The photo under the fingers when the pinch began stays the anchor for the whole pinch
-        // (even across several levels), so the zoom never drifts away from the hand.
-        val hit = items.firstOrNull { it.index == anchor[0] } ?: items.firstOrNull {
+        // The photo under the fingers right now (in the grid being left)...
+        val hit = items.firstOrNull {
             px >= it.offset.x && px < it.offset.x + it.size.width &&
                 py >= it.offset.y && py < it.offset.y + it.size.height
         } ?: items.minByOrNull {
             abs(it.offset.x + it.size.width / 2f - px) + abs(it.offset.y + it.size.height / 2f - py)
         } ?: return null
-        val v = if (hit.index == anchor[0]) anchorV[0] else
-            ((py - hit.offset.y) / hit.size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val u = ((px - hit.offset.x) / hit.size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val v = ((py - hit.offset.y) / hit.size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
         val padTop = source.layoutInfo.beforeContentPadding
-        // Size of the anchor photo in the grid being entered, to put the point under the
-        // fingers at the same screen height there
+        // ...and in the grid being entered, the photo of the SAME ROW that sits in the column
+        // under the fingers, lined up at the same screen height, so the spot under the hand
+        // stays under the hand (in both directions) instead of sliding away to another column.
         val cols = COLUMN_LEVELS[to]
         val gap = with(density) { spacingFor(cols).toPx() }
         val cellW = (source.layoutInfo.viewportSize.width - gap * (cols - 1)) / cols
-        val cellH = if (to == 0) cellW / photos[hit.index].aspect else cellW
+        val col = floor(px / (cellW + gap)).toInt().coerceIn(0, cols - 1)
+        val target = ((hit.index / cols) * cols + col).coerceAtMost(photos.lastIndex)
+        val uT = ((px - col * (cellW + gap)) / cellW).coerceIn(0f, 1f)
+        val cellH = if (to == 0) cellW / photos[target].aspect else cellW
         val wantTop = py - v * cellH
         // Rows at the ends clamp by themselves, so the newest/oldest photo stays at its end
-        destination.scrollToItem(hit.index, (padTop - wantTop).roundToInt())
+        destination.scrollToItem(target, (padTop - wantTop).roundToInt())
         if (!wantGeo) return null
 
         // Wait until the target grid has measured at the new position
         var last: IntOffset? = null
         repeat(12) { n ->
             withFrameNanos { }
-            val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == hit.index }
+            val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
             if (d != null && n >= 1 && last == d.offset) {
                 if (d.size.width <= 0 || hit.size.width <= 0) return null
                 return PinchGeo(
-                    hit.offset.x.toFloat(), hit.offset.y.toFloat(),
-                    hit.size.width.toFloat(), hit.size.height.toFloat(),
-                    d.offset.x.toFloat(), d.offset.y.toFloat(),
-                    d.size.width.toFloat(), d.size.height.toFloat(), v
+                    hit.offset.x + u * hit.size.width, hit.offset.y + v * hit.size.height,
+                    d.offset.x + uT * d.size.width, d.offset.y + v * d.size.height,
+                    hit.size.width.toFloat(), d.size.width.toFloat()
                 )
             }
             last = d?.offset
@@ -683,37 +679,31 @@ actual fun PhotoGrid(
 
     fun onPinchStart(center: Offset) {
         jobs[0]?.cancel()
-        jobs[1]?.cancel()
         startLevel[0] = controller.levelIndex
         pendingBase[0] = -1
         bounceJob[0]?.cancel()
-        pivot[0] = center.x
-        pivot[1] = center.y
-        anchor[0] = -1
-        gridStates[controller.levelIndex].layoutInfo.visibleItemsInfo.let { items ->
-            val hit = items.firstOrNull {
-                center.x >= it.offset.x && center.x < it.offset.x + it.size.width &&
-                    center.y >= it.offset.y && center.y < it.offset.y + it.size.height
-            } ?: items.minByOrNull {
-                abs(it.offset.x + it.size.width / 2f - center.x) +
-                    abs(it.offset.y + it.size.height / 2f - center.y)
-            }
-            if (hit != null) {
-                anchor[0] = hit.index
-                anchorV[0] = ((center.y - hit.offset.y) / hit.size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-            }
+        val t = pinchTarget
+        if (t != null && pinchSynced) {
+            // The previous pinch is still settling: carry on from exactly where the grids are
+            // now (same spot under the hand, same stage of the zoom), no restart
+            startOffset[0] = (t - controller.levelIndex) * pinchProgress
+        } else {
+            jobs[1]?.cancel()
+            startOffset[0] = 0f
+            pivot[0] = center.x
+            pivot[1] = center.y
+            pinchTarget = null
+            pinchGeo = null
+            pinchSynced = false
+            pinchProgress = 0f
         }
-        pinchTarget = null
-        pinchGeo = null
-        pinchSynced = false
-        pinchProgress = 0f
     }
 
     fun onPinchScale(ratio: Float) {
         // How many zoom steps the fingers have travelled (+ = fingers apart = bigger photos).
         // Several levels can be crossed in one pinch; the fractional part is the fade to the next.
         val sensitivity = DockSettings.pinchSensitivityPercent / 100f
-        val z = ln(ratio) / ln(1.35f) * sensitivity
+        val z = ln(ratio) / ln(1.35f) * sensitivity - startOffset[0]
         // Pushing past the biggest/smallest layout: the grid stretches with growing resistance
         val pos = startLevel[0] - z
         val last = COLUMN_LEVELS.lastIndex
@@ -931,7 +921,7 @@ private fun buildMonthRuns(photos: List<Photo>): List<MonthRun> {
 @Composable
 private fun StickyMonthPills(
     photos: List<Photo>,
-    state: LazyGridState,
+    state: RowGridState,
     top: Dp,
     vietnamese: Boolean
 ) {
@@ -1042,7 +1032,7 @@ private fun dateRangeText(fromMs: Long, toMs: Long, vietnamese: Boolean): String
 
 /** Scrolls to the newest (bottom) or oldest (top) photo in 0.5 s at constant speed. */
 private suspend fun scrollLinear(
-    state: LazyGridState,
+    state: RowGridState,
     columns: Int,
     count: Int,
     spacingPx: Float,
@@ -1066,7 +1056,7 @@ private suspend fun scrollLinear(
     val target = if (toBottom) maxScroll else 0f
     val distance = target - current
     if (abs(distance) > 1f) {
-        state.animateScrollBy(distance, tween(durationMillis = 500, easing = LinearEasing))
+        state.list.animateScrollBy(distance, tween(durationMillis = 500, easing = LinearEasing))
     }
     // Land exactly on the end, in case the estimate was a pixel or two off
     if (toBottom && state.canScrollForward) state.scrollToItem(count - 1)
@@ -1078,7 +1068,7 @@ private suspend fun scrollLinear(
 private fun PhotoLevelGrid(
     photos: List<Photo>,
     level: Int,
-    state: LazyGridState,
+    state: RowGridState,
     contentPadding: PaddingValues,
     alpha: () -> Float,
     layer: (GraphicsLayerScope) -> Unit = {},
@@ -1086,6 +1076,9 @@ private fun PhotoLevelGrid(
 ) {
     val columns = COLUMN_LEVELS[level]
     val spacing = spacingFor(columns)
+    val gapPx = with(LocalDensity.current) { spacing.toPx() }
+    state.gapPx = gapPx
+    state.count = photos.size
     ThumbLoader(photos, state, level, margin = prefetch)
     if (prefetch) {
         // Measures how fast the list moves (only while it moves; costs nothing when idle)
@@ -1123,8 +1116,8 @@ private fun PhotoLevelGrid(
             }
         }
     }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
+    val rowCount = (photos.size + columns - 1) / columns
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
@@ -1134,13 +1127,12 @@ private fun PhotoLevelGrid(
                 compositingStrategy = CompositingStrategy.ModulateAlpha
                 layer(this)
             },
-        state = state,
+        state = state.list,
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(spacing),
         verticalArrangement = Arrangement.spacedBy(spacing)
     ) {
-        items(photos, key = { it.id }, contentType = { "photo" }) { photo ->
-            PhotoCell(photo, level)
+        items(rowCount, contentType = { "row" }) { row ->
+            PhotoRow(photos, row, columns, level, gapPx)
         }
     }
 }
@@ -1184,7 +1176,7 @@ private val thumbVersion = mutableIntStateOf(0)
  * ones first, then a few rows beyond when [margin]) and tells the cells to redraw.
  */
 @Composable
-private fun ThumbLoader(photos: List<Photo>, state: LazyGridState, level: Int, margin: Boolean) {
+private fun ThumbLoader(photos: List<Photo>, state: RowGridState, level: Int, margin: Boolean) {
     val context = LocalContext.current
     LaunchedEffect(state, level, photos) {
         var dirty = false
@@ -1251,43 +1243,61 @@ private fun ThumbLoader(photos: List<Photo>, state: LazyGridState, level: Int, m
     }
 }
 
+/**
+ * One list item = one row of photos, drawn by a single node: hundreds fewer nodes to measure,
+ * place and redraw on every scrolled frame. Photos are looked up while drawing (no state or
+ * coroutine per photo); ThumbLoader fills the cache and bumps [thumbVersion].
+ */
 @Composable
-private fun PhotoCell(photo: Photo, level: Int) {
-    val radius = cornerFor(level)
+private fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, gapPx: Float) {
+    val first = row * columns
     val diag = DockSettings.diagMode.toInt()
-    if (diag == 2) {
-        Spacer(Modifier.aspectRatio(if (level == 0) photo.aspect else 1f))
-        return
-    }
-    // No state, no coroutine per cell (they are created by the hundreds while scrolling): the
-    // photo is looked up while drawing, and ThumbLoader fills the cache
+    val radiusPx = with(LocalDensity.current) { cornerFor(level).dp.toPx() }
+    val aspect = if (level == 0) photos[first].aspect else 1f
     Spacer(
         Modifier
-            // One per row shows each photo in its real shape (never taller than 9:21)
-            .aspectRatio(if (level == 0) photo.aspect else 1f)
-            .then(if (radius > 0f) Modifier.clip(RoundedCornerShape(radius.dp)) else Modifier)
+            .fillMaxWidth()
+            .layout { _, constraints ->
+                val w = constraints.maxWidth
+                val cellW = (w - gapPx * (columns - 1)) / columns
+                // One per row shows each photo in its real shape (never taller than 9:21)
+                val h = (cellW / aspect).roundToInt().coerceAtLeast(1)
+                layout(w, h) {}
+            }
             .drawBehind {
-                if (diag == 1) {
-                    drawRect(Color.Gray.copy(alpha = 0.5f))
-                    return@drawBehind
-                }
+                if (diag == 2) return@drawBehind
                 thumbVersion.intValue // redraw when new thumbnails arrive
-                val img = cachedThumb(photo.id, level)
-                if (img == null) {
-                    drawRect(Color.Gray.copy(alpha = 0.2f))
-                } else {
-                    val dw = size.width
-                    val dh = size.height
-                    val scale = max(dw / img.width, dh / img.height)
-                    val sw = (dw / scale).roundToInt().coerceIn(1, img.width)
-                    val sh = (dh / scale).roundToInt().coerceIn(1, img.height)
-                    drawImage(
-                        img,
-                        srcOffset = IntOffset((img.width - sw) / 2, (img.height - sh) / 2),
-                        srcSize = IntSize(sw, sh),
-                        dstSize = IntSize(dw.roundToInt().coerceAtLeast(1), dh.roundToInt().coerceAtLeast(1)),
-                        filterQuality = FilterQuality.Low
-                    )
+                val cellW = (size.width - gapPx * (columns - 1)) / columns
+                val cellH = size.height
+                for (c in 0 until columns) {
+                    val idx = first + c
+                    if (idx >= photos.size) break
+                    val x = c * (cellW + gapPx)
+                    if (diag == 1) {
+                        drawRect(Color.Gray.copy(alpha = 0.5f), Offset(x, 0f), androidx.compose.ui.geometry.Size(cellW, cellH))
+                        continue
+                    }
+                    val img = cachedThumb(photos[idx].id, level)
+                    if (img == null) {
+                        drawRect(Color.Gray.copy(alpha = 0.2f), Offset(x, 0f), androidx.compose.ui.geometry.Size(cellW, cellH))
+                        continue
+                    }
+                    val scale = max(cellW / img.width, cellH / img.height)
+                    val sw = (cellW / scale).roundToInt().coerceIn(1, img.width)
+                    val sh = (cellH / scale).roundToInt().coerceIn(1, img.height)
+                    val srcOffset = IntOffset((img.width - sw) / 2, (img.height - sh) / 2)
+                    val dstOffset = IntOffset(x.roundToInt(), 0)
+                    val dstSize = IntSize(cellW.roundToInt().coerceAtLeast(1), cellH.roundToInt().coerceAtLeast(1))
+                    if (radiusPx > 0f) {
+                        val path = Path().apply {
+                            addRoundRect(RoundRect(x, 0f, x + cellW, cellH, CornerRadius(radiusPx)))
+                        }
+                        clipPath(path) {
+                            drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
+                        }
+                    } else {
+                        drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
+                    }
                 }
             }
     )
@@ -1296,7 +1306,7 @@ private fun PhotoCell(photo: Photo, level: Int) {
 
 /** State of the scrollbar on the right: where the thumb is, and whether it is being dragged. */
 private class FastScroller {
-    var state: LazyGridState = LazyGridState()
+    var state: RowGridState = RowGridState(5)
     var columns = 5
     var count = 0
     var spacingPx = 0f
