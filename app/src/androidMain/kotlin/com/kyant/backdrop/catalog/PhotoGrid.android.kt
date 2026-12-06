@@ -1005,6 +1005,10 @@ actual fun PhotoGrid(
                         alpha = { 1f },
                         layer = { g ->
                             val geo = pinchGeo
+                            // While two grids are on screen each is drawn once into its own
+                            // buffer; the zoom then only fades those two pictures, instead of
+                            // replaying hundreds of photo draws for both grids every frame
+                            if (pinchTarget != null) g.compositingStrategy = CompositingStrategy.Offscreen
                             if (geo != null && pinchTarget != null && pinchSynced) {
                                 geo.applyCurrent(g, pinchProgress)
                             } else if (overScale != 1f) {
@@ -1023,6 +1027,7 @@ actual fun PhotoGrid(
                         alpha = { if (pinchSynced && pinchGeo?.measured == true) pinchProgress.coerceIn(0f, 1f) else 0f },
                         layer = { g ->
                             val geo = pinchGeo
+                            g.compositingStrategy = CompositingStrategy.Offscreen
                             if (geo != null && pinchSynced) geo.applyTarget(g, pinchProgress)
                         }
                     )
