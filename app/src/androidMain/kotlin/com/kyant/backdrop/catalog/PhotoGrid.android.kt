@@ -764,21 +764,22 @@ actual fun PhotoGrid(
         )
         // The geometry is known from the layout maths, so the zoom can start this very frame
         val first = geoAt(tLeft, wantTop, cellW, cellH)
-        if (wantGeo) onGeo(first)
         // Rows at the ends clamp by themselves, so the newest/oldest photo stays at its end
         destination.scrollToItem(target, (padTop - wantTop).roundToInt())
         if (!wantGeo) return null
 
         // Once the target grid has measured, correct the geometry if it had to clamp
-        repeat(6) { n ->
+        var lastOff: IntOffset? = null
+        repeat(12) { n ->
             withFrameNanos { }
             val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
-            if (d != null && d.size.width > 0 && d.size.height > 0) {
+            if (d != null && n >= 1 && lastOff == d.offset && d.size.width > 0 && d.size.height > 0) {
                 return geoAt(
                     d.offset.x.toFloat(), d.offset.y.toFloat(),
                     d.size.width.toFloat(), d.size.height.toFloat(), true
                 )
             }
+            lastOff = d?.offset
         }
         return geoAt(tLeft, wantTop, cellW, cellH, true)
     }
