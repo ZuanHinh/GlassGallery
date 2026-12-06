@@ -116,6 +116,13 @@ class MainActivity : ComponentActivity() {
         DockSettings.overscrollSensitivityPercent = prefs.getInt(
             SettingsActivity.KEY_OVERSCROLL_SENSITIVITY, DockSettings.DEFAULT_OVERSCROLL_SENSITIVITY
         ).toFloat()
+        DockSettings.pinchDurationMs = prefs.getInt(
+            SettingsActivity.KEY_PINCH_DURATION, DockSettings.DEFAULT_PINCH_DURATION_MS
+        ).toFloat()
+        DockSettings.pinchCurveX1 = prefs.getInt(SettingsActivity.KEY_PINCH_X1, DockSettings.DEFAULT_PINCH_X1).toFloat()
+        DockSettings.pinchCurveY1 = prefs.getInt(SettingsActivity.KEY_PINCH_Y1, DockSettings.DEFAULT_PINCH_Y1).toFloat()
+        DockSettings.pinchCurveX2 = prefs.getInt(SettingsActivity.KEY_PINCH_X2, DockSettings.DEFAULT_PINCH_X2).toFloat()
+        DockSettings.pinchCurveY2 = prefs.getInt(SettingsActivity.KEY_PINCH_Y2, DockSettings.DEFAULT_PINCH_Y2).toFloat()
         DockSettings.pinchSensitivityPercent = prefs.getInt(
             SettingsActivity.KEY_PINCH_SENSITIVITY, DockSettings.DEFAULT_PINCH_SENSITIVITY
         ).toFloat()

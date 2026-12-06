@@ -16,6 +16,7 @@ import android.util.LruCache
 import android.util.Size
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -37,6 +38,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -246,14 +248,17 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, live: () -> CellInfo?, prog
                 val dstOffset = IntOffset(x.roundToInt(), y.roundToInt())
                 val dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1))
                 val radius = r0 + (r1 - r0) * p
+                val back = img.hasAlpha
                 if (radius > 0f) {
                     val path = Path().apply {
                         addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(radius)))
                     }
                     clipPath(path) {
+                        if (back) drawRect(gridBackdrop, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
                         drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
                     }
                 } else {
+                    if (back) drawRect(gridBackdrop, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
                     drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
                 }
             }
@@ -262,6 +267,9 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, live: () -> CellInfo?, prog
 
 /** Photos per row for each zoom level, from the biggest photos to the smallest. */
 private var pinchDebug by mutableStateOf("")
+
+/** What transparent pictures (PNG) are drawn over: white in light mode, black in dark mode. */
+private var gridBackdrop by mutableStateOf(Color.White)
 
 private val COLUMN_LEVELS = intArrayOf(1, 3, 5, 10, 20)
 private const val DEFAULT_LEVEL = 2 // 5 per row
@@ -468,7 +476,11 @@ private fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: B
     val bmp = loadThumbnailUncached(context, photo, edge, false) ?: return null
     try {
         val tmp = java.io.File(file.path + ".tmp")
-        java.io.FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        // JPEG has no transparency (it would turn it black), so pictures with some keep PNG
+        java.io.FileOutputStream(tmp).use {
+            if (bmp.hasAlpha()) bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+            else bmp.compress(Bitmap.CompressFormat.JPEG, 85, it)
+        }
         if (!tmp.renameTo(file)) tmp.delete()
     } catch (_: Throwable) {
     }
@@ -478,7 +490,7 @@ private fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: B
 private var thumbDirCache: java.io.File? = null
 
 private fun thumbDir(context: Context): java.io.File =
-    thumbDirCache ?: java.io.File(context.cacheDir, "thumbs").also {
+    thumbDirCache ?: java.io.File(context.cacheDir, "thumbs2").also {
         it.mkdirs()
         thumbDirCache = it
     }
@@ -638,6 +650,10 @@ actual fun PhotoGrid(
     var pinchGeo by remember { mutableStateOf<PinchGeo?>(null) }
     // Rubber-band zoom past the first/last level (1 = none), springs back when the fingers lift
     var overScale by remember { mutableFloatStateOf(1f) }
+    // Pulling a list that already fits on screen: the normal scrolling never starts, so the
+    // pull is followed here (same rubber band), and settles back when the finger lifts
+    var fitOffset by remember { mutableFloatStateOf(0f) }
+    val fitJob = remember { arrayOfNulls<Job>(1) }
     // The list must not move under the hands while two fingers are down
     var pinchFrozen by remember { mutableStateOf(false) }
     val bounceJob = remember { arrayOfNulls<Job>(1) }
@@ -940,9 +956,16 @@ actual fun PhotoGrid(
             }
         }
         jobs[0] = scope.launch {
-            if (target != null && pinchSynced && pinchGeo?.measured == true) {
-                val commit = pinchProgress >= 0.5f
-                animate(pinchProgress, if (commit) 1f else 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 300f)) { v, _ ->
+            if (target != null && pinchSynced) {
+                // Letting go part-way still goes where the fingers were heading (like Oppo)
+                val commit = pinchProgress >= 0.1f
+                val to = if (commit) 1f else 0f
+                val ms = (DockSettings.pinchDurationMs * abs(to - pinchProgress)).toInt().coerceAtLeast(120)
+                val ease = CubicBezierEasing(
+                    DockSettings.pinchCurveX1 / 100f, DockSettings.pinchCurveY1 / 100f,
+                    DockSettings.pinchCurveX2 / 100f, DockSettings.pinchCurveY2 / 100f
+                )
+                animate(pinchProgress, to, animationSpec = tween(ms, easing = ease)) { v, _ ->
                     pinchProgress = v
                 }
                 if (commit) controller.levelIndex = target
@@ -967,10 +990,39 @@ actual fun PhotoGrid(
     scroller.minThumbPx = with(density) { 44.dp.toPx() }
     scroller.edgePx = with(density) { 40.dp.toPx() }
     val context2 = LocalContext.current
+    gridBackdrop = if (isSystemInDarkTheme()) Color.Black else Color.White
 
     Box(
         modifier
             .onSizeChanged { scroller.heightPx = it.height.toFloat() }
+            .pointerInput(Unit) {
+                var heightPx = 1f
+                detectVerticalDragGestures(
+                    onDragStart = { fitJob[0]?.cancel() },
+                    onVerticalDrag = { change, dy ->
+                        val st = gridStates[controller.levelIndex]
+                        if (!st.canScrollForward && !st.canScrollBackward && !pinchFrozen) {
+                            change.consume()
+                            heightPx = size.height.toFloat().coerceAtLeast(1f)
+                            val k = DockSettings.overscrollSensitivityPercent / 100f
+                            val room = (1f - abs(fitOffset) / (heightPx * 0.5f * k.coerceAtLeast(0.2f))).coerceIn(0f, 1f)
+                            fitOffset += dy * (0.75f * k).coerceIn(0.05f, 1f) * room * room
+                        }
+                    },
+                    onDragEnd = {
+                        fitJob[0]?.cancel()
+                        fitJob[0] = scope.launch {
+                            animate(fitOffset, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 140f, visibilityThreshold = 0.5f)) { v, _ -> fitOffset = v }
+                        }
+                    },
+                    onDragCancel = {
+                        fitJob[0]?.cancel()
+                        fitJob[0] = scope.launch {
+                            animate(fitOffset, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 140f, visibilityThreshold = 0.5f)) { v, _ -> fitOffset = v }
+                        }
+                    }
+                )
+            }
             .pointerInput(Unit) {
             awaitEachGesture {
                 val firstDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -1033,6 +1085,8 @@ actual fun PhotoGrid(
                             if (pinchTarget != null) g.compositingStrategy = CompositingStrategy.Offscreen
                             if (geo != null && pinchTarget != null && pinchSynced && (geo.measured || geo.toLevel < geo.fromLevel)) {
                                 geo.applyCurrent(g, pinchProgress)
+                            } else if (fitOffset != 0f) {
+                                g.translationY = fitOffset
                             } else if (overScale != 1f) {
                                 g.transformOrigin = TransformOrigin(
                                     pivot[0] / g.size.width.coerceAtLeast(1f),
@@ -1481,14 +1535,17 @@ private fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, ga
                     val srcOffset = IntOffset((img.width - sw) / 2, (img.height - sh) / 2)
                     val dstOffset = IntOffset(x.roundToInt(), 0)
                     val dstSize = IntSize(cellW.roundToInt().coerceAtLeast(1), cellH.roundToInt().coerceAtLeast(1))
+                    val back = img.hasAlpha
                     if (radiusPx > 0f) {
                         val path = Path().apply {
                             addRoundRect(RoundRect(x, 0f, x + cellW, cellH, CornerRadius(radiusPx)))
                         }
                         clipPath(path) {
+                            if (back) drawRect(gridBackdrop, Offset(x, 0f), androidx.compose.ui.geometry.Size(cellW, cellH))
                             drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
                         }
                     } else {
+                        if (back) drawRect(gridBackdrop, Offset(x, 0f), androidx.compose.ui.geometry.Size(cellW, cellH))
                         drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
                     }
                 }

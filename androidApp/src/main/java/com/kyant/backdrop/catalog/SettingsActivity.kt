@@ -189,6 +189,41 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_OVERSCROLL_SENSITIVITY, 20, 200, "%"
         ),
         SettingSpec(
+            KEY_PINCH_DURATION,
+            AppStrings.pick("Thời gian đổi lưới khi thu phóng", "Zoom animation duration"),
+            AppStrings.pick("thời gian zoom", "zoom time"),
+            AppStrings.pick("Thời gian để đổi sang lưới khác sau khi thả tay (khi chụm trọn một mức). Thả giữa chừng thì ngắn hơn theo tỉ lệ.", "How long the grid takes to change after you let go (for a full step). Shorter when you let go part-way."),
+            DockSettings.DEFAULT_PINCH_DURATION_MS, 150, 1200, "ms"
+        ),
+        SettingSpec(
+            KEY_PINCH_X1,
+            AppStrings.pick("Đường cong zoom: x1", "Zoom curve: x1"),
+            AppStrings.pick("đường cong x1", "curve x1"),
+            AppStrings.pick("Đường cong cubic-bezier(x1, y1, x2, y2) của animation đổi lưới. Mặc định 0, 1, 0, 1: nhanh lúc đầu rồi chậm dần. Giá trị 0–100 tương ứng 0,0–1,0.", "cubic-bezier(x1, y1, x2, y2) of the grid-change animation. Default 0, 1, 0, 1: fast at first, then slowing down. Values 0–100 mean 0.0–1.0."),
+            DockSettings.DEFAULT_PINCH_X1, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_PINCH_Y1,
+            AppStrings.pick("Đường cong zoom: y1", "Zoom curve: y1"),
+            AppStrings.pick("đường cong y1", "curve y1"),
+            AppStrings.pick("Điểm điều khiển thứ nhất, trục dọc.", "First control point, vertical axis."),
+            DockSettings.DEFAULT_PINCH_Y1, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_PINCH_X2,
+            AppStrings.pick("Đường cong zoom: x2", "Zoom curve: x2"),
+            AppStrings.pick("đường cong x2", "curve x2"),
+            AppStrings.pick("Điểm điều khiển thứ hai, trục ngang.", "Second control point, horizontal axis."),
+            DockSettings.DEFAULT_PINCH_X2, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_PINCH_Y2,
+            AppStrings.pick("Đường cong zoom: y2", "Zoom curve: y2"),
+            AppStrings.pick("đường cong y2", "curve y2"),
+            AppStrings.pick("Điểm điều khiển thứ hai, trục dọc.", "Second control point, vertical axis."),
+            DockSettings.DEFAULT_PINCH_Y2, 0, 100, ""
+        ),
+        SettingSpec(
             KEY_PILL_RADIUS,
             AppStrings.pick("Bo góc khung tháng/năm", "Month pill corner radius"),
             AppStrings.pick("bo góc khung", "pill radius"),
@@ -295,6 +330,11 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
+        const val KEY_PINCH_DURATION = "pinch_duration_ms"
+        const val KEY_PINCH_X1 = "pinch_curve_x1"
+        const val KEY_PINCH_Y1 = "pinch_curve_y1"
+        const val KEY_PINCH_X2 = "pinch_curve_x2"
+        const val KEY_PINCH_Y2 = "pinch_curve_y2"
         const val KEY_BUTTON_DRAG_LIMIT = "button_drag_limit_dp"
         const val KEY_FRAME_STATS = "frame_stats"
         const val KEY_BUTTON_BOUNCE = "button_bounce"

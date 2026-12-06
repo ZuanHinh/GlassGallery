@@ -28,6 +28,11 @@ object DockSettings {
     const val DEFAULT_PILL_WEIGHT = 500
     const val DEFAULT_PINCH_SENSITIVITY = 100
     const val DEFAULT_OVERSCROLL_SENSITIVITY = 100
+    const val DEFAULT_PINCH_DURATION_MS = 500
+    const val DEFAULT_PINCH_X1 = 0
+    const val DEFAULT_PINCH_Y1 = 100
+    const val DEFAULT_PINCH_X2 = 0
+    const val DEFAULT_PINCH_Y2 = 100
     const val DEFAULT_TOP_BUTTON_BLUR_DP = 2
     const val DEFAULT_BUTTON_BOUNCE_PERCENT = 60
     const val DEFAULT_BUTTON_DRAG_LIMIT_DP = 14
@@ -112,6 +117,12 @@ object DockSettings {
     var legacyHeaderDarknessPercent by mutableFloatStateOf(DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT.toFloat())
     var hapticStrengthPercent by mutableFloatStateOf(DEFAULT_HAPTIC_STRENGTH_PERCENT.toFloat())
     var overscrollSensitivityPercent by mutableFloatStateOf(DEFAULT_OVERSCROLL_SENSITIVITY.toFloat())
+    /** How long changing the grid takes after you let go (ms), and its cubic-bezier curve (percent). */
+    var pinchDurationMs by mutableFloatStateOf(DEFAULT_PINCH_DURATION_MS.toFloat())
+    var pinchCurveX1 by mutableFloatStateOf(DEFAULT_PINCH_X1.toFloat())
+    var pinchCurveY1 by mutableFloatStateOf(DEFAULT_PINCH_Y1.toFloat())
+    var pinchCurveX2 by mutableFloatStateOf(DEFAULT_PINCH_X2.toFloat())
+    var pinchCurveY2 by mutableFloatStateOf(DEFAULT_PINCH_Y2.toFloat())
     var topButtonSizeDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_SIZE_DP.toFloat())
     var pinchSensitivityPercent by mutableFloatStateOf(DEFAULT_PINCH_SENSITIVITY.toFloat())
 
