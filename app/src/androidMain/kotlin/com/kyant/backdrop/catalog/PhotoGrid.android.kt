@@ -156,7 +156,9 @@ private class PinchGeo(
     /** ...and across the cell they end up on in the target grid (the fingers never jump). */
     ut: Float,
     /** True when the target cell is the very same photo (it then morphs shape under the fingers). */
-    val anchored: Boolean
+    val anchored: Boolean,
+    /** False until the target grid has really been measured at its new position (not drawn before). */
+    val measured: Boolean = false
 ) {
     private val acx = xc + u * wc
     private val acy = yc + v * hc
@@ -755,10 +757,10 @@ actual fun PhotoGrid(
             destination.scrollToItem(target, (padTop - wantTop).roundToInt())
             return null
         }
-        fun geoAt(tx: Float, ty: Float, tw: Float, th: Float) = PinchGeo(
+        fun geoAt(tx: Float, ty: Float, tw: Float, th: Float, ok: Boolean = false) = PinchGeo(
             target, from, to,
             hit.offset.x.toFloat(), hit.offset.y.toFloat(), hw, hh,
-            tx, ty, tw, th, u, v, ut, target == hit.index
+            tx, ty, tw, th, u, v, ut, target == hit.index, ok
         )
         // The geometry is known from the layout maths, so the zoom can start this very frame
         val first = geoAt(tLeft, wantTop, cellW, cellH)
@@ -768,21 +770,17 @@ actual fun PhotoGrid(
         if (!wantGeo) return null
 
         // Once the target grid has measured, correct the geometry if it had to clamp
-        var last: IntOffset? = null
-        repeat(8) { n ->
+        repeat(6) { n ->
             withFrameNanos { }
             val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
-            if (d != null && n >= 1 && last == d.offset) {
-                if (d.size.width <= 0 || d.size.height <= 0) return first
-                val fixed = geoAt(
+            if (d != null && d.size.width > 0 && d.size.height > 0) {
+                return geoAt(
                     d.offset.x.toFloat(), d.offset.y.toFloat(),
-                    d.size.width.toFloat(), d.size.height.toFloat()
+                    d.size.width.toFloat(), d.size.height.toFloat(), true
                 )
-                return fixed
             }
-            last = d?.offset
         }
-        return first
+        return geoAt(tLeft, wantTop, cellW, cellH, true)
     }
 
     val pendingBase = remember { intArrayOf(-1) }
@@ -835,7 +833,7 @@ actual fun PhotoGrid(
         val main = controller.levelIndex
 
         if (base != main) {
-            if (pinchTarget == base && pinchSynced) {
+            if (pinchTarget == base && pinchSynced && pinchGeo?.measured == true) {
                 // The grid that was fading in is already in place: just make it the main one
                 jobs[1]?.cancel()
                 controller.levelIndex = base
@@ -898,7 +896,7 @@ actual fun PhotoGrid(
             }
         }
         jobs[0] = scope.launch {
-            if (target != null && pinchSynced) {
+            if (target != null && pinchSynced && pinchGeo?.measured == true) {
                 val commit = pinchProgress >= 0.5f
                 animate(pinchProgress, if (commit) 1f else 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 300f)) { v, _ ->
                     pinchProgress = v
@@ -998,7 +996,7 @@ actual fun PhotoGrid(
                     PhotoLevelGrid(
                         photos, lvl, gridStates[lvl], contentPadding,
                         prefetch = false,
-                        alpha = { if (pinchSynced) pinchProgress.coerceIn(0f, 1f) else 0f },
+                        alpha = { if (pinchSynced && pinchGeo?.measured == true) pinchProgress.coerceIn(0f, 1f) else 0f },
                         layer = { g ->
                             val geo = pinchGeo
                             if (geo != null && pinchSynced) geo.applyTarget(g, pinchProgress)
