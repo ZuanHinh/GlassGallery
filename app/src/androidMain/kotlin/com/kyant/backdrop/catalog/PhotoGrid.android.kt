@@ -190,7 +190,15 @@ private val THUMB_SIZES = intArrayOf(1000, 480, 320, 160, 96)
 /** Width (px) of the screen: one-per-row photos are decoded at this width so they look sharp. */
 private var fullWidthPx = 1080
 
-private fun thumbEdge(level: Int) = if (level == 0) fullWidthPx else THUMB_SIZES[level]
+// Each level's thumbnails are about as big as the cells they fill (a bit more): fewer bytes per
+// photo, so hundreds fit on screen without crowding the GPU's texture memory
+private fun thumbEdge(level: Int) = when (level) {
+    0 -> fullWidthPx
+    1 -> (fullWidthPx / 3f * 1.1f).roundToInt()
+    2 -> (fullWidthPx / 5f * 1.1f).roundToInt()
+    3 -> (fullWidthPx / 10f * 1.15f).roundToInt()
+    else -> (fullWidthPx / 20f * 1.2f).roundToInt()
+}
 
 /** Corner radius (dp) of the photos: adjustable for 1/3/5 per row, none from 10 per row. */
 private fun cornerFor(level: Int) = when (level) {
@@ -230,6 +238,9 @@ private var lastTouchMs = 0L
 
 /** True while the list is moving too fast to read: nothing is decoded until it slows down. */
 private val scrollFastFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+/** True from the first touch of a pinch until its animation ends: no decoding meanwhile. */
+private val pinchActive = kotlinx.coroutines.flow.MutableStateFlow(false)
 
 // Thumbnails live in graphics memory (not the Java heap), so the cache can be much larger than
 // 1/8 of the heap: it keeps a few hundred photos ready, which is what makes scrolling back and
@@ -684,6 +695,7 @@ actual fun PhotoGrid(
     val pendingBase = remember { intArrayOf(-1) }
 
     fun onPinchStart(center: Offset) {
+        pinchActive.value = true
         jobs[0]?.cancel()
         startLevel[0] = controller.levelIndex
         pendingBase[0] = -1
@@ -802,6 +814,7 @@ actual fun PhotoGrid(
             pinchGeo = null
             pinchSynced = false
             pinchProgress = 0f
+            pinchActive.value = false
         }
     }
 
@@ -1203,6 +1216,7 @@ private fun ThumbLoader(photos: List<Photo>, state: RowGridState, level: Int, ma
             // Photos flying past never start any work; one wake-up when the list slows down
             delay(40)
             if (scrollFastFlow.value) scrollFastFlow.first { !it }
+            if (pinchActive.value) pinchActive.first { !it }
             val ahead = if (!margin) 0 else if (level == 0) 2 else COLUMN_LEVELS[level] * 6
             val order = ArrayList<Int>()
             for (i in range.first..range.second) order.add(i)

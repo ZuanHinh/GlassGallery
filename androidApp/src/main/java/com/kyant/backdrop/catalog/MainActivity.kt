@@ -7,6 +7,8 @@ import androidx.core.view.WindowCompat
 
 class MainActivity : ComponentActivity() {
 
+    private var frameStats: FrameStatsOverlay? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -30,6 +32,14 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Picks up changes made in the settings screen
         loadSettings()
+        val showStats = getSharedPreferences(SettingsActivity.PREFS, MODE_PRIVATE)
+            .getInt(SettingsActivity.KEY_FRAME_STATS, 0) == 1
+        if (showStats && frameStats == null) {
+            frameStats = FrameStatsOverlay(this).also { it.start() }
+        } else if (!showStats) {
+            frameStats?.stop()
+            frameStats = null
+        }
         // Re-check photo permission and re-scan the library
         PhotoLibraryState.refreshTick++
     }

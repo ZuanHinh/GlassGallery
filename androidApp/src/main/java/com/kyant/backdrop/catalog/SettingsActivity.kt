@@ -133,6 +133,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
         ),
         SettingSpec(
+            KEY_FRAME_STATS,
+            AppStrings.pick("Hiện số liệu khung hình (tạm thời)", "Show frame timings (temporary)"),
+            AppStrings.pick("số liệu khung hình", "frame timings"),
+            AppStrings.pick("1 = hiện bảng nhỏ ở góc màn hình, cho biết mỗi giai đoạn của khung hình mất bao nhiêu ms (trung bình / tệ nhất trong 60 khung gần nhất). Để tìm nguyên nhân lag; đặt 0 để tắt.", "1 = shows a small panel in the corner with how long each stage of a frame takes in ms (average / worst of the last 60 frames). To find the cause of lag; 0 turns it off."),
+            0, 0, 1, ""
+        ),
+        SettingSpec(
             KEY_BUTTON_DRAG_LIMIT,
             AppStrings.pick("Giới hạn nút trượt khi kéo", "Button slide limit while dragging"),
             AppStrings.pick("giới hạn trượt", "slide limit"),
@@ -289,6 +296,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
         const val KEY_BUTTON_DRAG_LIMIT = "button_drag_limit_dp"
+        const val KEY_FRAME_STATS = "frame_stats"
         const val KEY_BUTTON_BOUNCE = "button_bounce"
         const val KEY_TOP_BUTTON_BLUR = "top_button_blur_dp"
         const val KEY_DOCK_BLUR = "dock_blur_dp"
