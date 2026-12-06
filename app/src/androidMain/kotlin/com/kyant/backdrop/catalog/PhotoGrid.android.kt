@@ -146,31 +146,37 @@ private class Photo(
  * so that this photo glides from its old cell to its new one while the rest of each grid follows.
  */
 private class PinchGeo(
-    /** The point under the fingers, in the current grid's own coordinates. */
+    /** The spot of the photo under the fingers, in the current grid's own coordinates. */
     val acx: Float, val acy: Float,
-    /** The same spot (a neighbouring photo, in the column under the fingers) in the target grid. */
+    /** The same spot of the same photo in the target grid. */
     val atx: Float, val aty: Float,
-    val wc: Float, val wt: Float
+    /** Width and height of that photo in the current and in the target grid. */
+    val wc: Float, val hc: Float, val wt: Float, val ht: Float
 ) {
     private fun x(p: Float) = acx + (atx - acx) * p
     private fun y(p: Float) = acy + (aty - acy) * p
 
-    /** The grid being left: starts as is, ends with its photos as big as the target's. */
+    /**
+     * The grid being left: starts as is, ends with that photo as big (and as tall: a square
+     * cell grows into the photo's real shape) as in the target.
+     */
     fun applyCurrent(g: GraphicsLayerScope, p: Float) {
-        val s = (wt / wc).pow(p)
+        val sx = (wt / wc).pow(p)
+        val sy = (ht / hc).pow(p)
         g.transformOrigin = TransformOrigin(0f, 0f)
-        g.scaleX = s; g.scaleY = s
-        g.translationX = x(p) - s * acx
-        g.translationY = y(p) - s * acy
+        g.scaleX = sx; g.scaleY = sy
+        g.translationX = x(p) - sx * acx
+        g.translationY = y(p) - sy * acy
     }
 
-    /** The grid being entered: starts with its photos as big as the current ones, ends as is. */
+    /** The grid being entered: starts with the photo as in the current grid, ends as is. */
     fun applyTarget(g: GraphicsLayerScope, p: Float) {
-        val s = (wc / wt).pow(1f - p)
+        val sx = (wc / wt).pow(1f - p)
+        val sy = (hc / ht).pow(1f - p)
         g.transformOrigin = TransformOrigin(0f, 0f)
-        g.scaleX = s; g.scaleY = s
-        g.translationX = x(p) - s * atx
-        g.translationY = y(p) - s * aty
+        g.scaleX = sx; g.scaleY = sy
+        g.translationX = x(p) - sx * atx
+        g.translationY = y(p) - sy * aty
     }
 }
 
@@ -643,15 +649,13 @@ actual fun PhotoGrid(
         val u = ((px - hit.offset.x) / hit.size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
         val v = ((py - hit.offset.y) / hit.size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
         val padTop = source.layoutInfo.beforeContentPadding
-        // ...and in the grid being entered, the photo of the SAME ROW that sits in the column
-        // under the fingers, lined up at the same screen height, so the spot under the hand
-        // stays under the hand (in both directions) instead of sliding away to another column.
+        // ...and in the grid being entered, THE SAME photo, lined up at the same screen height,
+        // so it is always the photo you are holding that grows or shrinks (a square cell grows
+        // into the photo's real shape on the way to one per row).
         val cols = COLUMN_LEVELS[to]
         val gap = with(density) { spacingFor(cols).toPx() }
         val cellW = (source.layoutInfo.viewportSize.width - gap * (cols - 1)) / cols
-        val col = floor(px / (cellW + gap)).toInt().coerceIn(0, cols - 1)
-        val target = ((hit.index / cols) * cols + col).coerceAtMost(photos.lastIndex)
-        val uT = ((px - col * (cellW + gap)) / cellW).coerceIn(0f, 1f)
+        val target = hit.index
         val cellH = if (to == 0) cellW / photos[target].aspect else cellW
         val wantTop = py - v * cellH
         // Rows at the ends clamp by themselves, so the newest/oldest photo stays at its end
@@ -664,11 +668,12 @@ actual fun PhotoGrid(
             withFrameNanos { }
             val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
             if (d != null && n >= 1 && last == d.offset) {
-                if (d.size.width <= 0 || hit.size.width <= 0) return null
+                if (d.size.width <= 0 || hit.size.width <= 0 || d.size.height <= 0 || hit.size.height <= 0) return null
                 return PinchGeo(
                     hit.offset.x + u * hit.size.width, hit.offset.y + v * hit.size.height,
-                    d.offset.x + uT * d.size.width, d.offset.y + v * d.size.height,
-                    hit.size.width.toFloat(), d.size.width.toFloat()
+                    d.offset.x + u * d.size.width, d.offset.y + v * d.size.height,
+                    hit.size.width.toFloat(), hit.size.height.toFloat(),
+                    d.size.width.toFloat(), d.size.height.toFloat()
                 )
             }
             last = d?.offset
