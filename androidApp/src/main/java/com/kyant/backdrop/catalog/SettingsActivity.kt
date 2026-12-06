@@ -133,13 +133,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_PINCH_SENSITIVITY, 30, 300, "%"
         ),
         SettingSpec(
-            KEY_DIAG,
-            AppStrings.pick("Chẩn đoán lag (tạm thời)", "Lag diagnosis (temporary)"),
-            AppStrings.pick("chẩn đoán", "diagnosis"),
-            AppStrings.pick("Chỉ để tìm nguyên nhân lag, đặt về 0 khi dùng bình thường. 1 = ô ảnh chỉ vẽ màu phẳng. 2 = ô ảnh không vẽ gì. Thoát hẳn rồi mở lại app để áp dụng.", "Only to find the cause of the lag, keep 0 normally. 1 = cells draw a flat colour. 2 = cells draw nothing. Fully close and reopen the app to apply."),
-            0, 0, 2, ""
-        ),
-        SettingSpec(
             KEY_BUTTON_DRAG_LIMIT,
             AppStrings.pick("Giới hạn nút trượt khi kéo", "Button slide limit while dragging"),
             AppStrings.pick("giới hạn trượt", "slide limit"),
@@ -296,7 +289,6 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
         const val KEY_BUTTON_DRAG_LIMIT = "button_drag_limit_dp"
-        const val KEY_DIAG = "diag_mode"
         const val KEY_BUTTON_BOUNCE = "button_bounce"
         const val KEY_TOP_BUTTON_BLUR = "top_button_blur_dp"
         const val KEY_DOCK_BLUR = "dock_blur_dp"
