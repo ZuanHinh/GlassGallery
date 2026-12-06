@@ -714,7 +714,7 @@ actual fun PhotoGrid(
 
     // Put the grid of level `to` so the photo under the pinch point keeps its row position, and
     // (when asked) report where that photo is in both grids so the zoom can glide between them.
-    suspend fun syncTarget(from: Int, to: Int, wantGeo: Boolean): PinchGeo? {
+    suspend fun syncTarget(from: Int, to: Int, wantGeo: Boolean, onGeo: (PinchGeo) -> Unit = {}): PinchGeo? {
         val source = gridStates[from]
         val destination = gridStates[to]
         val items = source.layoutInfo.visibleItemsInfo
@@ -750,29 +750,39 @@ actual fun PhotoGrid(
         val ut = ((px - tLeft) / cellW.coerceAtLeast(1f)).coerceIn(0f, 1f)
         val cellH = if (to == 0) cellW / photos[target].aspect else cellW
         val wantTop = py - v * cellH
+        val hw = hit.size.width.toFloat(); val hh = hit.size.height.toFloat()
+        if (hw <= 0f || hh <= 0f || cellW <= 0f || cellH <= 0f) {
+            destination.scrollToItem(target, (padTop - wantTop).roundToInt())
+            return null
+        }
+        fun geoAt(tx: Float, ty: Float, tw: Float, th: Float) = PinchGeo(
+            target, from, to,
+            hit.offset.x.toFloat(), hit.offset.y.toFloat(), hw, hh,
+            tx, ty, tw, th, u, v, ut, target == hit.index
+        )
+        // The geometry is known from the layout maths, so the zoom can start this very frame
+        val first = geoAt(tLeft, wantTop, cellW, cellH)
+        if (wantGeo) onGeo(first)
         // Rows at the ends clamp by themselves, so the newest/oldest photo stays at its end
         destination.scrollToItem(target, (padTop - wantTop).roundToInt())
         if (!wantGeo) return null
 
-        // Wait until the target grid has measured at the new position
+        // Once the target grid has measured, correct the geometry if it had to clamp
         var last: IntOffset? = null
-        repeat(12) { n ->
+        repeat(8) { n ->
             withFrameNanos { }
             val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
             if (d != null && n >= 1 && last == d.offset) {
-                if (d.size.width <= 0 || hit.size.width <= 0 || d.size.height <= 0 || hit.size.height <= 0) return null
-                return PinchGeo(
-                    target, from, to,
-                    hit.offset.x.toFloat(), hit.offset.y.toFloat(),
-                    hit.size.width.toFloat(), hit.size.height.toFloat(),
+                if (d.size.width <= 0 || d.size.height <= 0) return first
+                val fixed = geoAt(
                     d.offset.x.toFloat(), d.offset.y.toFloat(),
-                    d.size.width.toFloat(), d.size.height.toFloat(),
-                    u, v, ut, target == hit.index
+                    d.size.width.toFloat(), d.size.height.toFloat()
                 )
+                return fixed
             }
             last = d?.offset
         }
-        return null
+        return first
     }
 
     val pendingBase = remember { intArrayOf(-1) }
@@ -863,11 +873,13 @@ actual fun PhotoGrid(
             jobs[1]?.cancel()
             if (target != null) {
                 jobs[1] = scope.launch {
-                    val geo = syncTarget(main, target, true)
-                    if (pinchTarget == target) {
-                        pinchGeo = geo
-                        pinchSynced = true
+                    val geo = syncTarget(main, target, true) { g ->
+                        if (pinchTarget == target) {
+                            pinchGeo = g
+                            pinchSynced = true
+                        }
                     }
+                    if (pinchTarget == target && geo != null) pinchGeo = geo
                 }
             }
         }
