@@ -714,6 +714,10 @@ actual fun PhotoGrid(
         }
     }
 
+    // The photo the hands grabbed when the pinch began: every level's held photo is worked out
+    // from it (never hop by hop), so crossing several levels cannot drift to another row
+    val anchorIdx = remember { intArrayOf(-1) }
+
     // Put the grid of level `to` so the photo under the pinch point keeps its row position, and
     // (when asked) report where that photo is in both grids so the zoom can glide between them.
     suspend fun syncTarget(from: Int, to: Int, wantGeo: Boolean, onGeo: (PinchGeo) -> Unit = {}): PinchGeo? {
@@ -724,12 +728,28 @@ actual fun PhotoGrid(
         val px = pivot[0]
         val py = pivot[1]
         // The photo under the fingers right now (in the grid being left)...
-        val hit = items.firstOrNull {
-            px >= it.offset.x && px < it.offset.x + it.size.width &&
-                py >= it.offset.y && py < it.offset.y + it.size.height
-        } ?: items.minByOrNull {
-            abs(it.offset.x + it.size.width / 2f - px) + abs(it.offset.y + it.size.height / 2f - py)
-        } ?: return null
+        val width = source.layoutInfo.viewportSize.width
+        // Photo held at a level: the grabbed photo if it lies under the fingers' column there,
+        // otherwise its neighbour in that column (same row)
+        fun heldAt(level: Int): Int {
+            val a = anchorIdx[0]
+            val c = COLUMN_LEVELS[level]
+            val g = with(density) { spacingFor(c).toPx() }
+            val w = (width - g * (c - 1)) / c
+            val left = (a % c) * (w + g)
+            if (px >= left && px <= left + w) return a
+            val col = floor(px / (w + g)).toInt().coerceIn(0, c - 1)
+            return ((a / c) * c + col).coerceIn(0, photos.lastIndex)
+        }
+        val wantedHit = if (anchorIdx[0] >= 0) heldAt(from) else -1
+        val hit = (if (wantedHit >= 0) items.firstOrNull { it.index == wantedHit } else null)
+            ?: items.firstOrNull {
+                px >= it.offset.x && px < it.offset.x + it.size.width &&
+                    py >= it.offset.y && py < it.offset.y + it.size.height
+            } ?: items.minByOrNull {
+                abs(it.offset.x + it.size.width / 2f - px) + abs(it.offset.y + it.size.height / 2f - py)
+            } ?: return null
+        if (anchorIdx[0] < 0) anchorIdx[0] = hit.index
         val u = ((px - hit.offset.x) / hit.size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
         val v = ((py - hit.offset.y) / hit.size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
         val padTop = source.layoutInfo.beforeContentPadding
@@ -739,14 +759,7 @@ actual fun PhotoGrid(
         val cols = COLUMN_LEVELS[to]
         val gap = with(density) { spacingFor(cols).toPx() }
         val cellW = (source.layoutInfo.viewportSize.width - gap * (cols - 1)) / cols
-        // The same photo if it will sit under the fingers' column; otherwise the photo in the
-        // fingers' column of its row, so the hand always stays on a photo (no jump at the end)
-        val sameCol = hit.index % cols
-        val colAtPx = floor(px / (cellW + gap)).toInt().coerceIn(0, cols - 1)
-        val sameLeft = sameCol * (cellW + gap)
-        val sameCovers = px >= sameLeft && px <= sameLeft + cellW
-        val target = (if (sameCovers) hit.index else (hit.index / cols) * cols + colAtPx)
-            .coerceIn(0, photos.lastIndex)
+        val target = heldAt(to)
         val tCol = target % cols
         val tLeft = tCol * (cellW + gap)
         val ut = ((px - tLeft) / cellW.coerceAtLeast(1f)).coerceIn(0f, 1f)
@@ -777,7 +790,7 @@ actual fun PhotoGrid(
             // measurements until it has laid out again), or one that stays put after a while
             // (the list clamped at its start or end)
             val atWanted = d != null && abs(d.offset.y - wantTop) <= 2f
-            val settled = n >= 5 && lastOff == d?.offset
+            val settled = n >= 3 && lastOff == d?.offset
             if (d != null && n >= 1 && (atWanted || settled) && d.size.width > 0 && d.size.height > 0) {
                 return geoAt(
                     d.offset.x.toFloat(), d.offset.y.toFloat(),
@@ -805,6 +818,7 @@ actual fun PhotoGrid(
         } else {
             jobs[1]?.cancel()
             startOffset[0] = 0f
+            anchorIdx[0] = -1
             pivot[0] = center.x
             pivot[1] = center.y
             pinchTarget = null
