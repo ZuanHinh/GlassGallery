@@ -169,34 +169,49 @@ private class PinchGeo(
     private fun y(p: Float) = acy + (aty - acy) * p
 
     /**
-     * The grids themselves no longer scale or move while zooming: the other photos just fade from
-     * one layout to the other (the target grid is already scrolled so the held photo sits at the
-     * fingers). Only the held photo travels, drawn by [AnchorPhoto].
+     * Both grids are scaled (about their top-left corner) and moved so that, at stage [p], the
+     * held photo has the same size in both and sits where the fingers are: the grid being left
+     * grows (or shrinks) until its photos are as big as the target's, and the target starts
+     * small (or big) and arrives at its natural size.
      */
-    fun applyCurrent(g: GraphicsLayerScope, p: Float) {}
+    fun applyCurrent(g: GraphicsLayerScope, p: Float) {
+        val s = (wt / wc).pow(p)
+        g.transformOrigin = TransformOrigin(0f, 0f)
+        g.scaleX = s; g.scaleY = s
+        g.translationX = x(p) - s * acx
+        g.translationY = y(p) - s * acy
+    }
 
-    fun applyTarget(g: GraphicsLayerScope, p: Float) {}
+    fun applyTarget(g: GraphicsLayerScope, p: Float) {
+        val s = (wc / wt).pow(1f - p)
+        g.transformOrigin = TransformOrigin(0f, 0f)
+        g.scaleX = s; g.scaleY = s
+        g.translationX = x(p) - s * atx
+        g.translationY = y(p) - s * aty
+    }
 
     /**
-     * Where the photo under the fingers is drawn at stage [p]: its square cell turns into the
-     * photo's own shape (or back) and moves to its place in the other layout.
-     * Fills out[0..3] = x, y, w, h.
+     * Where the photo under the fingers is drawn at stage [p]: halfway between its place in the
+     * scaled current grid and its place in the scaled target grid (its square cell turns into
+     * the photo's own shape, or back). Fills out[0..3] = x, y, w, h.
      */
     fun anchorRect(p: Float, out: FloatArray, cell: CellInfo? = null) {
-        // Start from where the held photo really is now (the list may have moved a little)
-        val x0 = cell?.offset?.x?.toFloat() ?: xc
-        val y0 = cell?.offset?.y?.toFloat() ?: yc
-        // The frame grows taller (or shorter) late when going to one per row, early when leaving
-        // it, so the photo you hold stays inside its own cell at first instead of jumping out
+        val sc = (wt / wc).pow(p)
+        val st = (wc / wt).pow(1f - p)
+        val cx = x(p) - sc * (acx - xc)
+        val cy = y(p) - sc * (acy - yc)
+        val tx = x(p) - st * (atx - xt)
+        val ty = y(p) - st * (aty - yt)
+        // The frame changes height late when going to one per row, early when leaving it
         val q = when {
             toLevel == 0 -> p * p
             fromLevel == 0 -> 1f - (1f - p) * (1f - p)
             else -> p
         }
-        out[0] = x0 + (xt - x0) * p
-        out[1] = y0 + (yt - y0) * q
-        out[2] = wc + (wt - wc) * p
-        out[3] = hc + (ht - hc) * q
+        out[0] = cx + (tx - cx) * p
+        out[1] = cy + (ty - cy) * q
+        out[2] = sc * wc + (st * wt - sc * wc) * p
+        out[3] = sc * hc + (st * ht - sc * hc) * q
     }
 }
 
@@ -1016,7 +1031,7 @@ actual fun PhotoGrid(
                             // buffer; the zoom then only fades those two pictures, instead of
                             // replaying hundreds of photo draws for both grids every frame
                             if (pinchTarget != null) g.compositingStrategy = CompositingStrategy.Offscreen
-                            if (geo != null && pinchTarget != null && pinchSynced) {
+                            if (geo != null && pinchTarget != null && pinchSynced && geo.measured) {
                                 geo.applyCurrent(g, pinchProgress)
                             } else if (overScale != 1f) {
                                 g.transformOrigin = TransformOrigin(
@@ -1035,14 +1050,14 @@ actual fun PhotoGrid(
                         layer = { g ->
                             val geo = pinchGeo
                             g.compositingStrategy = CompositingStrategy.Offscreen
-                            if (geo != null && pinchSynced) geo.applyTarget(g, pinchProgress)
+                            if (geo != null && pinchSynced && geo.measured) geo.applyTarget(g, pinchProgress)
                         }
                     )
                 }
             }
         }
         val geoNow = pinchGeo
-        val zooming = geoNow != null && pinchTarget != null && pinchSynced
+        val zooming = geoNow != null && pinchTarget != null && pinchSynced && geoNow.measured
         hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else -1
         if (zooming && geoNow!!.anchored && geoNow.photoIndex in photos.indices) {
             val srcState = gridStates[geoNow.fromLevel]
