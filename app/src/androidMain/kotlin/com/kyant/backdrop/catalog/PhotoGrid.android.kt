@@ -243,6 +243,8 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, progress: () -> Float) {
 }
 
 /** Photos per row for each zoom level, from the biggest photos to the smallest. */
+private var pinchDebug by mutableStateOf("")
+
 private val COLUMN_LEVELS = intArrayOf(1, 3, 5, 10, 20)
 private const val DEFAULT_LEVEL = 2 // 5 per row
 
@@ -770,7 +772,7 @@ actual fun PhotoGrid(
             tx, ty, tw, th, u, v, ut, target == hit.index, ok
         )
         // The geometry is known from the layout maths, so the zoom starts this very frame
-        var offset = (padTop - wantTop).roundToInt()
+        val offset = (padTop - wantTop).roundToInt()
         if (!wantGeo) {
             destination.scrollToItem(target, offset)
             return null
@@ -779,27 +781,24 @@ actual fun PhotoGrid(
         destination.requestScroll(target, offset)
         onGeo(first)
 
-        // Once the target grid has laid out, check where the photo really is and nudge the grid
-        // until it is where the fingers need it (rows at the very ends clamp and stay as they are)
-        var fixes = 0
+        // Once the target grid has laid out, take where its photo really is (rows at the very
+        // ends clamp, so it may differ from the ideal)
         var lastOff: IntOffset? = null
         repeat(14) { n ->
             withFrameNanos { }
             val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
-            if (n >= 1 && d != null && d.size.width > 0 && d.size.height > 0) {
-                val err = d.offset.y - wantTop
-                val settled = lastOff == d.offset
-                if (abs(err) <= 2f || (settled && fixes >= 2)) {
-                    return geoAt(
-                        d.offset.x.toFloat(), d.offset.y.toFloat(),
-                        d.size.width.toFloat(), d.size.height.toFloat(), true
-                    )
-                }
-                if (fixes < 3 && (settled || n == 1)) {
-                    fixes++
-                    offset += err.roundToInt()
-                    destination.requestScroll(target, offset)
-                }
+            if (n >= 1 && d != null && d.size.width > 0 && d.size.height > 0 &&
+                (lastOff == d.offset || n >= 3)
+            ) {
+                val raw = destination.list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target / cols }
+                pinchDebug = "from=$from to=$to px=${px.roundToInt()} py=${py.roundToInt()} pad=$padTop\n" +
+                    "hit=${hit.index} held=$target v=${"%.2f".format(v)} cellH=${cellH.roundToInt()}\n" +
+                    "wantTop=${wantTop.roundToInt()} measured=${d.offset.y} rawOff=${raw?.offset} " +
+                    "fv=${destination.list.firstVisibleItemIndex}/${destination.list.firstVisibleItemScrollOffset} n=$n"
+                return geoAt(
+                    d.offset.x.toFloat(), d.offset.y.toFloat(),
+                    d.size.width.toFloat(), d.size.height.toFloat(), true
+                )
             }
             lastOff = d?.offset
         }
@@ -1041,6 +1040,14 @@ actual fun PhotoGrid(
             AnchorPhoto(photos[geoNow.photoIndex], geoNow) { pinchProgress }
         }
         FastScrollThumb(scroller)
+        if (pinchDebug.isNotEmpty() && pinchTarget != null) {
+            BasicText(
+                pinchDebug,
+                Modifier.align(Alignment.BottomStart).padding(bottom = 120.dp)
+                    .background(Color.Black.copy(alpha = 0.6f)).padding(4.dp),
+                style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 10.sp)
+            )
+        }
         if (COLUMN_LEVELS[controller.levelIndex] == 10) {
             StickyMonthPills(photos, gridStates[controller.levelIndex], controller.stickyTop, vietnamese)
         }
