@@ -168,35 +168,21 @@ private class PinchGeo(
     private fun x(p: Float) = acx + (atx - acx) * p
     private fun y(p: Float) = acy + (aty - acy) * p
 
-    /** The grid being left: starts as is, ends with its photos as big as the target's. */
-    fun applyCurrent(g: GraphicsLayerScope, p: Float) {
-        val s = (wt / wc).pow(p)
-        g.transformOrigin = TransformOrigin(0f, 0f)
-        g.scaleX = s; g.scaleY = s
-        g.translationX = x(p) - s * acx
-        g.translationY = y(p) - s * acy
-    }
+    /**
+     * The grids themselves no longer scale or move while zooming: the other photos just fade from
+     * one layout to the other (the target grid is already scrolled so the held photo sits at the
+     * fingers). Only the held photo travels, drawn by [AnchorPhoto].
+     */
+    fun applyCurrent(g: GraphicsLayerScope, p: Float) {}
 
-    /** The grid being entered: starts with its photos as big as the current ones, ends as is. */
-    fun applyTarget(g: GraphicsLayerScope, p: Float) {
-        val s = (wc / wt).pow(1f - p)
-        g.transformOrigin = TransformOrigin(0f, 0f)
-        g.scaleX = s; g.scaleY = s
-        g.translationX = x(p) - s * atx
-        g.translationY = y(p) - s * aty
-    }
+    fun applyTarget(g: GraphicsLayerScope, p: Float) {}
 
     /**
      * Where the photo under the fingers is drawn at stage [p]: its square cell turns into the
-     * photo's own shape (or back), around the point under the fingers. Fills out[0..3] = x, y, w, h.
+     * photo's own shape (or back) and moves to its place in the other layout.
+     * Fills out[0..3] = x, y, w, h.
      */
     fun anchorRect(p: Float, out: FloatArray) {
-        val sc = (wt / wc).pow(p)
-        val cx = x(p) - sc * acx + sc * xc
-        val cy = y(p) - sc * acy + sc * yc
-        val st = (wc / wt).pow(1f - p)
-        val tx = x(p) - st * atx + st * xt
-        val ty = y(p) - st * aty + st * yt
         // The frame grows taller (or shorter) late when going to one per row, early when leaving
         // it, so the photo you hold stays inside its own cell at first instead of jumping out
         val q = when {
@@ -204,10 +190,10 @@ private class PinchGeo(
             fromLevel == 0 -> 1f - (1f - p) * (1f - p)
             else -> p
         }
-        out[0] = cx + (tx - cx) * p
-        out[1] = cy + (ty - cy) * q
-        out[2] = sc * wc + (st * wt - sc * wc) * p
-        out[3] = sc * hc + (st * ht - sc * hc) * q
+        out[0] = xc + (xt - xc) * p
+        out[1] = yc + (yt - yc) * q
+        out[2] = wc + (wt - wc) * p
+        out[3] = hc + (ht - hc) * q
     }
 }
 
