@@ -151,12 +151,16 @@ private class PinchGeo(
     val xc: Float, val yc: Float, val wc: Float, val hc: Float,
     /** ...and the same photo in the target grid. */
     val xt: Float, val yt: Float, val wt: Float, val ht: Float,
-    /** Where the fingers are on the photo (0..1 across, 0..1 down). */
-    u: Float, v: Float
+    /** Where the fingers are on the photo in the current grid (0..1 across, 0..1 down)... */
+    u: Float, v: Float,
+    /** ...and across the cell they end up on in the target grid (the fingers never jump). */
+    ut: Float,
+    /** True when the target cell is the very same photo (it then morphs shape under the fingers). */
+    val anchored: Boolean
 ) {
     private val acx = xc + u * wc
     private val acy = yc + v * hc
-    private val atx = xt + u * wt
+    private val atx = xt + ut * wt
     private val aty = yt + v * ht
     private fun x(p: Float) = acx + (atx - acx) * p
     private fun y(p: Float) = acy + (aty - acy) * p
@@ -328,6 +332,11 @@ private val tinyCache = object : LruCache<Long, ImageBitmap>(
 /** The thumbnail for this level, or any other resolution as a stand-in while the right one loads. */
 private fun cachedThumb(id: Long, level: Int): ImageBitmap? {
     thumbCache.get(cacheKey(id, level))?.let { return it }
+    if (level >= 3) {
+        // Tiny cells: a smaller picture (or the 40 px one) is far cheaper to draw than a big one
+        for (l in level + 1 until COLUMN_LEVELS.size) thumbCache.get(cacheKey(id, l))?.let { return it }
+        tinyCache.get(id)?.let { return it }
+    }
     for (d in 1 until COLUMN_LEVELS.size) {
         for (l in intArrayOf(level + d, level - d)) {
             if (l in COLUMN_LEVELS.indices) thumbCache.get(cacheKey(id, l))?.let { return it }
@@ -728,7 +737,17 @@ actual fun PhotoGrid(
         val cols = COLUMN_LEVELS[to]
         val gap = with(density) { spacingFor(cols).toPx() }
         val cellW = (source.layoutInfo.viewportSize.width - gap * (cols - 1)) / cols
-        val target = hit.index
+        // The same photo if it will sit under the fingers' column; otherwise the photo in the
+        // fingers' column of its row, so the hand always stays on a photo (no jump at the end)
+        val sameCol = hit.index % cols
+        val colAtPx = floor(px / (cellW + gap)).toInt().coerceIn(0, cols - 1)
+        val sameLeft = sameCol * (cellW + gap)
+        val sameCovers = px >= sameLeft && px <= sameLeft + cellW
+        val target = (if (sameCovers) hit.index else (hit.index / cols) * cols + colAtPx)
+            .coerceIn(0, photos.lastIndex)
+        val tCol = target % cols
+        val tLeft = tCol * (cellW + gap)
+        val ut = ((px - tLeft) / cellW.coerceAtLeast(1f)).coerceIn(0f, 1f)
         val cellH = if (to == 0) cellW / photos[target].aspect else cellW
         val wantTop = py - v * cellH
         // Rows at the ends clamp by themselves, so the newest/oldest photo stays at its end
@@ -748,7 +767,7 @@ actual fun PhotoGrid(
                     hit.size.width.toFloat(), hit.size.height.toFloat(),
                     d.offset.x.toFloat(), d.offset.y.toFloat(),
                     d.size.width.toFloat(), d.size.height.toFloat(),
-                    u, v
+                    u, v, ut, target == hit.index
                 )
             }
             last = d?.offset
@@ -797,8 +816,8 @@ actual fun PhotoGrid(
         val soft = 1f - exp(-1.6f * over)
         overScale = when {
             over <= 0f -> 1f
-            pos < 0f -> 1f + 0f * soft
-            else -> 1f - 0f * soft
+            pos < 0f -> 1f + 0.12f * soft
+            else -> 1f - 0.10f * soft
         }
         val whole = if (z >= 0f) floor(z).toInt() else ceil(z).toInt()
         val frac = abs(z - whole)
@@ -861,7 +880,7 @@ actual fun PhotoGrid(
         if (overScale != 1f) {
             bounceJob[0]?.cancel()
             bounceJob[0] = scope.launch {
-                animate(overScale, 1f, animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f)) { v, _ ->
+                animate(overScale, 1f, animationSpec = spring(dampingRatio = 1f, stiffness = 320f)) { v, _ ->
                     overScale = v
                 }
             }
@@ -954,6 +973,12 @@ actual fun PhotoGrid(
                             val geo = pinchGeo
                             if (geo != null && pinchTarget != null && pinchSynced) {
                                 geo.applyCurrent(g, pinchProgress)
+                            } else if (overScale != 1f) {
+                                g.transformOrigin = TransformOrigin(
+                                    pivot[0] / g.size.width.coerceAtLeast(1f),
+                                    pivot[1] / g.size.height.coerceAtLeast(1f)
+                                )
+                                g.scaleX = overScale; g.scaleY = overScale
                             }
                         }
                     )
@@ -972,8 +997,8 @@ actual fun PhotoGrid(
         }
         val geoNow = pinchGeo
         val zooming = geoNow != null && pinchTarget != null && pinchSynced
-        hiddenPhoto.intValue = if (zooming) geoNow!!.photoIndex else -1
-        if (zooming && geoNow!!.photoIndex in photos.indices) {
+        hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else -1
+        if (zooming && geoNow!!.anchored && geoNow.photoIndex in photos.indices) {
             AnchorPhoto(photos[geoNow.photoIndex], geoNow) { pinchProgress }
         }
         FastScrollThumb(scroller)
