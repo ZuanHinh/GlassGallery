@@ -182,7 +182,10 @@ private class PinchGeo(
      * photo's own shape (or back) and moves to its place in the other layout.
      * Fills out[0..3] = x, y, w, h.
      */
-    fun anchorRect(p: Float, out: FloatArray) {
+    fun anchorRect(p: Float, out: FloatArray, cell: CellInfo? = null) {
+        // Start from where the held photo really is now (the list may have moved a little)
+        val x0 = cell?.offset?.x?.toFloat() ?: xc
+        val y0 = cell?.offset?.y?.toFloat() ?: yc
         // The frame grows taller (or shorter) late when going to one per row, early when leaving
         // it, so the photo you hold stays inside its own cell at first instead of jumping out
         val q = when {
@@ -190,8 +193,8 @@ private class PinchGeo(
             fromLevel == 0 -> 1f - (1f - p) * (1f - p)
             else -> p
         }
-        out[0] = xc + (xt - xc) * p
-        out[1] = yc + (yt - yc) * q
+        out[0] = x0 + (xt - x0) * p
+        out[1] = y0 + (yt - y0) * q
         out[2] = wc + (wt - wc) * p
         out[3] = hc + (ht - hc) * q
     }
@@ -206,7 +209,7 @@ private val hiddenPhoto = mutableIntStateOf(-1)
  * whole picture (cover-cropped at every step), while the other photos just fade.
  */
 @Composable
-private fun AnchorPhoto(photo: Photo, geo: PinchGeo, progress: () -> Float) {
+private fun AnchorPhoto(photo: Photo, geo: PinchGeo, live: () -> CellInfo?, progress: () -> Float) {
     val density = LocalDensity.current
     val r0 = with(density) { cornerFor(geo.fromLevel).dp.toPx() }
     val r1 = with(density) { cornerFor(geo.toLevel).dp.toPx() }
@@ -218,7 +221,7 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, progress: () -> Float) {
                 thumbVersion.intValue
                 val p = progress().coerceIn(0f, 1f)
                 val img = cachedThumb(photo.id, min(geo.fromLevel, geo.toLevel)) ?: return@drawBehind
-                geo.anchorRect(p, rect)
+                geo.anchorRect(p, rect, live())
                 val x = rect[0]; val y = rect[1]; val w = rect[2]; val h = rect[3]
                 if (w < 1f || h < 1f) return@drawBehind
                 val scale = max(w / img.width, h / img.height)
@@ -620,6 +623,8 @@ actual fun PhotoGrid(
     var pinchGeo by remember { mutableStateOf<PinchGeo?>(null) }
     // Rubber-band zoom past the first/last level (1 = none), springs back when the fingers lift
     var overScale by remember { mutableFloatStateOf(1f) }
+    // The list must not move under the hands while two fingers are down
+    var pinchFrozen by remember { mutableStateOf(false) }
     val bounceJob = remember { arrayOfNulls<Job>(1) }
     val pivot = remember { floatArrayOf(0f, 0f) } // middle between the fingers, at pinch start
     val startLevel = remember { intArrayOf(0) }
@@ -809,6 +814,7 @@ actual fun PhotoGrid(
 
     fun onPinchStart(center: Offset) {
         pinchActive.value = true
+        pinchFrozen = true
         jobs[0]?.cancel()
         startLevel[0] = controller.levelIndex
         pendingBase[0] = -1
@@ -931,6 +937,7 @@ actual fun PhotoGrid(
             pinchSynced = false
             pinchProgress = 0f
             pinchActive.value = false
+            pinchFrozen = false
         }
     }
 
@@ -1001,6 +1008,7 @@ actual fun PhotoGrid(
                 if (lvl == controller.levelIndex) {
                     PhotoLevelGrid(
                         photos, lvl, gridStates[lvl], contentPadding,
+                        scrollEnabled = !pinchFrozen,
                         alpha = { 1f },
                         layer = { g ->
                             val geo = pinchGeo
@@ -1037,7 +1045,11 @@ actual fun PhotoGrid(
         val zooming = geoNow != null && pinchTarget != null && pinchSynced
         hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else -1
         if (zooming && geoNow!!.anchored && geoNow.photoIndex in photos.indices) {
-            AnchorPhoto(photos[geoNow.photoIndex], geoNow) { pinchProgress }
+            val srcState = gridStates[geoNow.fromLevel]
+            AnchorPhoto(
+                photos[geoNow.photoIndex], geoNow,
+                live = { srcState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == geoNow.photoIndex } }
+            ) { pinchProgress }
         }
         FastScrollThumb(scroller)
         if (pinchDebug.isNotEmpty() && pinchTarget != null) {
@@ -1232,7 +1244,8 @@ private fun PhotoLevelGrid(
     contentPadding: PaddingValues,
     alpha: () -> Float,
     layer: (GraphicsLayerScope) -> Unit = {},
-    prefetch: Boolean = true
+    prefetch: Boolean = true,
+    scrollEnabled: Boolean = true
 ) {
     val columns = COLUMN_LEVELS[level]
     val spacing = spacingFor(columns)
@@ -1288,6 +1301,7 @@ private fun PhotoLevelGrid(
                 layer(this)
             },
         state = state.list,
+        userScrollEnabled = scrollEnabled,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(spacing)
     ) {
