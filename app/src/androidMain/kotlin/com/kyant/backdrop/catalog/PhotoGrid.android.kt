@@ -101,6 +101,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -775,27 +776,37 @@ actual fun PhotoGrid(
             hit.offset.x.toFloat(), hit.offset.y.toFloat(), hw, hh,
             tx, ty, tw, th, u, v, ut, target == hit.index, ok
         )
-        // The geometry is known from the layout maths, so the zoom can start this very frame
+        // The geometry is known from the layout maths, so the zoom starts this very frame
+        var offset = (padTop - wantTop).roundToInt()
+        if (!wantGeo) {
+            destination.scrollToItem(target, offset)
+            return null
+        }
         val first = geoAt(tLeft, wantTop, cellW, cellH)
-        // Rows at the ends clamp by themselves, so the newest/oldest photo stays at its end
-        destination.scrollToItem(target, (padTop - wantTop).roundToInt())
-        if (!wantGeo) return null
+        destination.requestScroll(target, offset)
+        onGeo(first)
 
-        // Once the target grid has measured, correct the geometry if it had to clamp
+        // Once the target grid has laid out, check where the photo really is and nudge the grid
+        // until it is where the fingers need it (rows at the very ends clamp and stay as they are)
+        var fixes = 0
         var lastOff: IntOffset? = null
-        repeat(12) { n ->
+        repeat(14) { n ->
             withFrameNanos { }
             val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
-            // Accept only a measure that really is the new position (the list keeps its old
-            // measurements until it has laid out again), or one that stays put after a while
-            // (the list clamped at its start or end)
-            val atWanted = d != null && abs(d.offset.y - wantTop) <= 2f
-            val settled = n >= 3 && lastOff == d?.offset
-            if (d != null && n >= 1 && (atWanted || settled) && d.size.width > 0 && d.size.height > 0) {
-                return geoAt(
-                    d.offset.x.toFloat(), d.offset.y.toFloat(),
-                    d.size.width.toFloat(), d.size.height.toFloat(), true
-                )
+            if (n >= 1 && d != null && d.size.width > 0 && d.size.height > 0) {
+                val err = d.offset.y - wantTop
+                val settled = lastOff == d.offset
+                if (abs(err) <= 2f || (settled && fixes >= 2)) {
+                    return geoAt(
+                        d.offset.x.toFloat(), d.offset.y.toFloat(),
+                        d.size.width.toFloat(), d.size.height.toFloat(), true
+                    )
+                }
+                if (fixes < 3 && (settled || n == 1)) {
+                    fixes++
+                    offset += err.roundToInt()
+                    destination.requestScroll(target, offset)
+                }
             }
             lastOff = d?.offset
         }
@@ -890,7 +901,7 @@ actual fun PhotoGrid(
             pinchSynced = false
             jobs[1]?.cancel()
             if (target != null) {
-                jobs[1] = scope.launch {
+                jobs[1] = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     val geo = syncTarget(main, target, true) { g ->
                         if (pinchTarget == target) {
                             pinchGeo = g

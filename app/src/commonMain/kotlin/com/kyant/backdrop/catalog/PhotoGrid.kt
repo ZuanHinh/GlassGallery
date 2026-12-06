@@ -72,6 +72,11 @@ class RowGridState(val columns: Int) {
     val canScrollBackward: Boolean get() = list.canScrollBackward
     val isScrollInProgress: Boolean get() = list.isScrollInProgress
 
+    /** Like [scrollToItem] but takes effect at the next layout, without waiting. */
+    fun requestScroll(index: Int, scrollOffset: Int = 0) {
+        list.requestScrollToItem(index / columns, scrollOffset)
+    }
+
     /** Scrolls so the row holding photo [index] sits [scrollOffset] px above its resting place. */
     suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
         list.scrollToItem(index / columns, scrollOffset)
