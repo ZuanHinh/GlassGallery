@@ -1254,6 +1254,11 @@ private fun ThumbLoader(photos: List<Photo>, state: LazyGridState, level: Int, m
 @Composable
 private fun PhotoCell(photo: Photo, level: Int) {
     val radius = cornerFor(level)
+    val diag = DockSettings.diagMode.toInt()
+    if (diag == 2) {
+        Spacer(Modifier.aspectRatio(if (level == 0) photo.aspect else 1f))
+        return
+    }
     // No state, no coroutine per cell (they are created by the hundreds while scrolling): the
     // photo is looked up while drawing, and ThumbLoader fills the cache
     Spacer(
@@ -1262,6 +1267,10 @@ private fun PhotoCell(photo: Photo, level: Int) {
             .aspectRatio(if (level == 0) photo.aspect else 1f)
             .then(if (radius > 0f) Modifier.clip(RoundedCornerShape(radius.dp)) else Modifier)
             .drawBehind {
+                if (diag == 1) {
+                    drawRect(Color.Gray.copy(alpha = 0.5f))
+                    return@drawBehind
+                }
                 thumbVersion.intValue // redraw when new thumbnails arrive
                 val img = cachedThumb(photo.id, level)
                 if (img == null) {

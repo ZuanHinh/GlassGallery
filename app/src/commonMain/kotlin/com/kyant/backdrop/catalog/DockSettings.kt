@@ -116,6 +116,9 @@ object DockSettings {
     var pinchSensitivityPercent by mutableFloatStateOf(DEFAULT_PINCH_SENSITIVITY.toFloat())
 
     /** Gap between photos (dp) for 1, 3 and 5 per row (10 and 20 per row have no gap). */
+    /** Temporary lag diagnosis: 0 normal, 1 cells draw flat colour, 2 cells draw nothing. */
+    var diagMode by mutableFloatStateOf(0f)
+
     var gap1Dp by mutableFloatStateOf(DEFAULT_GAP_1_DP.toFloat())
     var gap3Dp by mutableFloatStateOf(DEFAULT_GAP_3_DP.toFloat())
     var gap5Dp by mutableFloatStateOf(DEFAULT_GAP_5_DP.toFloat())
