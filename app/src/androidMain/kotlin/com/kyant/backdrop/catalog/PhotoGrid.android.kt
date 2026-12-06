@@ -146,38 +146,100 @@ private class Photo(
  * so that this photo glides from its old cell to its new one while the rest of each grid follows.
  */
 private class PinchGeo(
-    /** The spot of the photo under the fingers, in the current grid's own coordinates. */
-    val acx: Float, val acy: Float,
-    /** The same spot of the same photo in the target grid. */
-    val atx: Float, val aty: Float,
-    /** Width and height of that photo in the current and in the target grid. */
-    val wc: Float, val hc: Float, val wt: Float, val ht: Float
+    val photoIndex: Int, val fromLevel: Int, val toLevel: Int,
+    /** The photo under the fingers in the current grid (position and size on screen)... */
+    val xc: Float, val yc: Float, val wc: Float, val hc: Float,
+    /** ...and the same photo in the target grid. */
+    val xt: Float, val yt: Float, val wt: Float, val ht: Float,
+    /** Where the fingers are on the photo (0..1 across, 0..1 down). */
+    u: Float, v: Float
 ) {
+    private val acx = xc + u * wc
+    private val acy = yc + v * hc
+    private val atx = xt + u * wt
+    private val aty = yt + v * ht
     private fun x(p: Float) = acx + (atx - acx) * p
     private fun y(p: Float) = acy + (aty - acy) * p
 
-    /**
-     * The grid being left: starts as is, ends with that photo as big (and as tall: a square
-     * cell grows into the photo's real shape) as in the target.
-     */
+    /** The grid being left: starts as is, ends with its photos as big as the target's. */
     fun applyCurrent(g: GraphicsLayerScope, p: Float) {
-        val sx = (wt / wc).pow(p)
-        val sy = (ht / hc).pow(p)
+        val s = (wt / wc).pow(p)
         g.transformOrigin = TransformOrigin(0f, 0f)
-        g.scaleX = sx; g.scaleY = sy
-        g.translationX = x(p) - sx * acx
-        g.translationY = y(p) - sy * acy
+        g.scaleX = s; g.scaleY = s
+        g.translationX = x(p) - s * acx
+        g.translationY = y(p) - s * acy
     }
 
-    /** The grid being entered: starts with the photo as in the current grid, ends as is. */
+    /** The grid being entered: starts with its photos as big as the current ones, ends as is. */
     fun applyTarget(g: GraphicsLayerScope, p: Float) {
-        val sx = (wc / wt).pow(1f - p)
-        val sy = (hc / ht).pow(1f - p)
+        val s = (wc / wt).pow(1f - p)
         g.transformOrigin = TransformOrigin(0f, 0f)
-        g.scaleX = sx; g.scaleY = sy
-        g.translationX = x(p) - sx * atx
-        g.translationY = y(p) - sy * aty
+        g.scaleX = s; g.scaleY = s
+        g.translationX = x(p) - s * atx
+        g.translationY = y(p) - s * aty
     }
+
+    /**
+     * Where the photo under the fingers is drawn at stage [p]: its square cell turns into the
+     * photo's own shape (or back), around the point under the fingers. Fills out[0..3] = x, y, w, h.
+     */
+    fun anchorRect(p: Float, out: FloatArray) {
+        val sc = (wt / wc).pow(p)
+        val cx = x(p) - sc * acx + sc * xc
+        val cy = y(p) - sc * acy + sc * yc
+        val st = (wc / wt).pow(1f - p)
+        val tx = x(p) - st * atx + st * xt
+        val ty = y(p) - st * aty + st * yt
+        out[0] = cx + (tx - cx) * p
+        out[1] = cy + (ty - cy) * p
+        out[2] = sc * wc + (st * wt - sc * wc) * p
+        out[3] = sc * hc + (st * ht - sc * hc) * p
+    }
+}
+
+/** The photo under the fingers while zooming: hidden in the grids, drawn by [AnchorPhoto]. */
+private val hiddenPhoto = mutableIntStateOf(-1)
+
+/**
+ * The photo you are holding, drawn on top of both grids: it grows (or shrinks) with your fingers
+ * and its frame changes shape from the square cell to the photo's own proportions, showing the
+ * whole picture (cover-cropped at every step), while the other photos just fade.
+ */
+@Composable
+private fun AnchorPhoto(photo: Photo, geo: PinchGeo, progress: () -> Float) {
+    val density = LocalDensity.current
+    val r0 = with(density) { cornerFor(geo.fromLevel).dp.toPx() }
+    val r1 = with(density) { cornerFor(geo.toLevel).dp.toPx() }
+    val rect = remember { FloatArray(4) }
+    Spacer(
+        Modifier
+            .fillMaxSize()
+            .drawBehind {
+                thumbVersion.intValue
+                val p = progress().coerceIn(0f, 1f)
+                val img = cachedThumb(photo.id, min(geo.fromLevel, geo.toLevel)) ?: return@drawBehind
+                geo.anchorRect(p, rect)
+                val x = rect[0]; val y = rect[1]; val w = rect[2]; val h = rect[3]
+                if (w < 1f || h < 1f) return@drawBehind
+                val scale = max(w / img.width, h / img.height)
+                val sw = (w / scale).roundToInt().coerceIn(1, img.width)
+                val sh = (h / scale).roundToInt().coerceIn(1, img.height)
+                val srcOffset = IntOffset((img.width - sw) / 2, (img.height - sh) / 2)
+                val dstOffset = IntOffset(x.roundToInt(), y.roundToInt())
+                val dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1))
+                val radius = r0 + (r1 - r0) * p
+                if (radius > 0f) {
+                    val path = Path().apply {
+                        addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(radius)))
+                    }
+                    clipPath(path) {
+                        drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
+                    }
+                } else {
+                    drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
+                }
+            }
+    )
 }
 
 /** Photos per row for each zoom level, from the biggest photos to the smallest. */
@@ -681,10 +743,12 @@ actual fun PhotoGrid(
             if (d != null && n >= 1 && last == d.offset) {
                 if (d.size.width <= 0 || hit.size.width <= 0 || d.size.height <= 0 || hit.size.height <= 0) return null
                 return PinchGeo(
-                    hit.offset.x + u * hit.size.width, hit.offset.y + v * hit.size.height,
-                    d.offset.x + u * d.size.width, d.offset.y + v * d.size.height,
+                    target, from, to,
+                    hit.offset.x.toFloat(), hit.offset.y.toFloat(),
                     hit.size.width.toFloat(), hit.size.height.toFloat(),
-                    d.size.width.toFloat(), d.size.height.toFloat()
+                    d.offset.x.toFloat(), d.offset.y.toFloat(),
+                    d.size.width.toFloat(), d.size.height.toFloat(),
+                    u, v
                 )
             }
             last = d?.offset
@@ -905,6 +969,12 @@ actual fun PhotoGrid(
                     )
                 }
             }
+        }
+        val geoNow = pinchGeo
+        val zooming = geoNow != null && pinchTarget != null && pinchSynced
+        hiddenPhoto.intValue = if (zooming) geoNow!!.photoIndex else -1
+        if (zooming && geoNow!!.photoIndex in photos.indices) {
+            AnchorPhoto(photos[geoNow.photoIndex], geoNow) { pinchProgress }
         }
         FastScrollThumb(scroller)
         if (COLUMN_LEVELS[controller.levelIndex] == 10) {
@@ -1293,6 +1363,7 @@ private fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, ga
                 for (c in 0 until columns) {
                     val idx = first + c
                     if (idx >= photos.size) break
+                    if (idx == hiddenPhoto.intValue) continue
                     val x = c * (cellW + gapPx)
                     if (diag == 1) {
                         drawRect(Color.Gray.copy(alpha = 0.5f), Offset(x, 0f), androidx.compose.ui.geometry.Size(cellW, cellH))
