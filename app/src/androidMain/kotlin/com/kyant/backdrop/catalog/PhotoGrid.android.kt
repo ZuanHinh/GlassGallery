@@ -773,7 +773,12 @@ actual fun PhotoGrid(
         repeat(12) { n ->
             withFrameNanos { }
             val d = destination.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
-            if (d != null && n >= 1 && lastOff == d.offset && d.size.width > 0 && d.size.height > 0) {
+            // Accept only a measure that really is the new position (the list keeps its old
+            // measurements until it has laid out again), or one that stays put after a while
+            // (the list clamped at its start or end)
+            val atWanted = d != null && abs(d.offset.y - wantTop) <= 2f
+            val settled = n >= 5 && lastOff == d?.offset
+            if (d != null && n >= 1 && (atWanted || settled) && d.size.width > 0 && d.size.height > 0) {
                 return geoAt(
                     d.offset.x.toFloat(), d.offset.y.toFloat(),
                     d.size.width.toFloat(), d.size.height.toFloat(), true
