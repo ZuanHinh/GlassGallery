@@ -104,6 +104,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -357,6 +358,47 @@ private fun Bitmap.toGpuBitmap(): Bitmap {
  * smaller layouts at the size their cells need.
  */
 private fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: Boolean = true): Bitmap? {
+    if (edge >= fullWidthPx) return loadThumbnailUncached(context, photo, edge, hardware)
+    // Small sizes are kept on disk: next time (and after a restart) they come back from a
+    // tiny file in about a millisecond, with no decoding of the original at all
+    val file = java.io.File(thumbDir(context), "${photo.id}_$edge")
+    if (file.exists()) {
+        android.graphics.BitmapFactory.decodeFile(file.path)?.let { return it }
+    }
+    val bmp = loadThumbnailUncached(context, photo, edge, false) ?: return null
+    try {
+        val tmp = java.io.File(file.path + ".tmp")
+        java.io.FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        if (!tmp.renameTo(file)) tmp.delete()
+    } catch (_: Throwable) {
+    }
+    return bmp
+}
+
+private var thumbDirCache: java.io.File? = null
+
+private fun thumbDir(context: Context): java.io.File =
+    thumbDirCache ?: java.io.File(context.cacheDir, "thumbs").also {
+        it.mkdirs()
+        thumbDirCache = it
+    }
+
+/** Keeps the disk cache under ~300 MB by removing the least recently written files. */
+private fun trimThumbDir(context: Context) {
+    try {
+        val files = thumbDir(context).listFiles() ?: return
+        var total = files.sumOf { it.length() }
+        if (total < 400L * 1024 * 1024) return
+        for (f in files.sortedBy { it.lastModified() }) {
+            if (total < 300L * 1024 * 1024) break
+            total -= f.length()
+            f.delete()
+        }
+    } catch (_: Throwable) {
+    }
+}
+
+private fun loadThumbnailUncached(context: Context, photo: Photo, edge: Int, hardware: Boolean): Bitmap? {
     // Small sizes: the system's ready-made thumbnails are the cheapest (cached, tiny files)
     if (edge < fullWidthPx) loadThumbnailBasic(context, photo, edge)?.let { return it }
     if (Build.VERSION.SDK_INT >= 28) {
@@ -1044,8 +1086,8 @@ private fun PhotoLevelGrid(
 ) {
     val columns = COLUMN_LEVELS[level]
     val spacing = spacingFor(columns)
+    ThumbLoader(photos, state, level, margin = prefetch)
     if (prefetch) {
-        PrefetchThumbs(photos, state, level)
         // Measures how fast the list moves (only while it moves; costs nothing when idle)
         LaunchedEffect(state, columns) {
             fun position(): Float {
@@ -1113,6 +1155,7 @@ private fun TinyThumbLoader(photos: List<Photo>) {
     LaunchedEffect(photos) {
         withContext(tinyDispatcher) {
             delay(1500) // let the first screen load first
+            trimThumbDir(context)
             for (i in photos.indices.reversed()) { // newest first
                 ensureActive()
                 while (System.currentTimeMillis() - lastTouchMs < 1500) delay(300)
@@ -1132,25 +1175,76 @@ private fun TinyThumbLoader(photos: List<Photo>) {
     }
 }
 
+/** Bumped (a few times a second at most) when thumbnails arrive, so the cells redraw. */
+private val thumbVersion = mutableIntStateOf(0)
+
+/**
+ * One loader per grid instead of one coroutine per cell (hundreds of cells per screen made
+ * scrolling stutter): it follows which photos are on screen, loads what is missing (visible
+ * ones first, then a few rows beyond when [margin]) and tells the cells to redraw.
+ */
 @Composable
-private fun PrefetchThumbs(photos: List<Photo>, state: LazyGridState, level: Int) {
+private fun ThumbLoader(photos: List<Photo>, state: LazyGridState, level: Int, margin: Boolean) {
     val context = LocalContext.current
     LaunchedEffect(state, level, photos) {
+        var dirty = false
+        launch {
+            while (true) {
+                delay(80)
+                if (dirty) {
+                    dirty = false
+                    thumbVersion.intValue++
+                }
+            }
+        }
         snapshotFlow {
             val items = state.layoutInfo.visibleItemsInfo
             if (items.isEmpty()) null else items.first().index to items.last().index
         }.distinctUntilChanged().collectLatest { range ->
             if (range == null) return@collectLatest
-            delay(120)
-            val ahead = if (level == 0) 2 else COLUMN_LEVELS[level] * 6
+            // Photos flying past never start any work; one wake-up when the list slows down
+            delay(40)
+            if (scrollFastFlow.value) scrollFastFlow.first { !it }
+            val ahead = if (!margin) 0 else if (level == 0) 2 else COLUMN_LEVELS[level] * 6
+            val order = ArrayList<Int>()
+            for (i in range.first..range.second) order.add(i)
             for (n in 1..ahead) {
-                for (idx in intArrayOf(range.second + n, range.first - n)) {
+                order.add(range.second + n)
+                order.add(range.first - n)
+            }
+            coroutineScope {
+                for (idx in order) {
                     val photo = photos.getOrNull(idx) ?: continue
                     if (cachedAtLeast(photo.id, level) != null) continue
-                    val bitmap = withContext(decodeDispatcher) {
-                        loadThumbnail(context, photo, thumbEdge(level))?.toGpuBitmap()?.asImageBitmap()
+                    launch {
+                        if (level == 0) {
+                            // Big photos: a quick medium-size version first, the full-width one
+                            // only if the photo is still there a moment later
+                            if (cachedAtLeast(photo.id, 1) == null) {
+                                val quick = withContext(decodeDispatcher) {
+                                    decodeGate.withPermit {
+                                        ensureActive()
+                                        loadThumbnail(context, photo, thumbEdge(1))?.toGpuBitmap()?.asImageBitmap()
+                                    }
+                                }
+                                if (quick != null) {
+                                    thumbCache.put(cacheKey(photo.id, 1), quick)
+                                    dirty = true
+                                }
+                            }
+                            delay(150)
+                        }
+                        val loaded = withContext(decodeDispatcher) {
+                            decodeGate.withPermit {
+                                ensureActive()
+                                loadThumbnail(context, photo, thumbEdge(level))?.toGpuBitmap()?.asImageBitmap()
+                            }
+                        }
+                        if (loaded != null) {
+                            thumbCache.put(cacheKey(photo.id, level), loaded)
+                            dirty = true
+                        }
                     }
-                    if (bitmap != null) thumbCache.put(cacheKey(photo.id, level), bitmap)
                 }
             }
         }
@@ -1159,60 +1253,17 @@ private fun PrefetchThumbs(photos: List<Photo>, state: LazyGridState, level: Int
 
 @Composable
 private fun PhotoCell(photo: Photo, level: Int) {
-    val context = LocalContext.current
-    val bitmap = produceState<ImageBitmap?>(cachedThumb(photo.id, level), photo.id, level) {
-        cachedAtLeast(photo.id, level)?.let {
-            value = it
-            return@produceState
-        }
-        // Cells that fly past during a fast scroll are gone within a few ms: wait a moment so
-        // they never start any work at all
-        delay(30)
-        // One wake-up for all waiting cells when the list slows down (no polling)
-        if (scrollFastFlow.value) scrollFastFlow.first { !it }
-        cachedAtLeast(photo.id, level)?.let {
-            value = it
-            return@produceState
-        }
-        if (level == 0) {
-            // Big photos: show a quick medium-size version first, and only decode the
-            // full-width one if the photo is still on screen a moment later
-            if (cachedAtLeast(photo.id, 1) == null) {
-                val quick = withContext(decodeDispatcher) {
-                    decodeGate.withPermit {
-                        ensureActive()
-                        loadThumbnail(context, photo, thumbEdge(1))?.toGpuBitmap()?.asImageBitmap()
-                    }
-                }
-                if (quick != null) {
-                    thumbCache.put(cacheKey(photo.id, 1), quick)
-                    value = quick
-                }
-            } else cachedAtLeast(photo.id, 1)?.let { value = it }
-            delay(150)
-        }
-        val loaded = withContext(decodeDispatcher) {
-            decodeGate.withPermit {
-                // The cell may have scrolled away while waiting in line: skip the work
-                ensureActive()
-                loadThumbnail(context, photo, thumbEdge(level))?.toGpuBitmap()?.asImageBitmap()
-            }
-        }
-        if (loaded != null) {
-            thumbCache.put(cacheKey(photo.id, level), loaded)
-            value = loaded
-        }
-    }
     val radius = cornerFor(level)
-    // One light node per photo: drawn directly (the bitmap is read while drawing, so a photo
-    // arriving never recomposes anything)
+    // No state, no coroutine per cell (they are created by the hundreds while scrolling): the
+    // photo is looked up while drawing, and ThumbLoader fills the cache
     Spacer(
         Modifier
             // One per row shows each photo in its real shape (never taller than 9:21)
             .aspectRatio(if (level == 0) photo.aspect else 1f)
             .then(if (radius > 0f) Modifier.clip(RoundedCornerShape(radius.dp)) else Modifier)
             .drawBehind {
-                val img = bitmap.value
+                thumbVersion.intValue // redraw when new thumbnails arrive
+                val img = cachedThumb(photo.id, level)
                 if (img == null) {
                     drawRect(Color.Gray.copy(alpha = 0.2f))
                 } else {
