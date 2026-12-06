@@ -197,10 +197,17 @@ private class PinchGeo(
         val st = (wc / wt).pow(1f - p)
         val tx = x(p) - st * atx + st * xt
         val ty = y(p) - st * aty + st * yt
+        // The frame grows taller (or shorter) late when going to one per row, early when leaving
+        // it, so the photo you hold stays inside its own cell at first instead of jumping out
+        val q = when {
+            toLevel == 0 -> p * p
+            fromLevel == 0 -> 1f - (1f - p) * (1f - p)
+            else -> p
+        }
         out[0] = cx + (tx - cx) * p
-        out[1] = cy + (ty - cy) * p
+        out[1] = cy + (ty - cy) * q
         out[2] = sc * wc + (st * wt - sc * wc) * p
-        out[3] = sc * hc + (st * ht - sc * hc) * p
+        out[3] = sc * hc + (st * ht - sc * hc) * q
     }
 }
 
