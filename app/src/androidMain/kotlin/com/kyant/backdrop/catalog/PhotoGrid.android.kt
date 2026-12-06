@@ -1258,12 +1258,13 @@ private fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, ga
     Spacer(
         Modifier
             .fillMaxWidth()
-            .layout { _, constraints ->
+            .layout { measurable, constraints ->
                 val w = constraints.maxWidth
                 val cellW = (w - gapPx * (columns - 1)) / columns
                 // One per row shows each photo in its real shape (never taller than 9:21)
                 val h = (cellW / aspect).roundToInt().coerceAtLeast(1)
-                layout(w, h) {}
+                val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
+                layout(w, h) { placeable.place(0, 0) }
             }
             .drawBehind {
                 if (diag == 2) return@drawBehind
