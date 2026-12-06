@@ -47,6 +47,13 @@ class RowGridState(val columns: Int) {
             val width = src.viewportSize.width
             val cellW = (width - gapPx * (columns - 1)) / columns
             val cells = ArrayList<CellInfo>(src.visibleItemsInfo.size * columns)
+            // Make every offset a plain screen coordinate (distance from the top of the list view),
+            // whether or not the list counts its top content padding in them: the first visible
+            // row always starts at (top padding - how far it is scrolled up) on screen
+            val firstRow = src.visibleItemsInfo.firstOrNull()
+            val shift = if (firstRow != null && firstRow.index == list.firstVisibleItemIndex) {
+                (src.beforeContentPadding - list.firstVisibleItemScrollOffset) - firstRow.offset
+            } else 0
             for (row in src.visibleItemsInfo) {
                 for (c in 0 until columns) {
                     val idx = row.index * columns + c
@@ -54,7 +61,7 @@ class RowGridState(val columns: Int) {
                     cells.add(
                         CellInfo(
                             idx, row.index,
-                            IntOffset((c * (cellW + gapPx)).roundToInt(), row.offset),
+                            IntOffset((c * (cellW + gapPx)).roundToInt(), row.offset + shift),
                             IntSize(cellW.roundToInt(), row.size)
                         )
                     )
