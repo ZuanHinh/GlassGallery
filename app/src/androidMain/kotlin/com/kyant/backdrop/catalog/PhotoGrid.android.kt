@@ -877,7 +877,7 @@ actual fun PhotoGrid(
         val main = controller.levelIndex
 
         if (base != main) {
-            if (pinchTarget == base && pinchSynced && pinchGeo?.measured == true) {
+            if (pinchTarget == base && pinchSynced) {
                 // The grid that was fading in is already in place: just make it the main one
                 jobs[1]?.cancel()
                 controller.levelIndex = base
@@ -1031,7 +1031,7 @@ actual fun PhotoGrid(
                             // buffer; the zoom then only fades those two pictures, instead of
                             // replaying hundreds of photo draws for both grids every frame
                             if (pinchTarget != null) g.compositingStrategy = CompositingStrategy.Offscreen
-                            if (geo != null && pinchTarget != null && pinchSynced && geo.measured) {
+                            if (geo != null && pinchTarget != null && pinchSynced && (geo.measured || geo.toLevel < geo.fromLevel)) {
                                 geo.applyCurrent(g, pinchProgress)
                             } else if (overScale != 1f) {
                                 g.transformOrigin = TransformOrigin(
@@ -1057,7 +1057,8 @@ actual fun PhotoGrid(
             }
         }
         val geoNow = pinchGeo
-        val zooming = geoNow != null && pinchTarget != null && pinchSynced && geoNow.measured
+        val zooming = geoNow != null && pinchTarget != null && pinchSynced &&
+            (geoNow.measured || geoNow.toLevel < geoNow.fromLevel)
         hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else -1
         if (zooming && geoNow!!.anchored && geoNow.photoIndex in photos.indices) {
             val srcState = gridStates[geoNow.fromLevel]
