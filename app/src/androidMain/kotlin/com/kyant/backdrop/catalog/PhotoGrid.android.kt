@@ -93,6 +93,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -996,32 +997,40 @@ actual fun PhotoGrid(
         modifier
             .onSizeChanged { scroller.heightPx = it.height.toFloat() }
             .pointerInput(Unit) {
-                var heightPx = 1f
-                detectVerticalDragGestures(
-                    onDragStart = { fitJob[0]?.cancel() },
-                    onVerticalDrag = { change, dy ->
+                // Rubber band for lists that already fit the screen. Watches in the Initial pass and
+                // never consumes, so the list's own scrolling cannot starve it of events.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    fitJob[0]?.cancel()
+                    var moved = 0f
+                    var active = false
+                    val slop = viewConfiguration.touchSlop
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val pressed = event.changes.filter { it.pressed }
                         val st = gridStates[controller.levelIndex]
-                        if (!st.canScrollForward && !st.canScrollBackward && !pinchFrozen) {
-                            change.consume()
-                            heightPx = size.height.toFloat().coerceAtLeast(1f)
-                            val k = DockSettings.overscrollSensitivityPercent / 100f
-                            val room = (1f - abs(fitOffset) / (heightPx * 0.5f * k.coerceAtLeast(0.2f))).coerceIn(0f, 1f)
-                            fitOffset += dy * (0.75f * k).coerceIn(0.05f, 1f) * room * room
+                        val fits = !st.canScrollForward && !st.canScrollBackward && !pinchFrozen
+                        if (pressed.size == 1 && fits) {
+                            val dy = pressed[0].positionChange().y
+                            moved += dy
+                            if (!active && abs(moved) > slop) active = true
+                            if (active) {
+                                val heightPx = size.height.toFloat().coerceAtLeast(1f)
+                                val k = DockSettings.overscrollSensitivityPercent / 100f
+                                val room = (1f - abs(fitOffset) / (heightPx * 0.5f * k.coerceAtLeast(0.2f))).coerceIn(0f, 1f)
+                                fitOffset += dy * (0.75f * k).coerceIn(0.05f, 1f) * room * room
+                            }
+                        } else if (pressed.size >= 2) {
+                            active = false
                         }
-                    },
-                    onDragEnd = {
-                        fitJob[0]?.cancel()
-                        fitJob[0] = scope.launch {
-                            animate(fitOffset, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 140f, visibilityThreshold = 0.5f)) { v, _ -> fitOffset = v }
-                        }
-                    },
-                    onDragCancel = {
+                    } while (event.changes.any { it.pressed })
+                    if (fitOffset != 0f) {
                         fitJob[0]?.cancel()
                         fitJob[0] = scope.launch {
                             animate(fitOffset, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 140f, visibilityThreshold = 0.5f)) { v, _ -> fitOffset = v }
                         }
                     }
-                )
+                }
             }
             .pointerInput(Unit) {
             awaitEachGesture {
@@ -1735,7 +1744,7 @@ private fun FastScrollThumb(scroller: FastScroller, modifier: Modifier = Modifie
                 }
                 .graphicsLayer { this.alpha = alpha }
                 .background(
-                    if (dark) Color.White.copy(alpha = 0.5f) else Color.Black.copy(alpha = 0.42f),
+                    Color.Black,
                     RoundedCornerShape(50)
                 )
         )
