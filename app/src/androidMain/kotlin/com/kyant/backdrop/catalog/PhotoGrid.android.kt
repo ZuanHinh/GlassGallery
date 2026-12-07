@@ -1089,6 +1089,7 @@ actual fun PhotoGrid(
                     photos, lvl, gridStates[lvl], contentPadding,
                     prefetch = isMain,
                     scrollEnabled = !isMain || !pinchFrozen,
+                    opaque = { pinchTarget != null },
                     alpha = {
                         if (isMain) 1f
                         else if (pinchSynced && pinchGeo?.measured == true) pinchProgress.coerceIn(0f, 1f)
@@ -1322,7 +1323,8 @@ private fun PhotoLevelGrid(
     alpha: () -> Float,
     layer: (GraphicsLayerScope) -> Unit = {},
     prefetch: Boolean = true,
-    scrollEnabled: Boolean = true
+    scrollEnabled: Boolean = true,
+    opaque: () -> Boolean = { false }
 ) {
     val columns = COLUMN_LEVELS[level]
     val spacing = spacingFor(columns)
@@ -1376,7 +1378,8 @@ private fun PhotoLevelGrid(
                 // into an offscreen buffer first (much cheaper while zooming)
                 compositingStrategy = CompositingStrategy.ModulateAlpha
                 layer(this)
-            },
+            }
+            .drawBehind { if (opaque()) drawRect(gridBackdrop) },
         state = state.list,
         userScrollEnabled = scrollEnabled,
         contentPadding = contentPadding,
