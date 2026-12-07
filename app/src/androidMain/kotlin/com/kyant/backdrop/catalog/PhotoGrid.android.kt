@@ -268,6 +268,7 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, live: () -> CellInfo?, prog
 
 /** Photos per row for each zoom level, from the biggest photos to the smallest. */
 private var pinchDebug by mutableStateOf("")
+private var releaseDebug by mutableStateOf("")
 
 /** What transparent pictures (PNG) are drawn over: white in light mode, black in dark mode. */
 private var gridBackdrop by mutableStateOf(Color.White)
@@ -958,6 +959,7 @@ actual fun PhotoGrid(
 
     fun onPinchEnd() {
         val target = pinchTarget
+        releaseDebug = "END tgt=$target sync=$pinchSynced p=${pinchProgress} peak=${peak[0]} main=${controller.levelIndex} geo=${pinchGeo?.measured}"
         if (overScale != 1f) {
             bounceJob[0]?.cancel()
             bounceJob[0] = scope.launch {
@@ -990,7 +992,9 @@ actual fun PhotoGrid(
                     pinchProgress = v
                 }
                 if (commit) controller.levelIndex = target
+                releaseDebug += " | commit=$commit lvl=${controller.levelIndex}"
             }
+            if (!(target != null && pinchSynced)) releaseDebug += " | NOT-COMMITTED (tgt=$target sync=$pinchSynced now=${pinchTarget})"
             pinchTarget = null
             pinchGeo = null
             pinchSynced = false
@@ -1150,6 +1154,14 @@ actual fun PhotoGrid(
             ) { pinchProgress }
         }
         FastScrollThumb(scroller)
+        if (releaseDebug.isNotEmpty()) {
+            BasicText(
+                releaseDebug,
+                Modifier.align(Alignment.TopStart).padding(top = 150.dp)
+                    .background(Color.Black.copy(alpha = 0.7f)).padding(4.dp),
+                style = androidx.compose.ui.text.TextStyle(color = Color.Yellow, fontSize = 10.sp)
+            )
+        }
         if (pinchDebug.isNotEmpty() && pinchTarget != null) {
             BasicText(
                 pinchDebug,
