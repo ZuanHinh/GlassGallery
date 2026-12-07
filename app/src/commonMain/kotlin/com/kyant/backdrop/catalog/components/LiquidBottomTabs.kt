@@ -275,7 +275,9 @@ fun LiquidBottomTabs(
                     .padding(horizontal = 4f.dp)
                     .graphicsLayer {
                         colorFilter = ColorFilter.tint(
-                            accentNow().copy(alpha = 1f - 0.2f * selectedIconFade())
+                            androidx.compose.ui.graphics.lerp(
+                                accentNow(), Color.White, DockSettings.tabLiftPercent / 100f * selectedIconFade()
+                            ).copy(alpha = 1f - DockSettings.tabFadePercent / 100f * selectedIconFade())
                         )
                     },
                 verticalAlignment = Alignment.CenterVertically,

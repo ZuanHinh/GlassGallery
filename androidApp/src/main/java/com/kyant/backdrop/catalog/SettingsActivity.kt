@@ -42,6 +42,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_LABEL_SIZE_SP, 6, 20, "sp"
         ),
         SettingSpec(
+            KEY_TAB_FADE,
+            AppStrings.pick("Độ trong suốt chữ xanh khi có ảnh phía sau dock", "Blue label transparency over photos"),
+            AppStrings.pick("trong suốt chữ xanh", "tab fade"),
+            AppStrings.pick("Chữ/icon xanh của tab đang chọn trên thanh dock, lúc có ảnh trượt phía sau. 0% = đặc hẳn, 20% = như cũ.", "The blue label/icon of the selected dock tab while photos pass behind. 0% = solid, 20% = as before."),
+            DockSettings.DEFAULT_TAB_FADE_PERCENT, 0, 60, "%"
+        ),
+        SettingSpec(
+            KEY_TAB_LIFT,
+            AppStrings.pick("Độ sáng chữ xanh khi có ảnh phía sau dock", "Blue label brightness over photos"),
+            AppStrings.pick("sáng chữ xanh", "tab lift"),
+            AppStrings.pick("Pha thêm màu trắng vào chữ/icon xanh cùng lúc đó cho sáng hơn. 0% = giữ màu xanh gốc.", "Mixes some white into the blue at the same time to make it brighter. 0% = the original blue."),
+            DockSettings.DEFAULT_TAB_LIFT_PERCENT, 0, 60, "%"
+        ),
+        SettingSpec(
             KEY_HEADER_BLUR,
             AppStrings.pick("Độ mờ của phần tiêu đề (trên cùng)", "Header blur (top)"),
             AppStrings.pick("mờ tiêu đề", "header blur"),
@@ -266,7 +280,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
             listOf(
                 KEY_DOCK_TRANSPARENCY, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE, KEY_SUBTITLE_WEIGHT,
-                KEY_DOCK_BLUR, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
+                KEY_DOCK_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
             )
         ),
         SettingsGroup(
@@ -373,6 +387,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_HL_BRIGHTNESS = "btn_hl_brightness"
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
+        const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_TAB_LIFT = "tab_lift_percent"
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
         const val KEY_PINCH_DURATION = "pinch_duration_ms"

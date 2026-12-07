@@ -13,7 +13,7 @@ object DockSettings {
     const val DEFAULT_LABEL_SIZE_SP = 12
     const val DEFAULT_HEADER_BLUR_DP = 18
     const val DEFAULT_ICON_OFFSET_DP = -8
-    const val DEFAULT_TITLE_WEIGHT = 800
+    const val DEFAULT_TITLE_WEIGHT = 700
     const val DEFAULT_LABEL_WEIGHT = 550
     const val DEFAULT_SELECT_WEIGHT = 475
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
@@ -27,6 +27,8 @@ object DockSettings {
     const val DEFAULT_REFRACTION_PERCENT = 100
     const val DEFAULT_PILL_WEIGHT = 500
     const val DEFAULT_PINCH_SENSITIVITY = 100
+    const val DEFAULT_TAB_FADE_PERCENT = 20
+    const val DEFAULT_TAB_LIFT_PERCENT = 15
     const val DEFAULT_OVERSCROLL_SENSITIVITY = 100
     const val DEFAULT_PINCH_DURATION_MS = 500
     const val DEFAULT_PINCH_X1 = 0
@@ -125,6 +127,10 @@ object DockSettings {
     var pinchCurveY2 by mutableFloatStateOf(DEFAULT_PINCH_Y2.toFloat())
     var topButtonSizeDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_SIZE_DP.toFloat())
     var pinchSensitivityPercent by mutableFloatStateOf(DEFAULT_PINCH_SENSITIVITY.toFloat())
+    /** Selected (blue) tab label while photos pass behind the dock: how see-through it gets */
+    var tabFadePercent by mutableFloatStateOf(DEFAULT_TAB_FADE_PERCENT.toFloat())
+    /** ...and how much it is lifted towards white */
+    var tabLiftPercent by mutableFloatStateOf(DEFAULT_TAB_LIFT_PERCENT.toFloat())
 
     /** Gap between photos (dp) for 1, 3 and 5 per row (10 and 20 per row have no gap). */
     /** Temporary lag diagnosis: 0 normal, 1 cells draw flat colour, 2 cells draw nothing. */
