@@ -1081,16 +1081,22 @@ actual fun PhotoGrid(
         }
         for (lvl in levels) {
             key(lvl) {
-                if (lvl == controller.levelIndex) {
-                    PhotoLevelGrid(
-                        photos, lvl, gridStates[lvl], contentPadding,
-                        scrollEnabled = !pinchFrozen,
-                        alpha = { 1f },
-                        layer = { g ->
-                            val geo = pinchGeo
-                            // While two grids are on screen each is drawn once into its own
-                            // buffer; the zoom then only fades those two pictures, instead of
-                            // replaying hundreds of photo draws for both grids every frame
+                // One single call site for both roles: when the fading-in grid becomes the main
+                // one it keeps its composition (an if/else would compose it again from scratch,
+                // which showed as a blink when pinching through several levels in a row)
+                val isMain = lvl == controller.levelIndex
+                PhotoLevelGrid(
+                    photos, lvl, gridStates[lvl], contentPadding,
+                    prefetch = isMain,
+                    scrollEnabled = !isMain || !pinchFrozen,
+                    alpha = {
+                        if (isMain) 1f
+                        else if (pinchSynced && pinchGeo?.measured == true) pinchProgress.coerceIn(0f, 1f)
+                        else 0f
+                    },
+                    layer = { g ->
+                        val geo = pinchGeo
+                        if (isMain) {
                             if (pinchTarget != null) g.compositingStrategy = CompositingStrategy.Offscreen
                             if (geo != null && pinchTarget != null && pinchSynced && (geo.measured || geo.toLevel < geo.fromLevel)) {
                                 geo.applyCurrent(g, pinchProgress)
@@ -1103,20 +1109,12 @@ actual fun PhotoGrid(
                                 )
                                 g.scaleX = overScale; g.scaleY = overScale
                             }
-                        }
-                    )
-                } else {
-                    PhotoLevelGrid(
-                        photos, lvl, gridStates[lvl], contentPadding,
-                        prefetch = false,
-                        alpha = { if (pinchSynced && pinchGeo?.measured == true) pinchProgress.coerceIn(0f, 1f) else 0f },
-                        layer = { g ->
-                            val geo = pinchGeo
+                        } else {
                             g.compositingStrategy = CompositingStrategy.Offscreen
                             if (geo != null && pinchSynced && geo.measured) geo.applyTarget(g, pinchProgress)
                         }
-                    )
-                }
+                    }
+                )
             }
         }
         val geoNow = pinchGeo
