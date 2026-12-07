@@ -77,6 +77,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HOLD_SHAKE_PERCENT, 0, 300, "%"
         ),
         SettingSpec(
+            KEY_HOLD_MARGIN,
+            AppStrings.pick("Khoảng cách ảnh tới mép màn hình", "Gap between the photo and the screen edge"),
+            AppStrings.pick("cách mép", "edge gap"),
+            AppStrings.pick("Ảnh phóng to không bao giờ chạm sát mép màn hình: luôn cách đều bốn phía ít nhất khoảng này.", "The enlarged photo never touches the screen edge: it keeps at least this gap on every side."),
+            DockSettings.DEFAULT_HOLD_MARGIN_DP, 0, 100, "dp"
+        ),
+        SettingSpec(
             KEY_HOLD_MS,
             AppStrings.pick("Thời gian ấn giữ để phóng to ảnh", "Press time to enlarge a photo"),
             AppStrings.pick("thời gian giữ", "hold time"),
@@ -357,7 +364,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Ấn giữ ảnh", "Press and hold"),
             AppStrings.pick("Độ phóng to, độ tối xung quanh, rung, thời gian giữ, bo góc", "Zoom, dimming, shake, press time, corner radius"),
-            listOf(KEY_HOLD_SCALE, KEY_HOLD_DIM, KEY_HOLD_SHAKE, KEY_HOLD_MS, KEY_HOLD_RADIUS)
+            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_MS, KEY_HOLD_RADIUS)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong zoom", "Zoom curve"),
@@ -444,6 +451,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_TAB_FADE = "tab_fade_percent"
         const val KEY_HOLD_SCALE = "hold_scale_percent"
         const val KEY_HOLD_DIM = "hold_dim_percent"
+        const val KEY_HOLD_MARGIN = "hold_margin_dp"
         const val KEY_HOLD_SHAKE = "hold_shake_percent"
         const val KEY_HOLD_MS = "hold_ms"
         const val KEY_HOLD_RADIUS = "hold_radius_dp"

@@ -32,6 +32,7 @@ object DockSettings {
     const val DEFAULT_HOLD_DIM_PERCENT = 35
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
+    const val DEFAULT_HOLD_MARGIN_DP = 36
     const val DEFAULT_HOLD_RADIUS_DP = 12
     const val DEFAULT_THUMB_BLUR_DP = 8
     const val DEFAULT_COLOR_FADE_MS = 450
@@ -142,6 +143,7 @@ object DockSettings {
     /** How big a held photo grows (100% = its own size) */
     var holdDimPercent by mutableFloatStateOf(DEFAULT_HOLD_DIM_PERCENT.toFloat())
     var holdShakePercent by mutableFloatStateOf(DEFAULT_HOLD_SHAKE_PERCENT.toFloat())
+    var holdMarginDp by mutableFloatStateOf(DEFAULT_HOLD_MARGIN_DP.toFloat())
     var holdMs by mutableFloatStateOf(DEFAULT_HOLD_MS.toFloat())
     var holdRadiusDp by mutableFloatStateOf(DEFAULT_HOLD_RADIUS_DP.toFloat())
     var holdScalePercent by mutableFloatStateOf(DEFAULT_HOLD_SCALE_PERCENT.toFloat())

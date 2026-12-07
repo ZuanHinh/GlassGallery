@@ -282,17 +282,18 @@ private fun holdFinalRect(
     val cw = cell[2]; val cx0 = cell[0]; val cy0 = cell[1]; val ch = cell[3]
     val a = aspect.coerceIn(9f / 21f, 21f / 9f)
     val baseW = if (level == 0) w0 / 3f else cw
-    val long = min(baseW * DockSettings.holdScalePercent / 100f, w0)
+    val long = baseW * DockSettings.holdScalePercent / 100f
     var w = if (a >= 1f) long else long * a
     var h = w / a
     val availH = (h0 - topPx - bottomPx).coerceAtLeast(1f)
+    val availW = (w0 - 2f * topPx).coerceAtLeast(1f) // the same fixed gap on the left and right
     if (h > availH) { h = availH; w = h * a }
-    if (w > w0) { w = w0; h = w / a }
+    if (w > availW) { w = availW; h = w / a }
     val x = when {
         cx0 <= 2f && cx0 + cw < w0 - 2f -> cx0
         cx0 + cw >= w0 - 2f && cx0 > 2f -> cx0 + cw - w
         else -> cx0 + cw / 2f - w / 2f
-    }.coerceIn(0f, (w0 - w).coerceAtLeast(0f))
+    }.coerceIn(topPx, (w0 - topPx - w).coerceAtLeast(topPx))
     val cyc = cy0 + ch / 2f
     val cy = cyc.coerceIn(topPx + h / 2f, (h0 - bottomPx - h / 2f).coerceAtLeast(topPx + h / 2f))
     out[0] = x; out[1] = cy - h / 2f; out[2] = w; out[3] = h
@@ -347,10 +348,7 @@ private fun HoldPhoto(
                 val x = cx0 + (fin[0] - cx0) * scaleT
                 val y = cy - h / 2f
                 // A short shake while it is pressed and sliding, then it holds still
-                val phase = (tt / 0.3f).coerceIn(0f, 1f)
-                val shake = if (releasing()) 0f
-                else kotlin.math.sin(phase * 2f * Math.PI.toFloat() * 3f) * (1f - phase) *
-                    2.5f * DockSettings.holdShakePercent / 100f
+                val shake = 0f // no software shake: the phone's own vibration is enough
                 val r = r0 + (r1 - r0) * scaleT
                 val scale = max(w / img.width, h / img.height)
                 val sw = (w / scale).roundToInt().coerceIn(1, img.width)
@@ -778,6 +776,7 @@ actual fun PhotoGrid(
     var holdReleasing by remember { mutableStateOf(false) }
     val holdCell = remember { FloatArray(4) }
     val holdJob = remember { arrayOfNulls<Job>(1) }
+    val realPinch = remember { booleanArrayOf(false) } // two fingers are on the screen pinching
     // The list must not move under the hands while two fingers are down
     var pinchFrozen by remember { mutableStateOf(false) }
     val bounceJob = remember { arrayOfNulls<Job>(1) }
@@ -1149,7 +1148,7 @@ actual fun PhotoGrid(
         holdJob[0]?.cancel()
         holdReleasing = true
         holdJob[0] = scope.launch {
-            animate(holdT, 0f, animationSpec = tween(240, easing = FastOutSlowInEasing)) { v, _ -> holdT = v }
+            animate(holdT, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 170f, visibilityThreshold = 0.002f)) { v, _ -> holdT = v }
             holdIdx = -1
             holdT = 0f
             holdReleasing = false
@@ -1157,11 +1156,26 @@ actual fun PhotoGrid(
     }
 
     // Tap on 20 / 10 per row: zoom one level in around the finger, like a small pinch that is let go
+    // A tap while the previous one is still animating carries the zoom on to the next level
+    // (never past 5 per row).
     fun tapZoom(pos: Offset) {
-        if (pinchTarget != null || pinchFrozen) return
+        if (realPinch[0]) return
+        val main = controller.levelIndex
+        val tgt = pinchTarget
+        val p = pinchProgress
+        val zNeeded: Float
+        if (tgt == null || !pinchSynced) {
+            if (main <= 2) return
+            zNeeded = 0.08f
+        } else if (tgt < main) {
+            if (tgt <= 2) return // already heading to 5 per row
+            zNeeded = 1.08f - p
+        } else {
+            zNeeded = p + 0.08f // it was zooming out: turn round and zoom in
+        }
         onPinchStart(pos)
         val sens = (DockSettings.pinchSensitivityPercent / 100f).coerceAtLeast(0.05f)
-        onPinchScale(1.35f.pow(0.08f / sens))
+        onPinchScale(1.35f.pow(zNeeded / sens))
         onPinchEnd()
     }
 
@@ -1188,7 +1202,7 @@ actual fun PhotoGrid(
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val lvl = controller.levelIndex
                     val startPos = down.position
-                    if (pinchFrozen || pinchTarget != null || holdIdx >= 0 ||
+                    if (realPinch[0] || holdIdx >= 0 ||
                         startPos.x > size.width - scroller.edgePx
                     ) return@awaitEachGesture
                     val slop = viewConfiguration.touchSlop
@@ -1208,7 +1222,7 @@ actual fun PhotoGrid(
                     }
                     if (result == 1) {
                         if (lvl >= 3) tapZoom(startPos)
-                    } else if (result == null && lvl <= 2) {
+                    } else if (result == null && lvl <= 2 && pinchTarget == null && !pinchFrozen) {
                         val cell = gridStates[lvl].layoutInfo.visibleItemsInfo.firstOrNull {
                             startPos.x >= it.offset.x && startPos.x < it.offset.x + it.size.width &&
                                 startPos.y >= it.offset.y && startPos.y < it.offset.y + it.size.height
@@ -1284,6 +1298,7 @@ actual fun PhotoGrid(
                         val distance = (pressed[0].position - pressed[1].position).getDistance()
                         if (!pinching) {
                             pinching = true
+                            realPinch[0] = true
                             startDistance = distance.coerceAtLeast(1f)
                             onPinchStart((pressed[0].position + pressed[1].position) / 2f)
                         } else {
@@ -1294,11 +1309,13 @@ actual fun PhotoGrid(
                         // A finger was lifted: end the pinch, ignore the rest of this touch
                         if (!finished) {
                             finished = true
+                            realPinch[0] = false
                             onPinchEnd()
                         }
                         event.changes.forEach { it.consume() }
                     }
                 } while (event.changes.any { it.pressed })
+                realPinch[0] = false
             }
         }
     ) {
@@ -1362,8 +1379,8 @@ actual fun PhotoGrid(
         if (holdIdx in photos.indices) {
             HoldPhoto(
                 photos[holdIdx], holdLevel, holdCell, { holdT }, { holdReleasing },
-                with(density) { contentPadding.calculateTopPadding().toPx() },
-                with(density) { contentPadding.calculateBottomPadding().toPx() },
+                with(density) { DockSettings.holdMarginDp.dp.toPx() },
+                with(density) { DockSettings.holdMarginDp.dp.toPx() },
                 onDismiss = { endHold() }
             )
         }

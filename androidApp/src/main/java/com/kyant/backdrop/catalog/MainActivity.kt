@@ -135,6 +135,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.holdShakePercent = prefs.getInt(
             SettingsActivity.KEY_HOLD_SHAKE, DockSettings.DEFAULT_HOLD_SHAKE_PERCENT
         ).toFloat()
+        DockSettings.holdMarginDp = prefs.getInt(
+            SettingsActivity.KEY_HOLD_MARGIN, DockSettings.DEFAULT_HOLD_MARGIN_DP
+        ).toFloat()
         DockSettings.holdMs = prefs.getInt(
             SettingsActivity.KEY_HOLD_MS, DockSettings.DEFAULT_HOLD_MS
         ).toFloat()
