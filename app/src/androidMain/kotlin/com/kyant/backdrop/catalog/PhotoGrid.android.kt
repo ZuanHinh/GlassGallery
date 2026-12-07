@@ -845,6 +845,7 @@ actual fun PhotoGrid(
 
     val pendingBase = remember { intArrayOf(-1) }
     val peak = remember { floatArrayOf(0f) } // furthest the zoom got during this pinch
+    val pStart = remember { floatArrayOf(0f) } // zoom progress when this pinch began (non-zero when it carried on from a previous one)
 
     fun onPinchStart(center: Offset) {
         pinchActive.value = true
@@ -858,9 +859,11 @@ actual fun PhotoGrid(
             // The previous pinch is still settling: carry on from exactly where the grids are
             // now (same spot under the hand, same stage of the zoom), no restart
             startOffset[0] = (t - controller.levelIndex) * pinchProgress
+            pStart[0] = pinchProgress
         } else {
             jobs[1]?.cancel()
             startOffset[0] = 0f
+            pStart[0] = 0f
             anchorIdx[0] = -1
             peak[0] = 0f
             pivot[0] = center.x
@@ -981,7 +984,10 @@ actual fun PhotoGrid(
             }
             if (target != null && pinchSynced) {
                 // Letting go part-way still goes where the fingers were heading (like Oppo)
-                val commit = peak[0] > 0.02f || pinchProgress > 0.02f // any real pinch, however light, changes the view
+                // A new pinch that carried on from a settling one and pulled the other way means
+                // "go back"; otherwise any pinch, however light, changes the view
+                val back = pStart[0] > 0f && pinchProgress < pStart[0] - 0.003f
+                val commit = !back && (peak[0] > 0.02f || pinchProgress > 0.02f)
                 val to = if (commit) 1f else 0f
                 val ms = DockSettings.pinchDurationMs.toInt().coerceAtLeast(120) // always the configured time
                 val ease = CubicBezierEasing(
