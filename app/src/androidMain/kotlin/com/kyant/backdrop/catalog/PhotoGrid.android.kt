@@ -962,9 +962,9 @@ actual fun PhotoGrid(
         jobs[0] = scope.launch {
             if (target != null && pinchSynced) {
                 // Letting go part-way still goes where the fingers were heading (like Oppo)
-                val commit = pinchProgress >= 0.1f
+                val commit = true // any pinch, however light, changes the view
                 val to = if (commit) 1f else 0f
-                val ms = (DockSettings.pinchDurationMs * abs(to - pinchProgress)).toInt().coerceAtLeast(120)
+                val ms = DockSettings.pinchDurationMs.toInt().coerceAtLeast(120) // always the configured time
                 val ease = CubicBezierEasing(
                     DockSettings.pinchCurveX1 / 100f, DockSettings.pinchCurveY1 / 100f,
                     DockSettings.pinchCurveX2 / 100f, DockSettings.pinchCurveY2 / 100f
