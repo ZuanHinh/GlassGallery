@@ -40,6 +40,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -269,48 +270,88 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, live: () -> CellInfo?, prog
 }
 
 /**
- * The photo held down (5 / 3 / 1 per row): it shakes, first slides out from under the header or the
- * dock if it would end up there, then grows. It grows from the side it is on (left stays left,
- * right stays right, middle grows both ways).
+ * Where a held photo ends up: its whole picture (at most 21:9 wide or 9:21 tall), sized from the
+ * long side = the cell width x the zoom setting (1 per row uses the 3 per row cell size, because
+ * its photo is already full width), sticking to the side it was on, pushed clear of the header
+ * and the dock. Result in [out]: x, y, width, height.
+ */
+private fun holdFinalRect(
+    cell: FloatArray, aspect: Float, level: Int, w0: Float, h0: Float,
+    topPx: Float, bottomPx: Float, out: FloatArray
+) {
+    val cw = cell[2]; val cx0 = cell[0]; val cy0 = cell[1]; val ch = cell[3]
+    val a = aspect.coerceIn(9f / 21f, 21f / 9f)
+    val baseW = if (level == 0) w0 / 3f else cw
+    val long = min(baseW * DockSettings.holdScalePercent / 100f, w0)
+    var w = if (a >= 1f) long else long * a
+    var h = w / a
+    val availH = (h0 - topPx - bottomPx).coerceAtLeast(1f)
+    if (h > availH) { h = availH; w = h * a }
+    if (w > w0) { w = w0; h = w / a }
+    val x = when {
+        cx0 <= 2f && cx0 + cw < w0 - 2f -> cx0
+        cx0 + cw >= w0 - 2f && cx0 > 2f -> cx0 + cw - w
+        else -> cx0 + cw / 2f - w / 2f
+    }.coerceIn(0f, (w0 - w).coerceAtLeast(0f))
+    val cyc = cy0 + ch / 2f
+    val cy = cyc.coerceIn(topPx + h / 2f, (h0 - bottomPx - h / 2f).coerceAtLeast(topPx + h / 2f))
+    out[0] = x; out[1] = cy - h / 2f; out[2] = w; out[3] = h
+}
+
+/**
+ * The photo held down (5 / 3 / 1 per row): everything else dims, the photo shakes briefly, slides
+ * clear of the header / dock if it needs to, then grows to show its whole picture and stays put.
+ * Tapping the dimmed area puts it back.
  */
 @Composable
 private fun HoldPhoto(
     photo: Photo, level: Int, cell: FloatArray, t: () -> Float, releasing: () -> Boolean,
-    topPx: Float, bottomPx: Float
+    topPx: Float, bottomPx: Float, onDismiss: () -> Unit
 ) {
     val density = LocalDensity.current
-    val radius = with(density) { cornerFor(level).dp.toPx() }
+    val r0 = with(density) { cornerFor(level).dp.toPx() }
+    val r1 = with(density) { DockSettings.holdRadiusDp.dp.toPx() }
     val extra = with(density) { 6.dp.toPx() }
+    val fin = remember { FloatArray(4) }
     Spacer(
         Modifier
             .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val d = awaitFirstDown()
+                    val up = waitForUpOrCancellation()
+                    if (up != null && !releasing()) {
+                        holdFinalRect(cell, photo.aspect, level, size.width.toFloat(), size.height.toFloat(), topPx, bottomPx, fin)
+                        val p = d.position
+                        val inside = p.x >= fin[0] && p.x <= fin[0] + fin[2] && p.y >= fin[1] && p.y <= fin[1] + fin[3]
+                        if (!inside) onDismiss()
+                    }
+                }
+            }
             .drawBehind {
                 thumbVersion.intValue
                 val tt = t().coerceIn(0f, 1f)
                 val img = cachedAtLeast(photo.id, level) ?: cachedThumb(photo.id, level) ?: return@drawBehind
-                val cx0 = cell[0]; val cy0 = cell[1]; val cw = cell[2]; val ch = cell[3]
+                val cx0 = cell[0]; val cw = cell[2]; val ch = cell[3]
                 if (cw < 1f || ch < 1f) return@drawBehind
-                val sMax = min(size.width / cw, (size.height - topPx - bottomPx) / ch)
-                val s = (DockSettings.holdScalePercent / 100f).coerceIn(1f, max(1f, sMax))
-                val h1 = ch * s
-                val cyc = cy0 + ch / 2f
-                var cyF = cyc
-                if (cyF - h1 / 2f < topPx) cyF = topPx + h1 / 2f
-                if (cyF + h1 / 2f > size.height - bottomPx) cyF = size.height - bottomPx - h1 / 2f
-                val moveT = FastOutSlowInEasing.transform((tt / 0.3f).coerceIn(0f, 1f))
+                holdFinalRect(cell, photo.aspect, level, size.width, size.height, topPx, bottomPx, fin)
+                val cyc = cell[1] + ch / 2f
+                val cyF = fin[1] + fin[3] / 2f
+                val dimT = FastOutSlowInEasing.transform((tt / 0.3f).coerceIn(0f, 1f))
+                val moveT = dimT
                 val scaleT = FastOutSlowInEasing.transform(((tt - 0.3f) / 0.7f).coerceIn(0f, 1f))
+                drawRect(Color.Black.copy(alpha = (DockSettings.holdDimPercent / 100f).coerceIn(0f, 1f) * dimT))
                 val cy = cyc + (cyF - cyc) * moveT
-                val w = cw * (1f + (s - 1f) * scaleT)
-                val h = ch * (1f + (s - 1f) * scaleT)
-                val x = when {
-                    cx0 <= 2f -> cx0
-                    cx0 + cw >= size.width - 2f -> cx0 + cw - w
-                    else -> cx0 + cw / 2f - w / 2f
-                }
+                val w = cw + (fin[2] - cw) * scaleT
+                val h = ch + (fin[3] - ch) * scaleT
+                val x = cx0 + (fin[0] - cx0) * scaleT
                 val y = cy - h / 2f
+                // A short shake while it is pressed and sliding, then it holds still
+                val phase = (tt / 0.3f).coerceIn(0f, 1f)
                 val shake = if (releasing()) 0f
-                else kotlin.math.sin(tt * 2f * Math.PI.toFloat() * 6f) * (1f - tt) * 2.5f
-                val r = radius + extra * scaleT
+                else kotlin.math.sin(phase * 2f * Math.PI.toFloat() * 3f) * (1f - phase) *
+                    2.5f * DockSettings.holdShakePercent / 100f
+                val r = r0 + (r1 - r0) * scaleT
                 val scale = max(w / img.width, h / img.height)
                 val sw = (w / scale).roundToInt().coerceIn(1, img.width)
                 val sh = (h / scale).roundToInt().coerceIn(1, img.height)
@@ -1151,7 +1192,7 @@ actual fun PhotoGrid(
                         startPos.x > size.width - scroller.edgePx
                     ) return@awaitEachGesture
                     val slop = viewConfiguration.touchSlop
-                    val result = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    val result = withTimeoutOrNull(DockSettings.holdMs.toLong()) {
                         var out = 0 // 1 = finger lifted (a tap), 2 = moved or a second finger came
                         while (out == 0) {
                             val ev = awaitPointerEvent(PointerEventPass.Initial)
@@ -1179,7 +1220,7 @@ actual fun PhotoGrid(
                                 if (ev.changes.count { it.pressed } >= 2) break
                                 ev.changes.forEach { it.consume() }
                             } while (ev.changes.any { it.pressed })
-                            endHold()
+                            // The preview stays open after the finger lifts; a tap on the dim area closes it
                         }
                     }
                 }
@@ -1223,6 +1264,7 @@ actual fun PhotoGrid(
             .pointerInput(Unit) {
             awaitEachGesture {
                 val firstDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                if (holdIdx >= 0) return@awaitEachGesture
                 val grabbed = fastScrollGesture(
                     firstDown, scroller,
                     onGrab = { hapticTick(context2, DockSettings.hapticStrengthPercent) },
@@ -1321,7 +1363,8 @@ actual fun PhotoGrid(
             HoldPhoto(
                 photos[holdIdx], holdLevel, holdCell, { holdT }, { holdReleasing },
                 with(density) { contentPadding.calculateTopPadding().toPx() },
-                with(density) { contentPadding.calculateBottomPadding().toPx() }
+                with(density) { contentPadding.calculateBottomPadding().toPx() },
+                onDismiss = { endHold() }
             )
         }
         FastScrollThumb(scroller)

@@ -63,6 +63,34 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HOLD_SCALE_PERCENT, 100, 300, "%"
         ),
         SettingSpec(
+            KEY_HOLD_DIM,
+            AppStrings.pick("Độ tối xung quanh khi ấn giữ ảnh", "Dimming around a held photo"),
+            AppStrings.pick("tối khi giữ", "hold dim"),
+            AppStrings.pick("Phần còn lại của màn hình tối đi bao nhiêu khi ảnh được phóng to. 0 = không tối.", "How dark the rest of the screen gets while the photo is enlarged. 0 = no dimming."),
+            DockSettings.DEFAULT_HOLD_DIM_PERCENT, 0, 90, "%"
+        ),
+        SettingSpec(
+            KEY_HOLD_SHAKE,
+            AppStrings.pick("Cường độ rung khi ấn giữ ảnh", "Shake strength of a held photo"),
+            AppStrings.pick("rung khi giữ", "hold shake"),
+            AppStrings.pick("Ảnh rung nhẹ lúc mới giữ rồi đứng yên. 0 = không rung; 100% = mặc định.", "The photo shakes briefly when pressed, then holds still. 0 = none; 100% = default."),
+            DockSettings.DEFAULT_HOLD_SHAKE_PERCENT, 0, 300, "%"
+        ),
+        SettingSpec(
+            KEY_HOLD_MS,
+            AppStrings.pick("Thời gian ấn giữ để phóng to ảnh", "Press time to enlarge a photo"),
+            AppStrings.pick("thời gian giữ", "hold time"),
+            AppStrings.pick("Phải ấn giữ ảnh bao lâu thì ảnh mới rung và phóng to.", "How long you must press before the photo shakes and grows."),
+            DockSettings.DEFAULT_HOLD_MS, 150, 1000, "ms"
+        ),
+        SettingSpec(
+            KEY_HOLD_RADIUS,
+            AppStrings.pick("Độ bo góc của ảnh khi phóng", "Corner radius of the enlarged photo"),
+            AppStrings.pick("bo góc khi giữ", "hold radius"),
+            AppStrings.pick("Bo góc của ảnh sau khi đã phóng to.", "Corner radius of the photo once enlarged."),
+            DockSettings.DEFAULT_HOLD_RADIUS_DP, 0, 40, "dp"
+        ),
+        SettingSpec(
             KEY_TAB_FADE,
             AppStrings.pick("Độ trong suốt chữ xanh khi có ảnh phía sau dock", "Blue label transparency over photos"),
             AppStrings.pick("trong suốt chữ xanh", "tab fade"),
@@ -322,9 +350,14 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Lưới ảnh", "Photo grid"),
             AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
             listOf(
-                KEY_PINCH_SENSITIVITY, KEY_PINCH_DURATION, KEY_HOLD_SCALE, KEY_OVERSCROLL_SENSITIVITY,
+                KEY_PINCH_SENSITIVITY, KEY_PINCH_DURATION, KEY_OVERSCROLL_SENSITIVITY,
                 KEY_PILL_WEIGHT, KEY_PILL_RADIUS, KEY_HAPTIC_STRENGTH
             )
+        ),
+        SettingsGroup(
+            AppStrings.pick("Ấn giữ ảnh", "Press and hold"),
+            AppStrings.pick("Độ phóng to, độ tối xung quanh, rung, thời gian giữ, bo góc", "Zoom, dimming, shake, press time, corner radius"),
+            listOf(KEY_HOLD_SCALE, KEY_HOLD_DIM, KEY_HOLD_SHAKE, KEY_HOLD_MS, KEY_HOLD_RADIUS)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong zoom", "Zoom curve"),
@@ -410,6 +443,10 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
         const val KEY_HOLD_SCALE = "hold_scale_percent"
+        const val KEY_HOLD_DIM = "hold_dim_percent"
+        const val KEY_HOLD_SHAKE = "hold_shake_percent"
+        const val KEY_HOLD_MS = "hold_ms"
+        const val KEY_HOLD_RADIUS = "hold_radius_dp"
         const val KEY_THUMB_BLUR = "thumb_blur_dp"
         const val KEY_COLOR_FADE = "color_fade_ms"
         const val KEY_TAB_LIFT = "tab_lift_percent"

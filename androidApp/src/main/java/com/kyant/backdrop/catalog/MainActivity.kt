@@ -129,6 +129,18 @@ class MainActivity : ComponentActivity() {
         DockSettings.colorFadeMs = prefs.getInt(
             SettingsActivity.KEY_COLOR_FADE, DockSettings.DEFAULT_COLOR_FADE_MS
         ).toFloat()
+        DockSettings.holdDimPercent = prefs.getInt(
+            SettingsActivity.KEY_HOLD_DIM, DockSettings.DEFAULT_HOLD_DIM_PERCENT
+        ).toFloat()
+        DockSettings.holdShakePercent = prefs.getInt(
+            SettingsActivity.KEY_HOLD_SHAKE, DockSettings.DEFAULT_HOLD_SHAKE_PERCENT
+        ).toFloat()
+        DockSettings.holdMs = prefs.getInt(
+            SettingsActivity.KEY_HOLD_MS, DockSettings.DEFAULT_HOLD_MS
+        ).toFloat()
+        DockSettings.holdRadiusDp = prefs.getInt(
+            SettingsActivity.KEY_HOLD_RADIUS, DockSettings.DEFAULT_HOLD_RADIUS_DP
+        ).toFloat()
         DockSettings.holdScalePercent = prefs.getInt(
             SettingsActivity.KEY_HOLD_SCALE, DockSettings.DEFAULT_HOLD_SCALE_PERCENT
         ).toFloat()
