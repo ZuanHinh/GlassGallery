@@ -888,10 +888,13 @@ actual fun PhotoGrid(
             pos < 0f -> 1f + 0.12f * soft
             else -> 1f - 0.10f * soft
         }
-        val whole = if (z >= 0f) floor(z).toInt() else ceil(z).toInt()
-        val frac = abs(z - whole)
-        val base = (startLevel[0] - whole).coerceIn(0, COLUMN_LEVELS.lastIndex)
+        // Position measured from the grid that is on screen now (not from where the pinch began),
+        // so wobbling across a level boundary just reverses the zoom smoothly instead of jumping
         val main = controller.levelIndex
+        val dRaw = pos.coerceIn(0f, last.toFloat()) - main
+        val steps = if (dRaw >= 0f) floor(dRaw).toInt() else ceil(dRaw).toInt()
+        val frac = abs(dRaw - steps)
+        val base = (main + steps).coerceIn(0, COLUMN_LEVELS.lastIndex)
 
         if (base != main) {
             if (pinchTarget == base && pinchSynced) {
@@ -923,7 +926,7 @@ actual fun PhotoGrid(
             return
         }
 
-        val direction = if (z > 0f) -1 else 1
+        val direction = if (dRaw < 0f) -1 else 1
         val target = (main + direction).takeIf { frac > 0.02f && it in COLUMN_LEVELS.indices }
         if (target != pinchTarget) {
             pinchTarget = target
