@@ -123,6 +123,12 @@ class MainActivity : ComponentActivity() {
         DockSettings.pinchCurveY1 = prefs.getInt(SettingsActivity.KEY_PINCH_Y1, DockSettings.DEFAULT_PINCH_Y1).toFloat()
         DockSettings.pinchCurveX2 = prefs.getInt(SettingsActivity.KEY_PINCH_X2, DockSettings.DEFAULT_PINCH_X2).toFloat()
         DockSettings.pinchCurveY2 = prefs.getInt(SettingsActivity.KEY_PINCH_Y2, DockSettings.DEFAULT_PINCH_Y2).toFloat()
+        DockSettings.thumbBlurDp = prefs.getInt(
+            SettingsActivity.KEY_THUMB_BLUR, DockSettings.DEFAULT_THUMB_BLUR_DP
+        ).toFloat()
+        DockSettings.colorFadeMs = prefs.getInt(
+            SettingsActivity.KEY_COLOR_FADE, DockSettings.DEFAULT_COLOR_FADE_MS
+        ).toFloat()
         DockSettings.tabFadePercent = prefs.getInt(
             SettingsActivity.KEY_TAB_FADE, DockSettings.DEFAULT_TAB_FADE_PERCENT
         ).toFloat()

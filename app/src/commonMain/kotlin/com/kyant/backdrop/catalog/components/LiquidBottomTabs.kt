@@ -249,7 +249,7 @@ fun LiquidBottomTabs(
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
                             vibrancy()
-                            blur(8f.dp.toPx() * thumbEffectFactor)
+                            blur(DockSettings.thumbBlurDp.dp.toPx())
                             val r = DockSettings.dockRefractionPercent / 100f
                             lens(
                                 24f.dp.toPx() * progress * r,

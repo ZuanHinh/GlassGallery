@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Spacer
@@ -389,9 +390,13 @@ private fun BottomTabsContentInner() {
         }
         val photosBehind = selectedTabIndex == 0 && photosUnderDock
         val dockDark by animateFloatAsState(
-            if (isLightTheme && photosBehind) 1f else 0f, tween(250)
+            if (isLightTheme && photosBehind) 1f else 0f,
+            tween(DockSettings.colorFadeMs.toInt(), easing = FastOutSlowInEasing)
         )
-        val iconFade by animateFloatAsState(if (photosBehind) 1f else 0f, tween(250))
+        val iconFade by animateFloatAsState(
+            if (photosBehind) 1f else 0f,
+            tween(DockSettings.colorFadeMs.toInt(), easing = FastOutSlowInEasing)
+        )
         val dockContentColor = lerp(contentColor, Color.White, dockDark)
         val dockIconFilter = ColorFilter.tint(dockContentColor)
 

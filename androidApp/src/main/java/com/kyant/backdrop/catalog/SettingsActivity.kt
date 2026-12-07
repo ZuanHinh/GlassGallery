@@ -42,6 +42,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_LABEL_SIZE_SP, 6, 20, "sp"
         ),
         SettingSpec(
+            KEY_THUMB_BLUR,
+            AppStrings.pick("Độ mờ của bóng nổi", "Floating bubble blur"),
+            AppStrings.pick("mờ bóng nổi", "bubble blur"),
+            AppStrings.pick("Làm mờ phần nằm sau bóng nổi, nằm trên lớp Liquid Glass, tách khỏi độ trong suốt. 0 = không mờ.", "Blurs what is behind the bubble, on top of its Liquid Glass layer and independent of its transparency. 0 = no blur."),
+            DockSettings.DEFAULT_THUMB_BLUR_DP, 0, 30, "dp"
+        ),
+        SettingSpec(
+            KEY_COLOR_FADE,
+            AppStrings.pick("Thời gian chuyển màu dock khi chạm ảnh", "Dock colour change time over photos"),
+            AppStrings.pick("chuyển màu dock", "dock colour time"),
+            AppStrings.pick("Thời gian để chữ xanh và dock đổi màu êm giữa lúc chưa chạm ảnh và đã chạm ảnh.", "How long the blue label and the dock take to change smoothly between not touching photos and touching them."),
+            DockSettings.DEFAULT_COLOR_FADE_MS, 0, 1500, "ms"
+        ),
+        SettingSpec(
             KEY_TAB_FADE,
             AppStrings.pick("Độ trong suốt chữ xanh khi có ảnh phía sau dock", "Blue label transparency over photos"),
             AppStrings.pick("trong suốt chữ xanh", "tab fade"),
@@ -280,7 +294,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
             listOf(
                 KEY_DOCK_TRANSPARENCY, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE, KEY_SUBTITLE_WEIGHT,
-                KEY_DOCK_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
+                KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_COLOR_FADE, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
             )
         ),
         SettingsGroup(
@@ -388,6 +402,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_THUMB_BLUR = "thumb_blur_dp"
+        const val KEY_COLOR_FADE = "color_fade_ms"
         const val KEY_TAB_LIFT = "tab_lift_percent"
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"

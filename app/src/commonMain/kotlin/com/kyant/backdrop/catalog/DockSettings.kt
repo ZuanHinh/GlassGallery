@@ -28,6 +28,8 @@ object DockSettings {
     const val DEFAULT_PILL_WEIGHT = 500
     const val DEFAULT_PINCH_SENSITIVITY = 100
     const val DEFAULT_TAB_FADE_PERCENT = 20
+    const val DEFAULT_THUMB_BLUR_DP = 8
+    const val DEFAULT_COLOR_FADE_MS = 450
     const val DEFAULT_TAB_LIFT_PERCENT = 15
     const val DEFAULT_OVERSCROLL_SENSITIVITY = 100
     const val DEFAULT_PINCH_DURATION_MS = 500
@@ -128,6 +130,10 @@ object DockSettings {
     var topButtonSizeDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_SIZE_DP.toFloat())
     var pinchSensitivityPercent by mutableFloatStateOf(DEFAULT_PINCH_SENSITIVITY.toFloat())
     /** Selected (blue) tab label while photos pass behind the dock: how see-through it gets */
+    /** Blur behind the floating bubble, separate from its transparency */
+    var thumbBlurDp by mutableFloatStateOf(DEFAULT_THUMB_BLUR_DP.toFloat())
+    /** Time for the dock to change between its over-photos and plain colours */
+    var colorFadeMs by mutableFloatStateOf(DEFAULT_COLOR_FADE_MS.toFloat())
     var tabFadePercent by mutableFloatStateOf(DEFAULT_TAB_FADE_PERCENT.toFloat())
     /** ...and how much it is lifted towards white */
     var tabLiftPercent by mutableFloatStateOf(DEFAULT_TAB_LIFT_PERCENT.toFloat())
