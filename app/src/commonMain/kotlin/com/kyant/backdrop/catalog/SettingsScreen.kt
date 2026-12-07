@@ -1,6 +1,12 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.ColorFilter
@@ -61,6 +67,7 @@ fun SettingsScreen(
     initial: (SettingSpec) -> Int,
     onChange: (SettingSpec, Int) -> Unit,
     licenses: List<LicenseEntry>,
+    groups: List<SettingsGroup>,
     nav: SettingsNav
 ) {
     val dark = isSystemInDarkTheme()
@@ -103,7 +110,74 @@ fun SettingsScreen(
                             style = TextStyle(textColor, 14.sp, fontFamily = regular)
                         )
 
-            specs.forEach { spec ->
+                        Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            groups.forEachIndexed { gi, g ->
+                                SettingsRow(
+                                    title = g.title,
+                                    subtitle = g.subtitle,
+                                    rowColor = rowColor,
+                                    chevronColor = chevronColor,
+                                    textColor = textColor,
+                                    font = regular,
+                                    showSealIcon = false,
+                                    onClick = { nav.page = SettingsPage.Group(gi) }
+                                )
+                            }
+                        }
+
+                        // Licences: one rounded row that opens its own page
+                        Box(Modifier.padding(top = 40.dp)) {
+                            SettingsRow(
+                                title = AppStrings.pick("Giấy phép", "Licences"),
+                                subtitle = null,
+                                rowColor = rowColor,
+                                chevronColor = chevronColor,
+                                textColor = textColor,
+                                font = regular,
+                                showSealIcon = true,
+                                onClick = { nav.page = SettingsPage.Licenses }
+                            )
+                        }
+                    }
+                }
+
+                is SettingsPage.Group -> key("group-${page.index}") {
+                    val g = groups.getOrNull(page.index)
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .background(background)
+                            .windowInsetsPadding(WindowInsets.systemBars)
+                            .verticalScroll(rememberScrollState())
+                            .padding(24.dp)
+                    ) {
+                        BasicText(
+                            "‹ " + AppStrings.pick("Cài đặt", "Settings"),
+                            modifier = Modifier.clickable { nav.back() },
+                            style = TextStyle(accent, 17.sp, fontFamily = regular)
+                        )
+                        BasicText(
+                            g?.title ?: "",
+                            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                            style = TextStyle(textColor, 28.sp, fontFamily = bold)
+                        )
+                        if (g?.curveKeys != null) {
+                            val ks = g.curveKeys.mapNotNull { k -> specs.firstOrNull { it.key == k } }
+                            if (ks.size == 4) {
+                                CurvePad(
+                                    specs = ks,
+                                    values = values,
+                                    onChange = onChange,
+                                    padColor = rowColor,
+                                    lineColor = textColor,
+                                    accent = accent,
+                                    textColor = textColor,
+                                    font = regular
+                                )
+                            }
+                        }
+                        val groupSpecs = g?.keys.orEmpty().mapNotNull { k -> specs.firstOrNull { it.key == k } }
+                        groupSpecs.forEach { spec ->
                 val current = values[spec.key] ?: spec.default
                 Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -138,21 +212,6 @@ fun SettingsScreen(
                     )
                 }
             }
-
-
-                        // Licences: one rounded row that opens its own page
-                        Box(Modifier.padding(top = 40.dp)) {
-                            SettingsRow(
-                                title = AppStrings.pick("Giấy phép", "Licences"),
-                                subtitle = null,
-                                rowColor = rowColor,
-                                chevronColor = chevronColor,
-                                textColor = textColor,
-                                font = regular,
-                                showSealIcon = true,
-                                onClick = { nav.page = SettingsPage.Licenses }
-                            )
-                        }
                     }
                 }
 
@@ -278,5 +337,109 @@ private fun SettingsRow(
             }
         }
         BasicText("›", style = TextStyle(chevronColor, 26.sp, fontFamily = font))
+    }
+}
+
+/** Square pad for the zoom curve: drag the two dots to shape cubic-bezier(x1, y1, x2, y2). */
+@Composable
+private fun CurvePad(
+    specs: List<SettingSpec>,
+    values: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Int>,
+    onChange: (SettingSpec, Int) -> Unit,
+    padColor: Color,
+    lineColor: Color,
+    accent: Color,
+    textColor: Color,
+    font: FontFamily
+) {
+    fun v(i: Int) = (values[specs[i].key] ?: specs[i].default) / 100f
+    fun set(i: Int, f: Float) {
+        val n = (f * 100f).roundToInt().coerceIn(0, 100)
+        if (values[specs[i].key] != n) {
+            values[specs[i].key] = n
+            onChange(specs[i], n)
+        }
+    }
+    val padPx = remember { floatArrayOf(1f) }
+    val active = remember { intArrayOf(-1) }
+    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        BasicText(
+            "cubic-bezier(${v(0)}, ${v(1)}, ${v(2)}, ${v(3)})",
+            style = TextStyle(accent, 16.sp, fontFamily = font)
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(24.dp))
+                .background(padColor)
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { p ->
+                            val w = size.width.toFloat()
+                            val h = size.height.toFloat()
+                            val inset = w * 0.1f
+                            fun px(x: Float) = inset + x * (w - 2 * inset)
+                            fun py(y: Float) = h - inset - y * (h - 2 * inset)
+                            val d1 = (p - Offset(px(v(0)), py(v(1)))).getDistance()
+                            val d2 = (p - Offset(px(v(2)), py(v(3)))).getDistance()
+                            active[0] = if (d1 <= d2) 0 else 1
+                        },
+                        onDragEnd = { active[0] = -1 },
+                        onDragCancel = { active[0] = -1 }
+                    ) { change, _ ->
+                        change.consume()
+                        val w = size.width.toFloat()
+                        val h = size.height.toFloat()
+                        val inset = w * 0.1f
+                        val x = ((change.position.x - inset) / (w - 2 * inset)).coerceIn(0f, 1f)
+                        val y = ((h - inset - change.position.y) / (h - 2 * inset)).coerceIn(0f, 1f)
+                        val i = active[0]
+                        if (i >= 0) {
+                            set(i * 2, x)
+                            set(i * 2 + 1, y)
+                        }
+                    }
+                }
+                .drawBehind {
+                    val w = size.width
+                    val h = size.height
+                    val inset = w * 0.1f
+                    fun px(x: Float) = inset + x * (w - 2 * inset)
+                    fun py(y: Float) = h - inset - y * (h - 2 * inset)
+                    // grid
+                    for (i in 0..4) {
+                        val t = i / 4f
+                        drawLine(lineColor.copy(alpha = 0.12f), Offset(px(t), py(0f)), Offset(px(t), py(1f)), 1.dp.toPx())
+                        drawLine(lineColor.copy(alpha = 0.12f), Offset(px(0f), py(t)), Offset(px(1f), py(t)), 1.dp.toPx())
+                    }
+                    val p0 = Offset(px(0f), py(0f))
+                    val p3 = Offset(px(1f), py(1f))
+                    val c1 = Offset(px(v(0)), py(v(1)))
+                    val c2 = Offset(px(v(2)), py(v(3)))
+                    // handles' stems
+                    drawLine(lineColor.copy(alpha = 0.4f), p0, c1, 2.dp.toPx())
+                    drawLine(lineColor.copy(alpha = 0.4f), p3, c2, 2.dp.toPx())
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(p0.x, p0.y)
+                        cubicTo(c1.x, c1.y, c2.x, c2.y, p3.x, p3.y)
+                    }
+                    drawPath(path, accent, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx()))
+                    drawCircle(lineColor, 5.dp.toPx(), p0)
+                    drawCircle(lineColor, 5.dp.toPx(), p3)
+                    drawCircle(Color.White, 15.dp.toPx(), c1)
+                    drawCircle(accent, 11.dp.toPx(), c1)
+                    drawCircle(Color.White, 15.dp.toPx(), c2)
+                    drawCircle(accent, 11.dp.toPx(), c2)
+                }
+        )
+        BasicText(
+            AppStrings.pick(
+                "Kéo hai chấm tròn để chỉnh đường cong của animation đổi lưới. Trục ngang là thời gian, trục dọc là tiến độ. Mặc định 0, 1, 0, 1.",
+                "Drag the two dots to shape the grid-change animation. Horizontal is time, vertical is progress. Default 0, 1, 0, 1."
+            ),
+            modifier = Modifier.alpha(0.7f),
+            style = TextStyle(textColor, 13.sp, fontFamily = font)
+        )
     }
 }

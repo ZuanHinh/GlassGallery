@@ -260,6 +260,50 @@ class SettingsActivity : ComponentActivity() {
         ),
     )
 
+    private fun buildGroups() = listOf(
+        SettingsGroup(
+            AppStrings.pick("Thanh dock", "Dock"),
+            AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
+            listOf(
+                KEY_DOCK_TRANSPARENCY, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE, KEY_SUBTITLE_WEIGHT,
+                KEY_DOCK_BLUR, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
+            )
+        ),
+        SettingsGroup(
+            AppStrings.pick("Tiêu đề", "Header"),
+            AppStrings.pick("Vùng mờ phía trên và dòng chữ phụ", "Blurred band on top and the subtitle"),
+            listOf(KEY_HEADER_BLUR, KEY_HEADER_DARKNESS, KEY_LEGACY_HEADER_DARKNESS, KEY_SUBTITLE_SIZE)
+        ),
+        SettingsGroup(
+            AppStrings.pick("Các nút kính", "Glass buttons"),
+            AppStrings.pick("Nút tìm kiếm và 2 nút cạnh tiêu đề", "Search button and the two title buttons"),
+            listOf(
+                KEY_SEARCH_TRANSPARENCY, KEY_SEARCH_BLUR, KEY_TOP_BUTTON_TRANSPARENCY, KEY_TOP_BUTTON_BLUR,
+                KEY_TOP_BUTTON_LIGHT_LEVEL, KEY_TOP_BUTTON_DARK_LEVEL, KEY_BTN_HL_ANGLE, KEY_BTN_HL_BRIGHTNESS,
+                KEY_BTN_REFRACTION, KEY_BUTTON_DRAG_LIMIT, KEY_BUTTON_BOUNCE
+            )
+        ),
+        SettingsGroup(
+            AppStrings.pick("Lưới ảnh", "Photo grid"),
+            AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
+            listOf(
+                KEY_PINCH_SENSITIVITY, KEY_PINCH_DURATION, KEY_OVERSCROLL_SENSITIVITY,
+                KEY_PILL_WEIGHT, KEY_PILL_RADIUS, KEY_HAPTIC_STRENGTH
+            )
+        ),
+        SettingsGroup(
+            AppStrings.pick("Đường cong zoom", "Zoom curve"),
+            AppStrings.pick("Kéo hai chấm để chỉnh animation đổi lưới", "Drag two dots to shape the grid animation"),
+            emptyList(),
+            curveKeys = listOf(KEY_PINCH_X1, KEY_PINCH_Y1, KEY_PINCH_X2, KEY_PINCH_Y2)
+        ),
+        SettingsGroup(
+            AppStrings.pick("Gỡ lỗi (tạm thời)", "Debug (temporary)"),
+            AppStrings.pick("Số liệu khung hình", "Frame timings"),
+            listOf(KEY_FRAME_STATS)
+        ),
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -307,6 +351,7 @@ class SettingsActivity : ComponentActivity() {
                 initial = { prefs.getInt(it.key, it.default) },
                 onChange = { spec, value -> prefs.edit().putInt(spec.key, value).apply() },
                 licenses = licenses,
+                groups = buildGroups(),
                 nav = nav
             )
         }

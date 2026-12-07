@@ -13,7 +13,7 @@ object DockSettings {
     const val DEFAULT_LABEL_SIZE_SP = 12
     const val DEFAULT_HEADER_BLUR_DP = 18
     const val DEFAULT_ICON_OFFSET_DP = -8
-    const val DEFAULT_TITLE_WEIGHT = 700
+    const val DEFAULT_TITLE_WEIGHT = 800
     const val DEFAULT_LABEL_WEIGHT = 550
     const val DEFAULT_SELECT_WEIGHT = 475
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
