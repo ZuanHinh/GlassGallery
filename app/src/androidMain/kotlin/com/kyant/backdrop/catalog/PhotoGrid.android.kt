@@ -927,7 +927,7 @@ actual fun PhotoGrid(
         }
 
         val direction = if (dRaw < 0f) -1 else 1
-        val target = (main + direction).takeIf { frac > 0.02f && it in COLUMN_LEVELS.indices }
+        val target = (main + direction).takeIf { frac > 0.003f && it in COLUMN_LEVELS.indices }
         if (target != pinchTarget) {
             pinchTarget = target
             pinchGeo = null
@@ -960,6 +960,16 @@ actual fun PhotoGrid(
             }
         }
         jobs[0] = scope.launch {
+            if (target != null && pinchTarget == target) {
+                // A very quick, light pinch: the next grid may still be getting into place
+                var waited = 0
+                while (waited < 40 && pinchTarget == target &&
+                    !(pinchSynced && pinchGeo.let { it != null && (it.measured || it.toLevel < it.fromLevel) })
+                ) {
+                    withFrameNanos { }
+                    waited++
+                }
+            }
             if (target != null && pinchSynced) {
                 // Letting go part-way still goes where the fingers were heading (like Oppo)
                 val commit = true // any pinch, however light, changes the view
