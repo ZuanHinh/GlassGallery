@@ -843,6 +843,7 @@ actual fun PhotoGrid(
     }
 
     val pendingBase = remember { intArrayOf(-1) }
+    val peak = remember { floatArrayOf(0f) } // furthest the zoom got during this pinch
 
     fun onPinchStart(center: Offset) {
         pinchActive.value = true
@@ -860,6 +861,7 @@ actual fun PhotoGrid(
             jobs[1]?.cancel()
             startOffset[0] = 0f
             anchorIdx[0] = -1
+            peak[0] = 0f
             pivot[0] = center.x
             pivot[1] = center.y
             pinchTarget = null
@@ -927,8 +929,12 @@ actual fun PhotoGrid(
         }
 
         val direction = if (dRaw < 0f) -1 else 1
-        val target = (main + direction).takeIf { frac > 0.003f && it in COLUMN_LEVELS.indices }
+        // Lifting two fingers always nudges the distance between them, which used to bring a
+        // light pinch back to zero right before release: once a target is chosen it is kept
+        val wanted = (main + direction).takeIf { it in COLUMN_LEVELS.indices }
+        val target = if (frac > 0.003f) wanted else pinchTarget
         if (target != pinchTarget) {
+            peak[0] = 0f
             pinchTarget = target
             pinchGeo = null
             pinchSynced = false
@@ -947,6 +953,7 @@ actual fun PhotoGrid(
         }
         // The fade follows the fingers and never completes until they are lifted
         pinchProgress = if (target == null) 0f else frac.coerceIn(0f, 0.999f)
+        if (target != null && pinchProgress > peak[0]) peak[0] = pinchProgress
     }
 
     fun onPinchEnd() {
@@ -972,7 +979,7 @@ actual fun PhotoGrid(
             }
             if (target != null && pinchSynced) {
                 // Letting go part-way still goes where the fingers were heading (like Oppo)
-                val commit = true // any pinch, however light, changes the view
+                val commit = peak[0] > 0.02f || pinchProgress > 0.02f // any real pinch, however light, changes the view
                 val to = if (commit) 1f else 0f
                 val ms = DockSettings.pinchDurationMs.toInt().coerceAtLeast(120) // always the configured time
                 val ease = CubicBezierEasing(
