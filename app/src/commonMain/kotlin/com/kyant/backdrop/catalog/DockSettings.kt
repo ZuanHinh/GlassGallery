@@ -28,6 +28,7 @@ object DockSettings {
     const val DEFAULT_PILL_WEIGHT = 500
     const val DEFAULT_PINCH_SENSITIVITY = 100
     const val DEFAULT_TAB_FADE_PERCENT = 20
+    const val DEFAULT_HOLD_SCALE_PERCENT = 200
     const val DEFAULT_THUMB_BLUR_DP = 8
     const val DEFAULT_COLOR_FADE_MS = 450
     const val DEFAULT_TAB_LIFT_PERCENT = 15
@@ -134,6 +135,8 @@ object DockSettings {
     var thumbBlurDp by mutableFloatStateOf(DEFAULT_THUMB_BLUR_DP.toFloat())
     /** Time for the dock to change between its over-photos and plain colours */
     var colorFadeMs by mutableFloatStateOf(DEFAULT_COLOR_FADE_MS.toFloat())
+    /** How big a held photo grows (100% = its own size) */
+    var holdScalePercent by mutableFloatStateOf(DEFAULT_HOLD_SCALE_PERCENT.toFloat())
     var tabFadePercent by mutableFloatStateOf(DEFAULT_TAB_FADE_PERCENT.toFloat())
     /** ...and how much it is lifted towards white */
     var tabLiftPercent by mutableFloatStateOf(DEFAULT_TAB_LIFT_PERCENT.toFloat())

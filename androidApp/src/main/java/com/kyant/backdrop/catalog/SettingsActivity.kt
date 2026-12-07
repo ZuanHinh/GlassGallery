@@ -56,6 +56,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_COLOR_FADE_MS, 0, 1500, "ms"
         ),
         SettingSpec(
+            KEY_HOLD_SCALE,
+            AppStrings.pick("Độ phóng to khi ấn giữ ảnh", "Zoom of a held photo"),
+            AppStrings.pick("phóng to khi giữ", "hold zoom"),
+            AppStrings.pick("Ấn giữ ảnh ở dạng 5 / 3 / 1 ảnh một hàng thì ảnh rung rồi phóng to. 100% = không phóng; 200% = gấp đôi (tối đa là vừa bề ngang màn hình).", "Press and hold a photo at 5 / 3 / 1 per row: it shakes then grows. 100% = no growth; 200% = twice the size (at most the screen width)."),
+            DockSettings.DEFAULT_HOLD_SCALE_PERCENT, 100, 300, "%"
+        ),
+        SettingSpec(
             KEY_TAB_FADE,
             AppStrings.pick("Độ trong suốt chữ xanh khi có ảnh phía sau dock", "Blue label transparency over photos"),
             AppStrings.pick("trong suốt chữ xanh", "tab fade"),
@@ -315,7 +322,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Lưới ảnh", "Photo grid"),
             AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
             listOf(
-                KEY_PINCH_SENSITIVITY, KEY_PINCH_DURATION, KEY_OVERSCROLL_SENSITIVITY,
+                KEY_PINCH_SENSITIVITY, KEY_PINCH_DURATION, KEY_HOLD_SCALE, KEY_OVERSCROLL_SENSITIVITY,
                 KEY_PILL_WEIGHT, KEY_PILL_RADIUS, KEY_HAPTIC_STRENGTH
             )
         ),
@@ -402,6 +409,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_HOLD_SCALE = "hold_scale_percent"
         const val KEY_THUMB_BLUR = "thumb_blur_dp"
         const val KEY_COLOR_FADE = "color_fade_ms"
         const val KEY_TAB_LIFT = "tab_lift_percent"

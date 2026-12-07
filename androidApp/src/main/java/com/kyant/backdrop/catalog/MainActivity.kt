@@ -129,6 +129,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.colorFadeMs = prefs.getInt(
             SettingsActivity.KEY_COLOR_FADE, DockSettings.DEFAULT_COLOR_FADE_MS
         ).toFloat()
+        DockSettings.holdScalePercent = prefs.getInt(
+            SettingsActivity.KEY_HOLD_SCALE, DockSettings.DEFAULT_HOLD_SCALE_PERCENT
+        ).toFloat()
         DockSettings.tabFadePercent = prefs.getInt(
             SettingsActivity.KEY_TAB_FADE, DockSettings.DEFAULT_TAB_FADE_PERCENT
         ).toFloat()

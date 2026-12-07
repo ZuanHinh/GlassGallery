@@ -18,6 +18,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -261,6 +263,77 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, live: () -> CellInfo?, prog
                 } else {
                     if (back) drawRect(gridBackdrop, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
                     drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
+                }
+            }
+    )
+}
+
+/**
+ * The photo held down (5 / 3 / 1 per row): it shakes, first slides out from under the header or the
+ * dock if it would end up there, then grows. It grows from the side it is on (left stays left,
+ * right stays right, middle grows both ways).
+ */
+@Composable
+private fun HoldPhoto(
+    photo: Photo, level: Int, cell: FloatArray, t: () -> Float, releasing: () -> Boolean,
+    topPx: Float, bottomPx: Float
+) {
+    val density = LocalDensity.current
+    val radius = with(density) { cornerFor(level).dp.toPx() }
+    val extra = with(density) { 6.dp.toPx() }
+    Spacer(
+        Modifier
+            .fillMaxSize()
+            .drawBehind {
+                thumbVersion.intValue
+                val tt = t().coerceIn(0f, 1f)
+                val img = cachedAtLeast(photo.id, level) ?: cachedThumb(photo.id, level) ?: return@drawBehind
+                val cx0 = cell[0]; val cy0 = cell[1]; val cw = cell[2]; val ch = cell[3]
+                if (cw < 1f || ch < 1f) return@drawBehind
+                val sMax = min(size.width / cw, (size.height - topPx - bottomPx) / ch)
+                val s = (DockSettings.holdScalePercent / 100f).coerceIn(1f, max(1f, sMax))
+                val h1 = ch * s
+                val cyc = cy0 + ch / 2f
+                var cyF = cyc
+                if (cyF - h1 / 2f < topPx) cyF = topPx + h1 / 2f
+                if (cyF + h1 / 2f > size.height - bottomPx) cyF = size.height - bottomPx - h1 / 2f
+                val moveT = FastOutSlowInEasing.transform((tt / 0.3f).coerceIn(0f, 1f))
+                val scaleT = FastOutSlowInEasing.transform(((tt - 0.3f) / 0.7f).coerceIn(0f, 1f))
+                val cy = cyc + (cyF - cyc) * moveT
+                val w = cw * (1f + (s - 1f) * scaleT)
+                val h = ch * (1f + (s - 1f) * scaleT)
+                val x = when {
+                    cx0 <= 2f -> cx0
+                    cx0 + cw >= size.width - 2f -> cx0 + cw - w
+                    else -> cx0 + cw / 2f - w / 2f
+                }
+                val y = cy - h / 2f
+                val shake = if (releasing()) 0f
+                else kotlin.math.sin(tt * 2f * Math.PI.toFloat() * 6f) * (1f - tt) * 2.5f
+                val r = radius + extra * scaleT
+                val scale = max(w / img.width, h / img.height)
+                val sw = (w / scale).roundToInt().coerceIn(1, img.width)
+                val sh = (h / scale).roundToInt().coerceIn(1, img.height)
+                rotate(shake, pivot = Offset(x + w / 2f, y + h / 2f)) {
+                    for (i in 1..4) {
+                        val e = i * extra * 0.5f * scaleT
+                        drawRoundRect(
+                            Color.Black.copy(alpha = 0.07f * scaleT),
+                            Offset(x - e, y - e + extra * 0.4f * scaleT),
+                            androidx.compose.ui.geometry.Size(w + 2 * e, h + 2 * e),
+                            CornerRadius(r + e)
+                        )
+                    }
+                    val path = Path().apply { addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(r))) }
+                    clipPath(path) {
+                        if (img.hasAlpha) drawRect(gridBackdrop, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
+                        drawImage(
+                            img, IntOffset((img.width - sw) / 2, (img.height - sh) / 2), IntSize(sw, sh),
+                            IntOffset(x.roundToInt(), y.roundToInt()),
+                            IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
+                            filterQuality = FilterQuality.Low
+                        )
+                    }
                 }
             }
     )
@@ -656,6 +729,14 @@ actual fun PhotoGrid(
     // pull is followed here (same rubber band), and settles back when the finger lifts
     var fitOffset by remember { mutableFloatStateOf(0f) }
     val fitJob = remember { arrayOfNulls<Job>(1) }
+    // Press-and-hold preview (5, 3, 1 per row): the held photo shakes, slides clear of the header /
+    // dock if needed and grows. holdT runs 0..1 while growing, back to 0 on release.
+    var holdIdx by remember { mutableIntStateOf(-1) }
+    var holdLevel by remember { mutableIntStateOf(0) }
+    var holdT by remember { mutableFloatStateOf(0f) }
+    var holdReleasing by remember { mutableStateOf(false) }
+    val holdCell = remember { FloatArray(4) }
+    val holdJob = remember { arrayOfNulls<Job>(1) }
     // The list must not move under the hands while two fingers are down
     var pinchFrozen by remember { mutableStateOf(false) }
     val bounceJob = remember { arrayOfNulls<Job>(1) }
@@ -1010,6 +1091,39 @@ actual fun PhotoGrid(
         }
     }
 
+    fun startHold(cell: CellInfo, level: Int) {
+        holdJob[0]?.cancel()
+        holdCell[0] = cell.offset.x.toFloat(); holdCell[1] = cell.offset.y.toFloat()
+        holdCell[2] = cell.size.width.toFloat(); holdCell[3] = cell.size.height.toFloat()
+        holdLevel = level
+        holdIdx = cell.index
+        holdReleasing = false
+        holdT = 0f
+        holdJob[0] = scope.launch {
+            animate(0f, 1f, animationSpec = tween(700, easing = LinearEasing)) { v, _ -> holdT = v }
+        }
+    }
+
+    fun endHold() {
+        holdJob[0]?.cancel()
+        holdReleasing = true
+        holdJob[0] = scope.launch {
+            animate(holdT, 0f, animationSpec = tween(240, easing = FastOutSlowInEasing)) { v, _ -> holdT = v }
+            holdIdx = -1
+            holdT = 0f
+            holdReleasing = false
+        }
+    }
+
+    // Tap on 20 / 10 per row: zoom one level in around the finger, like a small pinch that is let go
+    fun tapZoom(pos: Offset) {
+        if (pinchTarget != null || pinchFrozen) return
+        onPinchStart(pos)
+        val sens = (DockSettings.pinchSensitivityPercent / 100f).coerceAtLeast(0.05f)
+        onPinchScale(1.35f.pow(0.08f / sens))
+        onPinchEnd()
+    }
+
     // Scrollbar on the right (press and hold the thumb, then drag)
     val scroller = remember { FastScroller() }
     scroller.state = gridStates[controller.levelIndex]
@@ -1026,6 +1140,50 @@ actual fun PhotoGrid(
     Box(
         modifier
             .onSizeChanged { scroller.heightPx = it.height.toFloat() }
+            .pointerInput(Unit) {
+                // Tap (10 / 20 per row) and press-and-hold (5 / 3 / 1 per row). Watches in the Initial
+                // pass: it only consumes once a hold has begun, so scrolling and pinching are untouched.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val lvl = controller.levelIndex
+                    val startPos = down.position
+                    if (pinchFrozen || pinchTarget != null || holdIdx >= 0 ||
+                        startPos.x > size.width - scroller.edgePx
+                    ) return@awaitEachGesture
+                    val slop = viewConfiguration.touchSlop
+                    val result = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        var out = 0 // 1 = finger lifted (a tap), 2 = moved or a second finger came
+                        while (out == 0) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            val pr = ev.changes.filter { it.pressed }
+                            out = when {
+                                pr.size >= 2 -> 2
+                                pr.isEmpty() -> 1
+                                (pr[0].position - startPos).getDistance() > slop -> 2
+                                else -> 0
+                            }
+                        }
+                        out
+                    }
+                    if (result == 1) {
+                        if (lvl >= 3) tapZoom(startPos)
+                    } else if (result == null && lvl <= 2) {
+                        val cell = gridStates[lvl].layoutInfo.visibleItemsInfo.firstOrNull {
+                            startPos.x >= it.offset.x && startPos.x < it.offset.x + it.size.width &&
+                                startPos.y >= it.offset.y && startPos.y < it.offset.y + it.size.height
+                        }
+                        if (cell != null && cell.index in photos.indices) {
+                            startHold(cell, lvl)
+                            do {
+                                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                if (ev.changes.count { it.pressed } >= 2) break
+                                ev.changes.forEach { it.consume() }
+                            } while (ev.changes.any { it.pressed })
+                            endHold()
+                        }
+                    }
+                }
+            }
             .pointerInput(Unit) {
                 // Rubber band for lists that already fit the screen. Watches in the Initial pass and
                 // never consumes, so the list's own scrolling cannot starve it of events.
@@ -1151,13 +1309,20 @@ actual fun PhotoGrid(
         val geoNow = pinchGeo
         val zooming = geoNow != null && pinchTarget != null && pinchSynced &&
             (geoNow.measured || geoNow.toLevel < geoNow.fromLevel)
-        hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else -1
+        hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else holdIdx
         if (zooming && geoNow!!.anchored && geoNow.photoIndex in photos.indices) {
             val srcState = gridStates[geoNow.fromLevel]
             AnchorPhoto(
                 photos[geoNow.photoIndex], geoNow,
                 live = { srcState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == geoNow.photoIndex } }
             ) { pinchProgress }
+        }
+        if (holdIdx in photos.indices) {
+            HoldPhoto(
+                photos[holdIdx], holdLevel, holdCell, { holdT }, { holdReleasing },
+                with(density) { contentPadding.calculateTopPadding().toPx() },
+                with(density) { contentPadding.calculateBottomPadding().toPx() }
+            )
         }
         FastScrollThumb(scroller)
         if (releaseDebug.isNotEmpty()) {
