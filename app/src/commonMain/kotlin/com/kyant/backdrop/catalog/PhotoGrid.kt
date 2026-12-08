@@ -108,7 +108,7 @@ class PhotoGridController {
     var viewer by mutableStateOf<ViewerRequest?>(null)
 
     /** The held-photo preview, drawn above everything (set by the photo grid). */
-    var holdOverlay by mutableStateOf<(@androidx.compose.runtime.Composable () -> Unit)?>(null)
+    var holdOverlay by mutableStateOf<(@androidx.compose.runtime.Composable (com.kyant.backdrop.Backdrop) -> Unit)?>(null)
     var didInitialScroll: Boolean = false
     var photoCache: Any? = null
 

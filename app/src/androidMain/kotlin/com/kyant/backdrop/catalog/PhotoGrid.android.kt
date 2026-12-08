@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.Column
@@ -136,7 +137,8 @@ private class Photo(
     val orientation: Int,
     val dateMillis: Long,
     val width: Int,
-    val height: Int
+    val height: Int,
+    val isVideo: Boolean = false
 ) {
     /** Width / height as displayed (after rotation), kept between 9:21 and 21:9. */
     val aspect: Float
@@ -278,7 +280,7 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, live: () -> CellInfo?, prog
  */
 private fun holdFinalRect(
     cell: FloatArray, aspect: Float, level: Int, w0: Float, h0: Float,
-    topPx: Float, bottomPx: Float, out: FloatArray
+    topPx: Float, bottomPx: Float, menuH: Float, gap: Float, out: FloatArray
 ) {
     val cw = cell[2]; val cx0 = cell[0]; val cy0 = cell[1]; val ch = cell[3]
     val a = aspect.coerceIn(9f / 21f, 21f / 9f)
@@ -287,7 +289,7 @@ private fun holdFinalRect(
     val short = (w0 / 5f) * DockSettings.holdScalePercent / 100f
     var w = if (a >= 1f) short * a else short
     var h = w / a
-    val availH = (h0 - topPx - bottomPx).coerceAtLeast(1f)
+    val availH = (h0 - topPx - bottomPx - menuH - gap).coerceAtLeast(1f)
     val availW = (w0 - 2f * topPx).coerceAtLeast(1f) // the same fixed gap on the left and right
     if (h > availH) { h = availH; w = h * a }
     if (w > availW) { w = availW; h = w / a }
@@ -296,9 +298,12 @@ private fun holdFinalRect(
         cx0 + cw >= w0 - 2f && cx0 > 2f -> cx0 + cw - w
         else -> cx0 + cw / 2f - w / 2f
     }.coerceIn(topPx, (w0 - topPx - w).coerceAtLeast(topPx))
-    val cyc = cy0 + ch / 2f
-    val cy = cyc.coerceIn(topPx + h / 2f, (h0 - bottomPx - h / 2f).coerceAtLeast(topPx + h / 2f))
-    out[0] = x; out[1] = cy - h / 2f; out[2] = w; out[3] = h
+    // Stays on its own row; only if the photo and the menu under it would run off the bottom
+    // does the whole block move up
+    var top = cy0 + ch / 2f - h / 2f
+    top = min(top, h0 - bottomPx - (h + gap + menuH))
+    top = max(top, topPx)
+    out[0] = x; out[1] = top; out[2] = w; out[3] = h
 }
 
 /**
@@ -309,13 +314,20 @@ private fun holdFinalRect(
 @Composable
 private fun HoldPhoto(
     photo: Photo, level: Int, cell: FloatArray, t: () -> Float, releasing: () -> Boolean,
-    topPx: Float, bottomPx: Float, onDismiss: () -> Unit
+    topPx: Float, bottomPx: Float, backdrop: com.kyant.backdrop.Backdrop,
+    onAction: (Int) -> Unit, onDismiss: () -> Unit
 ) {
     val density = LocalDensity.current
+    val menuW = with(density) { HOLD_MENU_WIDTH_DP.dp.toPx() }
+    val menuH = with(density) { HOLD_MENU_HEIGHT_DP.dp.toPx() }
+    val menuGap = with(density) { 10.dp.toPx() }
     val r0 = with(density) { cornerFor(level).dp.toPx() }
     val r1 = with(density) { DockSettings.holdRadiusDp.dp.toPx() }
     val extra = with(density) { 6.dp.toPx() }
     val fin = remember { FloatArray(4) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val sw0 = constraints.maxWidth.toFloat()
+    val sh0 = constraints.maxHeight.toFloat()
     Spacer(
         Modifier
             .fillMaxSize()
@@ -324,7 +336,7 @@ private fun HoldPhoto(
                     val d = awaitFirstDown()
                     val up = waitForUpOrCancellation()
                     if (up != null && !releasing()) {
-                        holdFinalRect(cell, photo.aspect, level, size.width.toFloat(), size.height.toFloat(), topPx, bottomPx, fin)
+                        holdFinalRect(cell, photo.aspect, level, size.width.toFloat(), size.height.toFloat(), topPx, bottomPx, menuH, menuGap, fin)
                         val p = d.position
                         val inside = p.x >= fin[0] && p.x <= fin[0] + fin[2] && p.y >= fin[1] && p.y <= fin[1] + fin[3]
                         if (!inside) onDismiss()
@@ -337,7 +349,7 @@ private fun HoldPhoto(
                 val img = cachedAtLeast(photo.id, level) ?: cachedThumb(photo.id, level) ?: return@drawBehind
                 val cx0 = cell[0]; val cw = cell[2]; val ch = cell[3]
                 if (cw < 1f || ch < 1f) return@drawBehind
-                holdFinalRect(cell, photo.aspect, level, size.width, size.height, topPx, bottomPx, fin)
+                holdFinalRect(cell, photo.aspect, level, size.width, size.height, topPx, bottomPx, menuH, menuGap, fin)
                 val cyc = cell[1] + ch / 2f
                 val cyF = fin[1] + fin[3] / 2f
                 // One progress (already eased by the animation) drives dimming, sliding and growing
@@ -379,6 +391,34 @@ private fun HoldPhoto(
                 }
             }
     )
+    // The Liquid Glass menu grows out under the photo
+    val tNow = t().coerceIn(0f, 1f)
+    if (tNow > 0.02f) {
+        holdFinalRect(cell, photo.aspect, level, sw0, sh0, topPx, bottomPx, menuH, menuGap, fin)
+        val cyc = cell[1] + cell[3] / 2f
+        val cyF = fin[1] + fin[3] / 2f
+        val cyT = cyc + (cyF - cyc) * tNow
+        val hT = cell[3] + (fin[3] - cell[3]) * tNow
+        val wT = cell[2] + (fin[2] - cell[2]) * tNow
+        val xT = cell[0] + (fin[0] - cell[0]) * tNow
+        val mx = (xT + wT / 2f - menuW / 2f).coerceIn(topPx, (sw0 - topPx - menuW).coerceAtLeast(topPx))
+        val my = cyT + hT / 2f + menuGap * tNow
+        HoldMenu(
+            backdrop,
+            Modifier
+                .offset { IntOffset(mx.roundToInt(), my.roundToInt()) }
+                .width(HOLD_MENU_WIDTH_DP.dp)
+                .graphicsLayer {
+                    val k = t().coerceIn(0f, 1f)
+                    alpha = ((k - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                    val sc = 0.5f + 0.5f * k
+                    scaleX = sc; scaleY = sc
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                },
+            onAction
+        )
+    }
+    }
 }
 
 /** Photos per row for each zoom level, from the biggest photos to the smallest. */
@@ -504,10 +544,14 @@ private fun cachedAtLeast(id: Long, level: Int): ImageBitmap? {
 private fun readPermissions(): Array<String> = when {
     Build.VERSION.SDK_INT >= 34 -> arrayOf(
         Manifest.permission.READ_MEDIA_IMAGES,
+        Manifest.permission.READ_MEDIA_VIDEO,
         Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
     )
 
-    Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+    Build.VERSION.SDK_INT >= 33 -> arrayOf(
+        Manifest.permission.READ_MEDIA_IMAGES,
+        Manifest.permission.READ_MEDIA_VIDEO
+    )
     else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
 }
 
@@ -516,10 +560,11 @@ private fun hasPhotoAccess(context: Context): Boolean {
         context.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
     return when {
         Build.VERSION.SDK_INT >= 34 ->
-            granted(Manifest.permission.READ_MEDIA_IMAGES) ||
+            granted(Manifest.permission.READ_MEDIA_IMAGES) || granted(Manifest.permission.READ_MEDIA_VIDEO) ||
                 granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
 
-        Build.VERSION.SDK_INT >= 33 -> granted(Manifest.permission.READ_MEDIA_IMAGES)
+        Build.VERSION.SDK_INT >= 33 ->
+            granted(Manifest.permission.READ_MEDIA_IMAGES) || granted(Manifest.permission.READ_MEDIA_VIDEO)
         else -> granted(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
 }
@@ -557,6 +602,42 @@ private fun queryPhotos(context: Context): List<Photo> {
                             ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L),
                         if (widthCol >= 0) c.getInt(widthCol) else 0,
                         if (heightCol >= 0) c.getInt(heightCol) else 0
+                    )
+                )
+            }
+        }
+    } catch (_: Exception) {
+    }
+    // Videos sit in the same grid, mixed in by date
+    try {
+        val vc = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val vp = ArrayList<String>().apply {
+            add(MediaStore.Video.Media._ID)
+            add(MediaStore.Video.Media.DATE_TAKEN)
+            add(MediaStore.Video.Media.DATE_ADDED)
+            add(MediaStore.Video.Media.WIDTH)
+            add(MediaStore.Video.Media.HEIGHT)
+            if (Build.VERSION.SDK_INT >= 30) add(MediaStore.MediaColumns.ORIENTATION)
+        }.toTypedArray()
+        context.contentResolver.query(vc, vp, null, null, null)?.use { c ->
+            val idCol = c.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+            val takenCol = c.getColumnIndex(MediaStore.Video.Media.DATE_TAKEN)
+            val addedCol = c.getColumnIndex(MediaStore.Video.Media.DATE_ADDED)
+            val widthCol = c.getColumnIndex(MediaStore.Video.Media.WIDTH)
+            val heightCol = c.getColumnIndex(MediaStore.Video.Media.HEIGHT)
+            val orientationCol = c.getColumnIndex(MediaStore.MediaColumns.ORIENTATION)
+            while (c.moveToNext()) {
+                val id = c.getLong(idCol)
+                result.add(
+                    Photo(
+                        id,
+                        ContentUris.withAppendedId(vc, id),
+                        if (orientationCol >= 0) c.getInt(orientationCol) else 0,
+                        (if (takenCol >= 0) c.getLong(takenCol) else 0L).takeIf { it > 0 }
+                            ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L),
+                        if (widthCol >= 0) c.getInt(widthCol) else 0,
+                        if (heightCol >= 0) c.getInt(heightCol) else 0,
+                        true
                     )
                 )
             }
@@ -635,6 +716,7 @@ private fun trimThumbDir(context: Context) {
 private fun loadThumbnailUncached(context: Context, photo: Photo, edge: Int, hardware: Boolean): Bitmap? {
     // Small sizes: the system's ready-made thumbnails are the cheapest (cached, tiny files)
     if (edge < fullWidthPx) loadThumbnailBasic(context, photo, edge)?.let { return it }
+    if (photo.isVideo) return loadThumbnailBasic(context, photo, edge)
     if (Build.VERSION.SDK_INT >= 28) {
         try {
             return ImageDecoder.decodeBitmap(
@@ -662,6 +744,11 @@ private fun loadThumbnailUncached(context: Context, photo: Photo, edge: Int, har
 private fun loadThumbnailBasic(context: Context, photo: Photo, edge: Int): Bitmap? = try {
     if (Build.VERSION.SDK_INT >= 29) {
         context.contentResolver.loadThumbnail(photo.uri, Size(edge, edge), null)
+    } else if (photo.isVideo) {
+        @Suppress("DEPRECATION")
+        MediaStore.Video.Thumbnails.getThumbnail(
+            context.contentResolver, photo.id, MediaStore.Video.Thumbnails.MINI_KIND, null
+        )
     } else {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(photo.uri)?.use {
@@ -700,7 +787,18 @@ actual fun PhotoGrid(
 
     // Ask once when the library is first shown
     LaunchedEffect(Unit) {
-        if (!hasPhotoAccess(context)) permissionLauncher.launch(readPermissions())
+        if (!hasPhotoAccess(context)) {
+            permissionLauncher.launch(readPermissions())
+        } else if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED
+        ) {
+            // Photos were allowed before videos were added: ask once more, for videos
+            val prefs = context.getSharedPreferences("gallery_state", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("asked_video", false)) {
+                prefs.edit().putBoolean("asked_video", true).apply()
+                permissionLauncher.launch(readPermissions())
+            }
+        }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -1413,11 +1511,17 @@ actual fun PhotoGrid(
         val marginPx = with(density) { DockSettings.holdMarginDp.dp.toPx() }
         LaunchedEffect(holdActive) {
             controller.holdOverlay = if (holdActive) {
-                {
+                { bd ->
                     if (holdIdx in photos.indices) {
                         HoldPhoto(
                             photos[holdIdx], holdLevel, holdCell, { holdT }, { holdReleasing },
-                            marginPx, marginPx, onDismiss = { endHold() }
+                            marginPx, marginPx, bd,
+                            onAction = { a ->
+                                val ph = photos.getOrNull(holdIdx)
+                                if (ph != null) holdAction(context, ph, a)
+                                if (a == HOLD_COPY || a == HOLD_SHARE) endHold()
+                            },
+                            onDismiss = { endHold() }
                         )
                     }
                 }
@@ -2106,4 +2210,26 @@ private fun loadFullImage(context: Context, photo: Photo): ImageBitmap? = try {
     }.asImageBitmap()
 } catch (e: Throwable) {
     try { loadThumbnailBasic(context, photo, 2048)?.asImageBitmap() } catch (e2: Throwable) { null }
+}
+
+
+/** What the held photo's menu entries do so far: copy and share work, the rest come later. */
+private fun holdAction(context: Context, photo: Photo, action: Int) {
+    try {
+        when (action) {
+            HOLD_COPY -> {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newUri(context.contentResolver, "media", photo.uri))
+            }
+            HOLD_SHARE -> {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = if (photo.isVideo) "video/*" else "image/*"
+                    putExtra(android.content.Intent.EXTRA_STREAM, photo.uri)
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+    } catch (_: Throwable) {
+    }
 }
