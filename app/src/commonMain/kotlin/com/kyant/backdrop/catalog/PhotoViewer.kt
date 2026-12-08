@@ -78,6 +78,8 @@ class ViewerRequest(
     val aspect: Float,
     /** Corner radius (dp) of the cell. */
     val cornerDp: Float,
+    /** Strength (0..1) of the dimming that was behind the photo when it opened from a hold. */
+    val startDim: Float = 0f,
     /** e.g. "14 tháng 12" or "Ngày 14 tháng 12, 2024". */
     val dateText: String,
     /** e.g. "08:16". */
@@ -256,6 +258,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     )
                 }
                 .drawBehind {
+                    if (req.startDim > 0f) drawRect(bgBase.copy(alpha = req.startDim * (1f - t)))
                     drawRect(bg.copy(alpha = t))
                     val img = full ?: req.image() ?: return@drawBehind
                     val cx = req.cell[0]; val cy = req.cell[1]; val cw = req.cell[2]; val ch = req.cell[3]

@@ -32,6 +32,11 @@ object DockSettings {
     const val DEFAULT_HOLD_DIM_PERCENT = 80
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
+    const val DEFAULT_HOLD_MENU_BLUR_V = 8
+    const val DEFAULT_HOLD_MENU_LIGHT_V = 100
+    const val DEFAULT_HOLD_MENU_DARK_V = 11
+    const val DEFAULT_HOLD_DRAG_RESIST_V = 50
+    const val DEFAULT_HOLD_DRAG_SPEED_V = 1800
     const val DEFAULT_DEBUG_HUD = 0
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
     const val DEFAULT_HOLD_OPEN_V = 350
@@ -192,6 +197,11 @@ object DockSettings {
     var viewerLine2Size by mutableFloatStateOf(DEFAULT_VIEWER_L2_SIZE_V.toFloat())
     var debugHud by mutableFloatStateOf(DEFAULT_DEBUG_HUD.toFloat())
     var viewerLineGapDp by mutableFloatStateOf(DEFAULT_VIEWER_LINE_GAP_DP.toFloat())
+    var holdMenuBlurDp by mutableFloatStateOf(DEFAULT_HOLD_MENU_BLUR_V.toFloat())
+    var holdMenuLightGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_LIGHT_V.toFloat())
+    var holdMenuDarkGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_DARK_V.toFloat())
+    var holdDragResistPercent by mutableFloatStateOf(DEFAULT_HOLD_DRAG_RESIST_V.toFloat())
+    var holdDragSpeedDpS by mutableFloatStateOf(DEFAULT_HOLD_DRAG_SPEED_V.toFloat())
     var holdMs by mutableFloatStateOf(DEFAULT_HOLD_MS.toFloat())
     var holdRadiusDp by mutableFloatStateOf(DEFAULT_HOLD_RADIUS_DP.toFloat())
     var holdScalePercent by mutableFloatStateOf(DEFAULT_HOLD_SCALE_PERCENT.toFloat())

@@ -175,6 +175,11 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerLine2Size = prefs.getInt(SettingsActivity.KEY_VIEWER_L2_SIZE, DockSettings.DEFAULT_VIEWER_L2_SIZE_V).toFloat()
         DockSettings.debugHud = prefs.getInt(SettingsActivity.KEY_DEBUG_HUD, DockSettings.DEFAULT_DEBUG_HUD).toFloat()
         DockSettings.viewerLineGapDp = prefs.getInt(SettingsActivity.KEY_VIEWER_LINE_GAP, DockSettings.DEFAULT_VIEWER_LINE_GAP_DP).toFloat()
+        DockSettings.holdMenuBlurDp = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_BLUR, DockSettings.DEFAULT_HOLD_MENU_BLUR_V).toFloat()
+        DockSettings.holdMenuLightGray = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_LIGHT, DockSettings.DEFAULT_HOLD_MENU_LIGHT_V).toFloat()
+        DockSettings.holdMenuDarkGray = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_DARK, DockSettings.DEFAULT_HOLD_MENU_DARK_V).toFloat()
+        DockSettings.holdDragResistPercent = prefs.getInt(SettingsActivity.KEY_HOLD_DRAG_RESIST, DockSettings.DEFAULT_HOLD_DRAG_RESIST_V).toFloat()
+        DockSettings.holdDragSpeedDpS = prefs.getInt(SettingsActivity.KEY_HOLD_DRAG_SPEED, DockSettings.DEFAULT_HOLD_DRAG_SPEED_V).toFloat()
         DockSettings.holdMarginDp = prefs.getInt(
             SettingsActivity.KEY_HOLD_MARGIN, DockSettings.DEFAULT_HOLD_MARGIN_DP
         ).toFloat()

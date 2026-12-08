@@ -259,6 +259,41 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_LINE_GAP_DP, 0, 24, "dp"
         ),
         SettingSpec(
+            KEY_HOLD_MENU_BLUR,
+            AppStrings.pick("Độ mờ bảng tùy chọn", "Menu blur"),
+            AppStrings.pick("mờ bảng", "menu blur"),
+            AppStrings.pick("Làm mờ phần nằm sau bảng tùy chọn khi ấn giữ ảnh.", "Blur behind the menu under a held photo."),
+            DockSettings.DEFAULT_HOLD_MENU_BLUR_V, 0, 40, "dp"
+        ),
+        SettingSpec(
+            KEY_HOLD_MENU_LIGHT,
+            AppStrings.pick("Độ sáng nền bảng (giao diện sáng)", "Menu brightness (light theme)"),
+            AppStrings.pick("sáng bảng (sáng)", "menu light"),
+            AppStrings.pick("0 = đen, 100 = trắng.", "0 = black, 100 = white."),
+            DockSettings.DEFAULT_HOLD_MENU_LIGHT_V, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_HOLD_MENU_DARK,
+            AppStrings.pick("Độ sáng nền bảng (giao diện tối)", "Menu brightness (dark theme)"),
+            AppStrings.pick("sáng bảng (tối)", "menu dark"),
+            AppStrings.pick("0 = đen, 100 = trắng.", "0 = black, 100 = white."),
+            DockSettings.DEFAULT_HOLD_MENU_DARK_V, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_HOLD_DRAG_RESIST,
+            AppStrings.pick("Độ nhẹ khi kéo ảnh đang giữ", "Drag lightness of a held photo"),
+            AppStrings.pick("nhẹ khi kéo", "drag lightness"),
+            AppStrings.pick("Ảnh đi theo tay bao nhiêu khi kéo (càng thấp lực cản càng nặng, ở mọi hướng).", "How much the photo follows the finger (lower = heavier resistance, in every direction)."),
+            DockSettings.DEFAULT_HOLD_DRAG_RESIST_V, 10, 100, "%"
+        ),
+        SettingSpec(
+            KEY_HOLD_DRAG_SPEED,
+            AppStrings.pick("Tốc độ kéo để thả ảnh ra ngoài", "Speed that starts drag and drop"),
+            AppStrings.pick("tốc độ thả", "drop speed"),
+            AppStrings.pick("Kéo nhanh hơn mức này thì ảnh thành kéo thả (drag & drop) sang app khác, bảng và nền tối biến mất.", "Dragging faster than this turns the photo into a system drag and drop; the menu and dimming vanish."),
+            DockSettings.DEFAULT_HOLD_DRAG_SPEED_V, 300, 6000, "dp/s"
+        ),
+        SettingSpec(
             KEY_TAB_FADE,
             AppStrings.pick("Độ trong suốt chữ xanh khi có ảnh phía sau dock", "Blue label transparency over photos"),
             AppStrings.pick("trong suốt chữ xanh", "tab fade"),
@@ -518,7 +553,8 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Ấn giữ ảnh", "Press and hold"),
             AppStrings.pick("Độ phóng to, độ tối xung quanh, rung, thời gian giữ, bo góc", "Zoom, dimming, shake, press time, corner radius"),
-            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_SHAKE, KEY_HOLD_MS, KEY_HOLD_OPEN, KEY_HOLD_CLOSE, KEY_HOLD_RADIUS)
+            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_SHAKE, KEY_HOLD_MS, KEY_HOLD_OPEN, KEY_HOLD_CLOSE, KEY_HOLD_RADIUS,
+                KEY_HOLD_MENU_BLUR, KEY_HOLD_MENU_LIGHT, KEY_HOLD_MENU_DARK, KEY_HOLD_DRAG_RESIST, KEY_HOLD_DRAG_SPEED)
         ),
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
@@ -615,6 +651,11 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_HOLD_MENU_BLUR = "hold_menu_blur_dp"
+        const val KEY_HOLD_MENU_LIGHT = "hold_menu_light_gray"
+        const val KEY_HOLD_MENU_DARK = "hold_menu_dark_gray"
+        const val KEY_HOLD_DRAG_RESIST = "hold_drag_resist"
+        const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
         const val KEY_HOLD_OPEN = "hold_open_ms"

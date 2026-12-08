@@ -119,6 +119,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import androidx.compose.ui.graphics.asAndroidBitmap
+import kotlin.math.hypot
+import kotlin.math.tanh
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.ln
@@ -273,6 +276,84 @@ private fun AnchorPhoto(photo: Photo, geo: PinchGeo, live: () -> CellInfo?, prog
 }
 
 /**
+ * Fingers on a held photo. The finger that started the hold, and any later touch, both report
+ * here: moving over the menu picks an entry (lifting selects it); moving elsewhere drags the
+ * photo with resistance; moving fast starts a system drag and drop.
+ */
+private class HoldTouch {
+    val photo = FloatArray(4) // final photo rect (px)
+    val menu = FloatArray(4) // final menu rect (px)
+    var density = 1f
+    var menuOpen = false
+    var hover by mutableIntStateOf(-1)
+    var offX by mutableFloatStateOf(0f)
+    var offY by mutableFloatStateOf(0f)
+    private var mode = 0 // 0 undecided, 1 menu, 2 drag
+    private var fromHold = false
+    private var start = Offset.Zero
+    private var anchor = Offset.Zero
+    private var dnd = false
+    private val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+    var onSelect: (Int) -> Unit = {}
+    var onOpen: () -> Unit = {}
+    var onDismiss: () -> Unit = {}
+    var onDrag: () -> Unit = {}
+    var onSettle: () -> Unit = {}
+
+    private fun inRect(r: FloatArray, p: Offset) =
+        p.x >= r[0] && p.x <= r[0] + r[2] && p.y >= r[1] && p.y <= r[1] + r[3]
+
+    private fun menuIndex(p: Offset) = holdMenuIndexAtDp((p.y - menu[1]) / density)
+
+    fun begin(p: Offset, hold: Boolean, time: Long) {
+        start = p; anchor = p; fromHold = hold; mode = 0; dnd = false; hover = -1
+        tracker.resetTracking()
+        tracker.addPosition(time, p)
+        if (!hold && menuOpen && inRect(menu, p)) {
+            mode = 1
+            hover = menuIndex(p)
+        }
+    }
+
+    fun move(p: Offset, time: Long, slop: Float) {
+        if (dnd) return
+        tracker.addPosition(time, p)
+        if (menuOpen && inRect(menu, p) && mode != 2) {
+            mode = 1
+            hover = menuIndex(p)
+            return
+        }
+        if (mode == 1) { hover = -1; return }
+        if (mode == 0 && (p - start).getDistance() > slop) { mode = 2; anchor = p }
+        if (mode == 2) {
+            val d = p - anchor
+            val len = d.getDistance()
+            if (len > 0f) {
+                val lim = 140f * density
+                val k = lim * tanh(len * DockSettings.holdDragResistPercent / 100f / lim) / len
+                offX = d.x * k; offY = d.y * k
+            }
+            val v = tracker.calculateVelocity()
+            if (hypot(v.x, v.y) / density > DockSettings.holdDragSpeedDpS) {
+                dnd = true
+                onDrag()
+            }
+        }
+    }
+
+    fun up(p: Offset) {
+        if (dnd) return
+        when (mode) {
+            1 -> { val h = hover; hover = -1; if (h >= 0) onSelect(h) }
+            2 -> onSettle()
+            else -> if (!fromHold) {
+                if (inRect(photo, p)) onOpen() else if (!inRect(menu, p)) onDismiss()
+            }
+        }
+    }
+}
+
+/**
  * Where a held photo ends up: its whole picture (at most 21:9 wide or 9:21 tall), sized from the
  * long side = the cell width x the zoom setting (1 per row uses the 3 per row cell size, because
  * its photo is already full width), sticking to the side it was on, pushed clear of the header
@@ -315,7 +396,7 @@ private fun holdFinalRect(
 private fun HoldPhoto(
     photo: Photo, level: Int, cell: FloatArray, t: () -> Float, releasing: () -> Boolean,
     topPx: Float, bottomPx: Float, backdrop: com.kyant.backdrop.Backdrop,
-    onAction: (Int) -> Unit, onDismiss: () -> Unit
+    touch: HoldTouch
 ) {
     val density = LocalDensity.current
     val menuW = with(density) { HOLD_MENU_WIDTH_DP.dp.toPx() }
@@ -325,24 +406,41 @@ private fun HoldPhoto(
     val r1 = with(density) { DockSettings.holdRadiusDp.dp.toPx() }
     val extra = with(density) { 6.dp.toPx() }
     val fin = remember { FloatArray(4) }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-    val sw0 = constraints.maxWidth.toFloat()
-    val sh0 = constraints.maxHeight.toFloat()
-    Spacer(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    val d = awaitFirstDown()
-                    val up = waitForUpOrCancellation()
-                    if (up != null && !releasing()) {
-                        holdFinalRect(cell, photo.aspect, level, size.width.toFloat(), size.height.toFloat(), topPx, bottomPx, menuH, menuGap, fin)
-                        val p = d.position
-                        val inside = p.x >= fin[0] && p.x <= fin[0] + fin[2] && p.y >= fin[1] && p.y <= fin[1] + fin[3]
-                        if (!inside) onDismiss()
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (releasing()) return@awaitEachGesture
+                    down.consume()
+                    touch.begin(down.position, false, down.uptimeMillis)
+                    val slop = viewConfiguration.touchSlop
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        ch.consume()
+                        if (ch.pressed) touch.move(ch.position, ch.uptimeMillis, slop)
+                        else { touch.up(ch.position); break }
                     }
                 }
             }
+    ) {
+    val sw0 = constraints.maxWidth.toFloat()
+    val sh0 = constraints.maxHeight.toFloat()
+    // Where the photo and the menu end up, for the finger to hit-test against
+    touch.density = density.density
+    holdFinalRect(cell, photo.aspect, level, sw0, sh0, topPx, bottomPx, menuH, menuGap, touch.photo)
+    run {
+        val p = touch.photo
+        touch.menu[0] = (p[0] + p[2] / 2f - menuW / 2f).coerceIn(topPx, (sw0 - topPx - menuW).coerceAtLeast(topPx))
+        touch.menu[1] = p[1] + p[3] + menuGap
+        touch.menu[2] = menuW
+        touch.menu[3] = menuH
+    }
+    Spacer(
+        Modifier
+            .fillMaxSize()
             .drawBehind {
                 thumbVersion.intValue
                 val tt = t().coerceIn(0f, 1f)
@@ -360,8 +458,10 @@ private fun HoldPhoto(
                 val cy = cyc + (cyF - cyc) * moveT
                 val w = cw + (fin[2] - cw) * scaleT
                 val h = ch + (fin[3] - ch) * scaleT
-                val x = cx0 + (fin[0] - cx0) * scaleT
-                val y = cy - h / 2f
+                val x0 = cx0 + (fin[0] - cx0) * scaleT
+                val x = x0 + touch.offX
+                val y = cy - h / 2f + touch.offY
+                touch.menuOpen = tt > 0.85f
                 // A short shake while it is pressed and sliding, then it holds still
                 val shake = 0f // no software shake: the phone's own vibration is enough
                 val r = r0 + (r1 - r0) * scaleT
@@ -415,7 +515,7 @@ private fun HoldPhoto(
                     scaleX = sc; scaleY = sc
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
                 },
-            onAction
+            hover = { touch.hover }
         )
     }
     }
@@ -1237,7 +1337,29 @@ actual fun PhotoGrid(
         }
     }
 
+    val touch = remember { HoldTouch() }
+    val settleJob = remember { arrayOfNulls<Job>(1) }
+    val hostView = androidx.compose.ui.platform.LocalView.current
+
+    fun openViewerAt(idx: Int, rect: FloatArray, corner: Float, lvl: Int, dim: Float) {
+        val ph = photos.getOrNull(idx) ?: return
+        controller.viewer = ViewerRequest(
+            index = idx,
+            cell = rect,
+            aspect = ph.aspect,
+            cornerDp = corner,
+            startDim = dim,
+            dateText = viewerDate(ph.dateMillis),
+            timeText = viewerTime(ph.dateMillis),
+            image = { cachedThumb(ph.id, 0) ?: cachedThumb(ph.id, lvl) },
+            full = { withContext(Dispatchers.IO) { loadFullImage(context, ph) } },
+            place = { withContext(Dispatchers.IO) { photoPlace(context, ph) } }
+        )
+    }
+
     fun startHold(cell: CellInfo, level: Int) {
+        touch.offX = 0f; touch.offY = 0f; touch.hover = -1
+        settleJob[0]?.cancel()
         holdJob[0]?.cancel()
         holdCell[0] = cell.offset.x.toFloat(); holdCell[1] = cell.offset.y.toFloat()
         holdCell[2] = cell.size.width.toFloat(); holdCell[3] = cell.size.height.toFloat()
@@ -1260,6 +1382,46 @@ actual fun PhotoGrid(
             holdT = 0f
             holdReleasing = false
         }
+    }
+
+    fun closeHoldNow() {
+        holdJob[0]?.cancel()
+        holdIdx = -1
+        holdT = 0f
+        holdReleasing = false
+        touch.offX = 0f; touch.offY = 0f; touch.hover = -1
+    }
+
+    touch.onSelect = { a ->
+        val ph = photos.getOrNull(holdIdx)
+        if (ph != null) holdAction(context, ph, a)
+        endHold()
+    }
+    touch.onDismiss = { endHold() }
+    touch.onOpen = {
+        val idx = holdIdx
+        val r = floatArrayOf(touch.photo[0] + touch.offX, touch.photo[1] + touch.offY, touch.photo[2], touch.photo[3])
+        openViewerAt(idx, r, DockSettings.holdRadiusDp, holdLevel, (DockSettings.holdDimPercent / 100f) * holdT)
+        closeHoldNow()
+    }
+    touch.onSettle = {
+        settleJob[0]?.cancel()
+        val ox = touch.offX
+        val oy = touch.offY
+        settleJob[0] = scope.launch {
+            animate(1f, 0f, animationSpec = spring(dampingRatio = 0.65f, stiffness = 260f)) { v, _ ->
+                touch.offX = ox * v
+                touch.offY = oy * v
+            }
+        }
+    }
+    touch.onDrag = {
+        val ph = photos.getOrNull(holdIdx)
+        if (ph != null) {
+            startPhotoDrag(hostView, ph, cachedAtLeast(ph.id, holdLevel) ?: cachedThumb(ph.id, holdLevel), touch.photo[2], touch.photo[3])
+        }
+        endHold()
+        touch.onSettle()
     }
 
     // Tap on 20 / 10 per row: zoom one level in around the finger, like a small pinch that is let go
@@ -1335,20 +1497,13 @@ actual fun PhotoGrid(
                                     startPos.y >= it.offset.y && startPos.y < it.offset.y + it.size.height
                             }
                             if (cell != null && cell.index in photos.indices) {
-                                val ph = photos[cell.index]
-                                controller.viewer = ViewerRequest(
-                                    index = cell.index,
-                                    cell = floatArrayOf(
+                                openViewerAt(
+                                    cell.index,
+                                    floatArrayOf(
                                         cell.offset.x.toFloat(), cell.offset.y.toFloat(),
                                         cell.size.width.toFloat(), cell.size.height.toFloat()
                                     ),
-                                    aspect = ph.aspect,
-                                    cornerDp = when (lvl) { 0 -> 0f; else -> 3f },
-                                    dateText = viewerDate(ph.dateMillis),
-                                    timeText = viewerTime(ph.dateMillis),
-                                    image = { cachedThumb(ph.id, 0) ?: cachedThumb(ph.id, lvl) },
-                                    full = { withContext(Dispatchers.IO) { loadFullImage(context2, ph) } },
-                                    place = { withContext(Dispatchers.IO) { photoPlace(context2, ph) } }
+                                    if (lvl == 0) 0f else 3f, lvl, 0f
                                 )
                             }
                         }
@@ -1359,11 +1514,19 @@ actual fun PhotoGrid(
                         }
                         if (cell != null && cell.index in photos.indices) {
                             startHold(cell, lvl)
+                            touch.begin(startPos, true, down.uptimeMillis)
+                            var lastPos = startPos
                             do {
                                 val ev = awaitPointerEvent(PointerEventPass.Initial)
                                 if (ev.changes.count { it.pressed } >= 2) break
                                 ev.changes.forEach { it.consume() }
+                                val c = ev.changes.firstOrNull()
+                                if (c != null && c.pressed) {
+                                    lastPos = c.position
+                                    touch.move(c.position, c.uptimeMillis, slop)
+                                }
                             } while (ev.changes.any { it.pressed })
+                            touch.up(lastPos)
                             // The preview stays open after the finger lifts; a tap on the dim area closes it
                         }
                     }
@@ -1515,13 +1678,7 @@ actual fun PhotoGrid(
                     if (holdIdx in photos.indices) {
                         HoldPhoto(
                             photos[holdIdx], holdLevel, holdCell, { holdT }, { holdReleasing },
-                            marginPx, marginPx, bd,
-                            onAction = { a ->
-                                val ph = photos.getOrNull(holdIdx)
-                                if (ph != null) holdAction(context, ph, a)
-                                if (a == HOLD_COPY || a == HOLD_SHARE) endHold()
-                            },
-                            onDismiss = { endHold() }
+                            marginPx, marginPx, bd, touch
                         )
                     }
                 }
@@ -2230,6 +2387,48 @@ private fun holdAction(context: Context, photo: Photo, action: Int) {
                 context.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }
+    } catch (_: Throwable) {
+    }
+}
+
+
+/** Starts Android's own drag and drop with the photo, so it can be dropped into another app. */
+private fun startPhotoDrag(view: android.view.View, photo: Photo, img: ImageBitmap?, w: Float, h: Float) {
+    try {
+        val maxEdge = 200f * view.resources.displayMetrics.density
+        val k = min(1f, maxEdge / max(w, h).coerceAtLeast(1f))
+        val sw = (w * k).roundToInt().coerceAtLeast(1)
+        val sh = (h * k).roundToInt().coerceAtLeast(1)
+        val bmp = try {
+            img?.asAndroidBitmap()?.copy(Bitmap.Config.ARGB_8888, false)
+        } catch (_: Throwable) {
+            null
+        }
+        val shadow = object : android.view.View.DragShadowBuilder() {
+            override fun onProvideShadowMetrics(size: android.graphics.Point, touch: android.graphics.Point) {
+                size.set(sw, sh)
+                touch.set(sw / 2, sh / 2)
+            }
+
+            override fun onDrawShadow(canvas: android.graphics.Canvas) {
+                if (bmp != null) {
+                    // centre-crop to the shadow's shape
+                    val s = max(sw.toFloat() / bmp.width, sh.toFloat() / bmp.height)
+                    val cw = sw / s
+                    val ch = sh / s
+                    val src = android.graphics.Rect(
+                        ((bmp.width - cw) / 2).toInt(), ((bmp.height - ch) / 2).toInt(),
+                        ((bmp.width + cw) / 2).toInt(), ((bmp.height + ch) / 2).toInt()
+                    )
+                    canvas.drawBitmap(bmp, src, android.graphics.Rect(0, 0, sw, sh), null)
+                }
+            }
+        }
+        val clip = android.content.ClipData.newUri(view.context.contentResolver, "media", photo.uri)
+        view.startDragAndDrop(
+            clip, shadow, null,
+            android.view.View.DRAG_FLAG_GLOBAL or android.view.View.DRAG_FLAG_GLOBAL_URI_READ
+        )
     } catch (_: Throwable) {
     }
 }

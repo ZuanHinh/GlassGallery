@@ -1,6 +1,16 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -37,9 +47,9 @@ import com.kyant.backdrop.isRuntimeShaderSupported
 
 /** Sizes of the menu under a held photo (dp). */
 const val HOLD_MENU_WIDTH_DP = 250
-private const val ROW_DP = 46
-private const val DIVIDER_DP = 12
-const val HOLD_MENU_HEIGHT_DP = 6 * ROW_DP + DIVIDER_DP + ROW_DP + 12
+const val HOLD_ROW_DP = 46
+const val HOLD_DIVIDER_DP = 12
+const val HOLD_MENU_HEIGHT_DP = 6 * HOLD_ROW_DP + HOLD_DIVIDER_DP + HOLD_ROW_DP + 12
 
 /** Index of each entry, as given to onAction. */
 const val HOLD_COPY = 0
@@ -50,22 +60,34 @@ const val HOLD_HIDE = 4
 const val HOLD_ADD = 5
 const val HOLD_DELETE = 6
 
+/** Top (dp, inside the menu) of an entry's row. */
+fun holdMenuRowTopDp(i: Int): Float = 6f + i * HOLD_ROW_DP + (if (i >= HOLD_DELETE) HOLD_DIVIDER_DP else 0)
+
+/** Which entry is at this height (dp) inside the menu, or -1. */
+fun holdMenuIndexAtDp(y: Float): Int {
+    for (i in 0..HOLD_DELETE) {
+        val top = holdMenuRowTopDp(i)
+        if (y >= top && y < top + HOLD_ROW_DP) return i
+    }
+    return -1
+}
+
 /** The Liquid Glass menu that grows out of a held photo: copy, share, favourite, ... delete. */
 @Composable
-fun HoldMenu(backdrop: Backdrop, modifier: Modifier, onAction: (Int) -> Unit) {
+fun HoldMenu(backdrop: Backdrop, modifier: Modifier, hover: () -> Int) {
     val dark = isSystemInDarkTheme()
     val fg = if (dark) Color.White else Color.Black
     val veil = !isRuntimeShaderSupported()
-    val surface = (if (dark) Color(0xFF1C1C1E) else Color.White).copy(alpha = if (veil) 0.8f else 0.5f)
+    val gray = (if (dark) DockSettings.holdMenuDarkGray else DockSettings.holdMenuLightGray) / 100f
+    val surface = Color(gray, gray, gray, if (veil) 0.8f else 0.5f)
     val red = Color(0xFFFF3B30)
 
     @Composable
-    fun Item(index: Int, icon: ImageVector, label: String, color: Color) {
+    fun Item( icon: ImageVector, label: String, color: Color) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(ROW_DP.dp)
-                .clickable(interactionSource = null, indication = null) { onAction(index) }
+                .height(HOLD_ROW_DP.dp)
                 .padding(horizontal = 22.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -82,34 +104,49 @@ fun HoldMenu(backdrop: Backdrop, modifier: Modifier, onAction: (Int) -> Unit) {
         }
     }
 
-    Column(
-        modifier
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { RoundedCornerShape(30.dp) },
-                effects = {
-                    vibrancy()
-                    blur(8.dp.toPx())
-                    lens(10.dp.toPx(), 20.dp.toPx())
-                },
-                highlight = { glassHighlight(45f, 1f) },
-                onDrawSurface = { drawRect(surface) }
-            )
-            .pointerInput(Unit) { detectTapGestures { } }
-            .padding(vertical = 6.dp)
+    val hv = hover()
+    var lastTop by remember { mutableFloatStateOf(holdMenuRowTopDp(0)) }
+    if (hv >= 0) lastTop = holdMenuRowTopDp(hv)
+    val pillAlpha by animateFloatAsState(if (hv >= 0) 1f else 0f, tween(120))
+    val pillTop by animateFloatAsState(lastTop, if (pillAlpha < 0.05f) snap() else spring(stiffness = 800f))
+
+    Box(
+        modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { RoundedCornerShape(30.dp) },
+            effects = {
+                vibrancy()
+                blur(DockSettings.holdMenuBlurDp.dp.toPx())
+                lens(10.dp.toPx(), 20.dp.toPx())
+            },
+            highlight = { glassHighlight(45f, 1f) },
+            onDrawSurface = { drawRect(surface) }
+        )
     ) {
-        Item(HOLD_COPY, MenuCopyIcon, AppStrings.pick("Sao chép", "Copy"), fg)
-        Item(HOLD_SHARE, ViewerShareIcon, AppStrings.pick("Chia sẻ", "Share"), fg)
-        Item(HOLD_FAVORITE, ViewerHeartIcon, AppStrings.pick("Yêu thích", "Favorite"), fg)
-        Item(HOLD_DUPLICATE, MenuDuplicateIcon, AppStrings.pick("Nhân bản", "Duplicate"), fg)
-        Item(HOLD_HIDE, MenuHideIcon, AppStrings.pick("Ẩn", "Hide"), fg)
-        Item(HOLD_ADD, MenuAddIcon, AppStrings.pick("Thêm vào", "Add to"), fg)
+        // A plain soft pad under the finger (not glass), following it from entry to entry
         Box(
-            Modifier.fillMaxWidth().height(DIVIDER_DP.dp).padding(horizontal = 22.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.18f)))
+            Modifier
+                .offset(y = pillTop.dp)
+                .padding(horizontal = 8.dp)
+                .fillMaxWidth()
+                .height(HOLD_ROW_DP.dp)
+                .graphicsLayer { alpha = pillAlpha }
+                .background(fg.copy(alpha = 0.14f), RoundedCornerShape(22.dp))
+        )
+        Column(Modifier.padding(vertical = 6.dp)) {
+            Item(MenuCopyIcon, AppStrings.pick("Sao chép", "Copy"), fg)
+            Item(ViewerShareIcon, AppStrings.pick("Chia sẻ", "Share"), fg)
+            Item(ViewerHeartIcon, AppStrings.pick("Yêu thích", "Favorite"), fg)
+            Item(MenuDuplicateIcon, AppStrings.pick("Nhân bản", "Duplicate"), fg)
+            Item(MenuHideIcon, AppStrings.pick("Ẩn", "Hide"), fg)
+            Item(MenuAddIcon, AppStrings.pick("Thêm vào", "Add to"), fg)
+            Box(
+                Modifier.fillMaxWidth().height(HOLD_DIVIDER_DP.dp).padding(horizontal = 22.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.18f)))
+            }
+            Item(ViewerDeleteIcon, AppStrings.pick("Xóa", "Delete"), red)
         }
-        Item(HOLD_DELETE, ViewerDeleteIcon, AppStrings.pick("Xóa", "Delete"), red)
     }
 }
