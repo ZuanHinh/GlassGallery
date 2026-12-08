@@ -224,7 +224,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassButton(Modifier.size(DockSettings.viewerBackDp.dp), onClick = { close() }) { Glyph(ViewerBackIcon, (DockSettings.viewerBackDp * 0.48f).dp) }
+            GlassButton(Modifier.size(btn.dp), onClick = { close() }) { Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp) }
             GlassButton(
                 Modifier.width(DockSettings.viewerPillWidthDp.dp).height(btn.dp),
                 onClick = { },

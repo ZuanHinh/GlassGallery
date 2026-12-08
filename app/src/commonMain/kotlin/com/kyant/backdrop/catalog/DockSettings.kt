@@ -33,7 +33,7 @@ object DockSettings {
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
     const val DEFAULT_VIEWER_BUTTON_DP = 44
-    const val DEFAULT_VIEWER_BACK_DP = 56
+    const val DEFAULT_VIEWER_BACK_DP = 26
     const val DEFAULT_VIEWER_LIGHT_GRAY = 100
     const val DEFAULT_VIEWER_DARK_GRAY = 0
     const val DEFAULT_VIEWER_PILL_WIDTH_DP = 190

@@ -155,10 +155,10 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_VIEWER_BACK,
-            AppStrings.pick("Cỡ nút quay lại", "Back button size"),
+            AppStrings.pick("Cỡ mũi tên quay lại", "Back arrow size"),
             AppStrings.pick("cỡ nút quay lại", "back size"),
-            AppStrings.pick("Riêng nút quay lại ở góc trên trái.", "Only the back button at the top left."),
-            DockSettings.DEFAULT_VIEWER_BACK_DP, 30, 100, "dp"
+            AppStrings.pick("Chỉ icon mũi tên, nút giữ nguyên cỡ.", "Only the arrow icon; the button keeps its size."),
+            DockSettings.DEFAULT_VIEWER_BACK_DP, 10, 50, "dp"
         ),
         SettingSpec(
             KEY_VIEWER_LIGHT,
