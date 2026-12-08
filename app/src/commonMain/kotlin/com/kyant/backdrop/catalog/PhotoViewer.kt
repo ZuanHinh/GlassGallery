@@ -227,7 +227,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
                 .pointerInput(req) {
                     detectTapGestures(
-                        onTap = { if (immersive && !closing) immersive = false },
+                        onTap = { if (!closing && t >= 1f) immersive = !immersive },
                         onDoubleTap = { p ->
                             if (closing || t < 1f) return@detectTapGestures
                             if (immersive) {
@@ -324,7 +324,10 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 val size2 = DockSettings.viewerLine2Size.sp
                 val line1 = place ?: req.dateText
                 val line2 = if (place != null) req.dateText + " " + req.timeText else req.timeText
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(DockSettings.viewerLineGapDp.dp)
+                ) {
                     BasicText(
                         line1, maxLines = 1,
                         style = TextStyle(fg, size1, fontFamily = AppFonts.family(DockSettings.viewerLine1Weight.toInt()), fontSynthesis = FontSynthesis.None)

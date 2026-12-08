@@ -217,7 +217,7 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_RADIUS_V, 0, 80, "dp"
         ),
         SettingSpec(
-            KEY_VIEWER_L1_WEIGHT,
+            KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT,
             AppStrings.pick("Độ dày chữ dòng trên (thanh ngày)", "Date bar top line weight"),
             AppStrings.pick("dày chữ trên", "top weight"),
             AppStrings.pick("Dòng trên: ngày tháng hoặc địa điểm.", "Top line: date or place."),
@@ -243,6 +243,20 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("cỡ chữ dưới", "bottom size"),
             AppStrings.pick("Cỡ chữ dòng dưới (thanh ngày)", "Date bar bottom line size"),
             DockSettings.DEFAULT_VIEWER_L2_SIZE_V, 8, 30, "sp"
+        ),
+        SettingSpec(
+            KEY_DEBUG_HUD,
+            AppStrings.pick("Chữ gỡ lỗi trên màn hình", "On-screen debug text"),
+            AppStrings.pick("chữ gỡ lỗi", "debug text"),
+            AppStrings.pick("Bật để hiện hai khung chữ vàng / trắng theo dõi thu phóng. Chỉ bật khi cần tìm lỗi.", "Turn on to show the two yellow / white boxes that follow the zoom. Only for hunting bugs."),
+            DockSettings.DEFAULT_DEBUG_HUD, 0, 1, ""
+        ),
+        SettingSpec(
+            KEY_VIEWER_LINE_GAP,
+            AppStrings.pick("Khoảng cách hai dòng chữ (thanh ngày)", "Gap between the two lines (date bar)"),
+            AppStrings.pick("cách hai dòng", "line gap"),
+            AppStrings.pick("Khoảng trống giữa dòng trên và dòng dưới của thanh ngày giờ.", "Space between the top and bottom line of the date bar."),
+            DockSettings.DEFAULT_VIEWER_LINE_GAP_DP, 0, 24, "dp"
         ),
         SettingSpec(
             KEY_TAB_FADE,
@@ -526,8 +540,8 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingsGroup(
             AppStrings.pick("Gỡ lỗi (tạm thời)", "Debug (temporary)"),
-            AppStrings.pick("Số liệu khung hình", "Frame timings"),
-            listOf(KEY_FRAME_STATS)
+            AppStrings.pick("Số liệu khung hình, chữ gỡ lỗi", "Frame timings, debug text"),
+            listOf(KEY_FRAME_STATS, KEY_DEBUG_HUD)
         ),
     )
 
@@ -601,6 +615,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_DEBUG_HUD = "debug_hud"
+        const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
         const val KEY_HOLD_OPEN = "hold_open_ms"
         const val KEY_HOLD_CLOSE = "hold_close_ms"
         const val KEY_HOLD_X1 = "hold_curve_x1"

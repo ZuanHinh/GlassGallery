@@ -187,11 +187,35 @@ fun SettingsScreen(
                             style = TextStyle(textColor, 18.sp, fontFamily = bold)
                         )
                         BasicText(
-                            "$current${spec.unit}",
+                            if (spec.min == 0 && spec.max == 1) AppStrings.pick(if (current == 1) "Bật" else "Tắt", if (current == 1) "On" else "Off") else "$current${spec.unit}",
                             style = TextStyle(accent, 16.sp, fontFamily = regular)
                         )
                     }
-                    LiquidSlider(
+                    if (spec.min == 0 && spec.max == 1) {
+                        val on = current == 1
+                        Box(
+                            Modifier
+                                .padding(vertical = 10.dp)
+                                .width(56.dp)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(17.dp))
+                                .background(if (on) accent else rowColor)
+                                .clickable {
+                                    val n = if (on) 0 else 1
+                                    values[spec.key] = n
+                                    onChange(spec, n)
+                                }
+                        ) {
+                            Box(
+                                Modifier
+                                    .align(if (on) Alignment.CenterEnd else Alignment.CenterStart)
+                                    .padding(3.dp)
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color.White)
+                            )
+                        }
+                    } else LiquidSlider(
                         value = { (values[spec.key] ?: spec.default).toFloat() },
                         onValueChange = { v ->
                             val n = v.roundToInt().coerceIn(spec.min, spec.max)

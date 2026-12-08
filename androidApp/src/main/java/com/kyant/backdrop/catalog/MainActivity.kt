@@ -173,6 +173,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerLine1Size = prefs.getInt(SettingsActivity.KEY_VIEWER_L1_SIZE, DockSettings.DEFAULT_VIEWER_L1_SIZE_V).toFloat()
         DockSettings.viewerLine2Weight = prefs.getInt(SettingsActivity.KEY_VIEWER_L2_WEIGHT, DockSettings.DEFAULT_VIEWER_L2_WEIGHT_V).toFloat()
         DockSettings.viewerLine2Size = prefs.getInt(SettingsActivity.KEY_VIEWER_L2_SIZE, DockSettings.DEFAULT_VIEWER_L2_SIZE_V).toFloat()
+        DockSettings.debugHud = prefs.getInt(SettingsActivity.KEY_DEBUG_HUD, DockSettings.DEFAULT_DEBUG_HUD).toFloat()
+        DockSettings.viewerLineGapDp = prefs.getInt(SettingsActivity.KEY_VIEWER_LINE_GAP, DockSettings.DEFAULT_VIEWER_LINE_GAP_DP).toFloat()
         DockSettings.holdMarginDp = prefs.getInt(
             SettingsActivity.KEY_HOLD_MARGIN, DockSettings.DEFAULT_HOLD_MARGIN_DP
         ).toFloat()

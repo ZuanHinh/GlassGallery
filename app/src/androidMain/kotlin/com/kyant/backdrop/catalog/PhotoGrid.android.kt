@@ -1425,7 +1425,7 @@ actual fun PhotoGrid(
         }
         DisposableEffect(Unit) { onDispose { controller.holdOverlay = null } }
         FastScrollThumb(scroller)
-        if (releaseDebug.isNotEmpty()) {
+        if (DockSettings.debugHud > 0.5f && releaseDebug.isNotEmpty()) {
             BasicText(
                 releaseDebug,
                 Modifier.align(Alignment.TopStart).padding(top = 150.dp)
@@ -1433,7 +1433,7 @@ actual fun PhotoGrid(
                 style = androidx.compose.ui.text.TextStyle(color = Color.Yellow, fontSize = 10.sp)
             )
         }
-        if (pinchDebug.isNotEmpty() && pinchTarget != null) {
+        if (DockSettings.debugHud > 0.5f && pinchDebug.isNotEmpty() && pinchTarget != null) {
             BasicText(
                 pinchDebug,
                 Modifier.align(Alignment.BottomStart).padding(bottom = 120.dp)

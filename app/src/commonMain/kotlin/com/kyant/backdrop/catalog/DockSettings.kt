@@ -32,6 +32,8 @@ object DockSettings {
     const val DEFAULT_HOLD_DIM_PERCENT = 80
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
+    const val DEFAULT_DEBUG_HUD = 0
+    const val DEFAULT_VIEWER_LINE_GAP_DP = 2
     const val DEFAULT_HOLD_OPEN_V = 350
     const val DEFAULT_HOLD_CLOSE_V = 300
     const val DEFAULT_HOLD_X1_V = 20
@@ -188,6 +190,8 @@ object DockSettings {
     var viewerLine1Size by mutableFloatStateOf(DEFAULT_VIEWER_L1_SIZE_V.toFloat())
     var viewerLine2Weight by mutableFloatStateOf(DEFAULT_VIEWER_L2_WEIGHT_V.toFloat())
     var viewerLine2Size by mutableFloatStateOf(DEFAULT_VIEWER_L2_SIZE_V.toFloat())
+    var debugHud by mutableFloatStateOf(DEFAULT_DEBUG_HUD.toFloat())
+    var viewerLineGapDp by mutableFloatStateOf(DEFAULT_VIEWER_LINE_GAP_DP.toFloat())
     var holdMs by mutableFloatStateOf(DEFAULT_HOLD_MS.toFloat())
     var holdRadiusDp by mutableFloatStateOf(DEFAULT_HOLD_RADIUS_DP.toFloat())
     var holdScalePercent by mutableFloatStateOf(DEFAULT_HOLD_SCALE_PERCENT.toFloat())
