@@ -159,6 +159,15 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerOpenMs = prefs.getInt(
             SettingsActivity.KEY_VIEWER_OPEN, DockSettings.DEFAULT_VIEWER_OPEN_MS
         ).toFloat()
+        DockSettings.viewerBackDp = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_BACK, DockSettings.DEFAULT_VIEWER_BACK_DP
+        ).toFloat()
+        DockSettings.viewerLightGray = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_LIGHT, DockSettings.DEFAULT_VIEWER_LIGHT_GRAY
+        ).toFloat()
+        DockSettings.viewerDarkGray = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_DARKC, DockSettings.DEFAULT_VIEWER_DARK_GRAY
+        ).toFloat()
         DockSettings.holdMarginDp = prefs.getInt(
             SettingsActivity.KEY_HOLD_MARGIN, DockSettings.DEFAULT_HOLD_MARGIN_DP
         ).toFloat()

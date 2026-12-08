@@ -154,6 +154,27 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_OPEN_MS, 100, 1000, "ms"
         ),
         SettingSpec(
+            KEY_VIEWER_BACK,
+            AppStrings.pick("Cỡ nút quay lại", "Back button size"),
+            AppStrings.pick("cỡ nút quay lại", "back size"),
+            AppStrings.pick("Riêng nút quay lại ở góc trên trái.", "Only the back button at the top left."),
+            DockSettings.DEFAULT_VIEWER_BACK_DP, 30, 100, "dp"
+        ),
+        SettingSpec(
+            KEY_VIEWER_LIGHT,
+            AppStrings.pick("Màu nền nút (giao diện sáng)", "Button colour (light theme)"),
+            AppStrings.pick("màu nút sáng", "light colour"),
+            AppStrings.pick("0 = đen, 100 = trắng.", "0 = black, 100 = white."),
+            DockSettings.DEFAULT_VIEWER_LIGHT_GRAY, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_VIEWER_DARKC,
+            AppStrings.pick("Màu nền nút (giao diện tối)", "Button colour (dark theme)"),
+            AppStrings.pick("màu nút tối", "dark colour"),
+            AppStrings.pick("0 = đen, 100 = trắng.", "0 = black, 100 = white."),
+            DockSettings.DEFAULT_VIEWER_DARK_GRAY, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_TAB_FADE,
             AppStrings.pick("Độ trong suốt chữ xanh khi có ảnh phía sau dock", "Blue label transparency over photos"),
             AppStrings.pick("trong suốt chữ xanh", "tab fade"),
@@ -425,7 +446,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
-            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_PILL, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
+            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_BACK, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_PILL, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN)
         ),
         SettingsGroup(
@@ -511,6 +532,9 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_VIEWER_BACK = "viewer_back_dp"
+        const val KEY_VIEWER_LIGHT = "viewer_light_gray"
+        const val KEY_VIEWER_DARKC = "viewer_dark_gray"
         const val KEY_VIEWER_BUTTON = "viewer_button_dp"
         const val KEY_VIEWER_PILL = "viewer_pill_width_dp"
         const val KEY_VIEWER_TRANSPARENCY = "viewer_transparency_percent"

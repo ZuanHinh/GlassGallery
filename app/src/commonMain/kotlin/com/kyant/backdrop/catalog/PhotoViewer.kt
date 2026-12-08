@@ -125,13 +125,14 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val chromeAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
-    val surface = bg.copy(alpha = (1f - DockSettings.viewerTransparencyPercent / 100f) * 0.8f)
+    val gray = (if (dark) DockSettings.viewerDarkGray else DockSettings.viewerLightGray) / 100f
+    val surface = Color(gray, gray, gray, (1f - DockSettings.viewerTransparencyPercent / 100f) * 0.8f)
     val iconSize = (btn * 0.48f).dp
 
     @Composable
-    fun Glyph(icon: ImageVector) {
+    fun Glyph(icon: ImageVector, size: androidx.compose.ui.unit.Dp = iconSize) {
         Box(
-            Modifier.size(iconSize).paint(
+            Modifier.size(size).paint(
                 rememberVectorPainter(icon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
             )
         )
@@ -223,7 +224,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassButton(Modifier.size(btn.dp), onClick = { close() }) { Glyph(ViewerBackIcon) }
+            GlassButton(Modifier.size(DockSettings.viewerBackDp.dp), onClick = { close() }) { Glyph(ViewerBackIcon, (DockSettings.viewerBackDp * 0.48f).dp) }
             GlassButton(
                 Modifier.width(DockSettings.viewerPillWidthDp.dp).height(btn.dp),
                 onClick = { },

@@ -33,6 +33,9 @@ object DockSettings {
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
     const val DEFAULT_VIEWER_BUTTON_DP = 44
+    const val DEFAULT_VIEWER_BACK_DP = 56
+    const val DEFAULT_VIEWER_LIGHT_GRAY = 100
+    const val DEFAULT_VIEWER_DARK_GRAY = 0
     const val DEFAULT_VIEWER_PILL_WIDTH_DP = 190
     const val DEFAULT_VIEWER_TRANSPARENCY_PERCENT = 100
     const val DEFAULT_VIEWER_BLUR_DP = 2
@@ -152,6 +155,9 @@ object DockSettings {
     var holdDimPercent by mutableFloatStateOf(DEFAULT_HOLD_DIM_PERCENT.toFloat())
     var holdShakePercent by mutableFloatStateOf(DEFAULT_HOLD_SHAKE_PERCENT.toFloat())
     var holdMarginDp by mutableFloatStateOf(DEFAULT_HOLD_MARGIN_DP.toFloat())
+    var viewerBackDp by mutableFloatStateOf(DEFAULT_VIEWER_BACK_DP.toFloat())
+    var viewerLightGray by mutableFloatStateOf(DEFAULT_VIEWER_LIGHT_GRAY.toFloat())
+    var viewerDarkGray by mutableFloatStateOf(DEFAULT_VIEWER_DARK_GRAY.toFloat())
     var viewerButtonDp by mutableFloatStateOf(DEFAULT_VIEWER_BUTTON_DP.toFloat())
     var viewerPillWidthDp by mutableFloatStateOf(DEFAULT_VIEWER_PILL_WIDTH_DP.toFloat())
     var viewerTransparencyPercent by mutableFloatStateOf(DEFAULT_VIEWER_TRANSPARENCY_PERCENT.toFloat())
