@@ -217,7 +217,7 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_RADIUS_V, 0, 80, "dp"
         ),
         SettingSpec(
-            KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT,
+            KEY_VIEWER_L1_WEIGHT,
             AppStrings.pick("Độ dày chữ dòng trên (thanh ngày)", "Date bar top line weight"),
             AppStrings.pick("dày chữ trên", "top weight"),
             AppStrings.pick("Dòng trên: ngày tháng hoặc địa điểm.", "Top line: date or place."),
@@ -523,7 +523,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
-            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
+            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN)
         ),
         SettingsGroup(
