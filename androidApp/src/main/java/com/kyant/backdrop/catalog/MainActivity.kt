@@ -180,6 +180,14 @@ class MainActivity : ComponentActivity() {
         DockSettings.holdMenuDarkGray = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_DARK, DockSettings.DEFAULT_HOLD_MENU_DARK_V).toFloat()
         DockSettings.holdDragResistPercent = prefs.getInt(SettingsActivity.KEY_HOLD_DRAG_RESIST, DockSettings.DEFAULT_HOLD_DRAG_RESIST_V).toFloat()
         DockSettings.holdDragSpeedDpS = prefs.getInt(SettingsActivity.KEY_HOLD_DRAG_SPEED, DockSettings.DEFAULT_HOLD_DRAG_SPEED_V).toFloat()
+        DockSettings.holdMenuHlPercent = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_HL, DockSettings.DEFAULT_HOLD_MENU_HL_V).toFloat()
+        DockSettings.holdMenuAngle = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_ANGLE, DockSettings.DEFAULT_HOLD_MENU_ANGLE_V).toFloat()
+        DockSettings.holdMenuRefractPercent = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_REFRACT, DockSettings.DEFAULT_HOLD_MENU_REFRACT_V).toFloat()
+        DockSettings.holdReturnMs = prefs.getInt(SettingsActivity.KEY_HOLD_RET_MS, DockSettings.DEFAULT_HOLD_RET_MS_V).toFloat()
+        DockSettings.holdRetX1 = prefs.getInt(SettingsActivity.KEY_HOLD_RET_X1, DockSettings.DEFAULT_HOLD_RET_X1_V).toFloat()
+        DockSettings.holdRetY1 = prefs.getInt(SettingsActivity.KEY_HOLD_RET_Y1, DockSettings.DEFAULT_HOLD_RET_Y1_V).toFloat()
+        DockSettings.holdRetX2 = prefs.getInt(SettingsActivity.KEY_HOLD_RET_X2, DockSettings.DEFAULT_HOLD_RET_X2_V).toFloat()
+        DockSettings.holdRetY2 = prefs.getInt(SettingsActivity.KEY_HOLD_RET_Y2, DockSettings.DEFAULT_HOLD_RET_Y2_V).toFloat()
         DockSettings.holdMarginDp = prefs.getInt(
             SettingsActivity.KEY_HOLD_MARGIN, DockSettings.DEFAULT_HOLD_MARGIN_DP
         ).toFloat()

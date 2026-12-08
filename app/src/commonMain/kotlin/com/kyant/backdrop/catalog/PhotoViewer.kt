@@ -268,7 +268,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     val top = topInset.toPx() + btn.dp.toPx() + 8.dp.toPx() + gap
                     val bottom = bottomInset.toPx() + btn.dp.toPx() + 16.dp.toPx() + gap
                     // Normal-shaped pictures fill the screen; very tall / wide ones sit between the buttons
-                    val long = a <= 0.5f || a >= 2f
+                    // Portrait phone: only pictures taller than 9:16 are shrunk and rounded; landscape
+                    // phone: only those wider than 16:9
+                    val long = if (size.width <= size.height) a <= 9f / 16f else a >= 16f / 9f
                     val fit = FloatArray(4)
                     fitRect(a, 0f, 0f, size.width, size.height, fit)
                     val band = FloatArray(4)

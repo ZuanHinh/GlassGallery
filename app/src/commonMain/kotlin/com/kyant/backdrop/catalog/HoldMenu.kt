@@ -89,17 +89,17 @@ fun HoldMenu(backdrop: Backdrop, modifier: Modifier, hover: () -> Int) {
                 .fillMaxWidth()
                 .height(HOLD_ROW_DP.dp)
                 .padding(horizontal = 22.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BasicText(
-                label,
-                style = TextStyle(color, 17.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
-            )
             Box(
                 Modifier.size(22.dp).paint(
                     rememberVectorPainter(icon), colorFilter = ColorFilter.tint(color), contentScale = ContentScale.Fit
                 )
+            )
+            BasicText(
+                label,
+                style = TextStyle(color, 17.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
             )
         }
     }
@@ -117,9 +117,9 @@ fun HoldMenu(backdrop: Backdrop, modifier: Modifier, hover: () -> Int) {
             effects = {
                 vibrancy()
                 blur(DockSettings.holdMenuBlurDp.dp.toPx())
-                lens(10.dp.toPx(), 20.dp.toPx())
+                lens(10.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f, 20.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f)
             },
-            highlight = { glassHighlight(45f, 1f) },
+            highlight = { glassHighlight(DockSettings.holdMenuAngle, DockSettings.holdMenuHlPercent / 100f) },
             onDrawSurface = { drawRect(surface) }
         )
     ) {

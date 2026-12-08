@@ -32,6 +32,14 @@ object DockSettings {
     const val DEFAULT_HOLD_DIM_PERCENT = 80
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
+    const val DEFAULT_HOLD_MENU_HL_V = 100
+    const val DEFAULT_HOLD_MENU_ANGLE_V = 45
+    const val DEFAULT_HOLD_MENU_REFRACT_V = 100
+    const val DEFAULT_HOLD_RET_MS_V = 450
+    const val DEFAULT_HOLD_RET_X1_V = 20
+    const val DEFAULT_HOLD_RET_Y1_V = 90
+    const val DEFAULT_HOLD_RET_X2_V = 20
+    const val DEFAULT_HOLD_RET_Y2_V = 100
     const val DEFAULT_HOLD_MENU_BLUR_V = 8
     const val DEFAULT_HOLD_MENU_LIGHT_V = 100
     const val DEFAULT_HOLD_MENU_DARK_V = 11
@@ -202,6 +210,14 @@ object DockSettings {
     var holdMenuDarkGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_DARK_V.toFloat())
     var holdDragResistPercent by mutableFloatStateOf(DEFAULT_HOLD_DRAG_RESIST_V.toFloat())
     var holdDragSpeedDpS by mutableFloatStateOf(DEFAULT_HOLD_DRAG_SPEED_V.toFloat())
+    var holdMenuHlPercent by mutableFloatStateOf(DEFAULT_HOLD_MENU_HL_V.toFloat())
+    var holdMenuAngle by mutableFloatStateOf(DEFAULT_HOLD_MENU_ANGLE_V.toFloat())
+    var holdMenuRefractPercent by mutableFloatStateOf(DEFAULT_HOLD_MENU_REFRACT_V.toFloat())
+    var holdReturnMs by mutableFloatStateOf(DEFAULT_HOLD_RET_MS_V.toFloat())
+    var holdRetX1 by mutableFloatStateOf(DEFAULT_HOLD_RET_X1_V.toFloat())
+    var holdRetY1 by mutableFloatStateOf(DEFAULT_HOLD_RET_Y1_V.toFloat())
+    var holdRetX2 by mutableFloatStateOf(DEFAULT_HOLD_RET_X2_V.toFloat())
+    var holdRetY2 by mutableFloatStateOf(DEFAULT_HOLD_RET_Y2_V.toFloat())
     var holdMs by mutableFloatStateOf(DEFAULT_HOLD_MS.toFloat())
     var holdRadiusDp by mutableFloatStateOf(DEFAULT_HOLD_RADIUS_DP.toFloat())
     var holdScalePercent by mutableFloatStateOf(DEFAULT_HOLD_SCALE_PERCENT.toFloat())

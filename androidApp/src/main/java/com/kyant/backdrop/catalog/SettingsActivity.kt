@@ -213,7 +213,7 @@ class SettingsActivity : ComponentActivity() {
             KEY_VIEWER_RADIUS,
             AppStrings.pick("Bo góc ảnh trong trình xem", "Viewer photo corner radius"),
             AppStrings.pick("bo góc ảnh", "photo radius"),
-            AppStrings.pick("Ảnh quá dài hoặc quá rộng (từ 1:2 / 2:1) được thu nhỏ giữa hai hàng nút và bo góc theo mức này.", "Very tall or wide pictures (1:2 / 2:1 or more) are shown smaller between the button rows with this corner radius."),
+            AppStrings.pick("Ảnh quá dài hoặc quá rộng (dọc: cao hơn 9:16; màn hình xoay ngang: rộng hơn 16:9) được thu nhỏ giữa hai hàng nút và bo góc theo mức này.", "Very tall or wide pictures (portrait: taller than 9:16; landscape phone: wider than 16:9) are shown smaller between the button rows with this corner radius."),
             DockSettings.DEFAULT_VIEWER_RADIUS_V, 0, 80, "dp"
         ),
         SettingSpec(
@@ -292,6 +292,62 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("tốc độ thả", "drop speed"),
             AppStrings.pick("Kéo nhanh hơn mức này thì ảnh thành kéo thả (drag & drop) sang app khác, bảng và nền tối biến mất.", "Dragging faster than this turns the photo into a system drag and drop; the menu and dimming vanish."),
             DockSettings.DEFAULT_HOLD_DRAG_SPEED_V, 300, 6000, "dp/s"
+        ),
+        SettingSpec(
+            KEY_HOLD_MENU_HL,
+            AppStrings.pick("Viền sáng bảng tùy chọn", "Menu rim light"),
+            AppStrings.pick("viền sáng bảng", "menu rim"),
+            AppStrings.pick("Độ sáng viền kính của bảng tùy chọn.", "Brightness of the menu's glass rim."),
+            DockSettings.DEFAULT_HOLD_MENU_HL_V, 0, 200, "%"
+        ),
+        SettingSpec(
+            KEY_HOLD_MENU_ANGLE,
+            AppStrings.pick("Góc viền sáng bảng", "Menu rim angle"),
+            AppStrings.pick("góc viền bảng", "menu angle"),
+            AppStrings.pick("0–360°. 45 = chéo (mặc định), 90 / 270 = dọc, 0 / 180 = ngang.", "0–360°. 45 = diagonal (default), 90 / 270 = vertical, 0 / 180 = horizontal."),
+            DockSettings.DEFAULT_HOLD_MENU_ANGLE_V, 0, 360, "°"
+        ),
+        SettingSpec(
+            KEY_HOLD_MENU_REFRACT,
+            AppStrings.pick("Khúc xạ bảng tùy chọn", "Menu refraction"),
+            AppStrings.pick("khúc xạ bảng", "menu refraction"),
+            AppStrings.pick("Độ cong ánh sáng ở rìa bảng.", "How much the menu's edge bends light."),
+            DockSettings.DEFAULT_HOLD_MENU_REFRACT_V, 0, 200, "%"
+        ),
+        SettingSpec(
+            KEY_HOLD_RET_MS,
+            AppStrings.pick("Thời gian ảnh quay về sau kéo thả", "Return time after drag and drop"),
+            AppStrings.pick("thời gian quay về", "return time"),
+            AppStrings.pick("Sau khi thả tay (kéo thả xong), ảnh bay về đúng chỗ cũ trong thời gian này.", "After the drop, the photo flies back to its place over this time."),
+            DockSettings.DEFAULT_HOLD_RET_MS_V, 100, 1500, "ms"
+        ),
+        SettingSpec(
+            KEY_HOLD_RET_X1,
+            AppStrings.pick("Đường cong quay về: x1", "Return curve: x1"),
+            AppStrings.pick("x1", "x1"),
+            AppStrings.pick("Đường cong quay về: x1", "Return curve: x1"),
+            DockSettings.DEFAULT_HOLD_RET_X1_V, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_HOLD_RET_Y1,
+            AppStrings.pick("Đường cong quay về: y1", "Return curve: y1"),
+            AppStrings.pick("y1", "y1"),
+            AppStrings.pick("Đường cong quay về: y1", "Return curve: y1"),
+            DockSettings.DEFAULT_HOLD_RET_Y1_V, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_HOLD_RET_X2,
+            AppStrings.pick("Đường cong quay về: x2", "Return curve: x2"),
+            AppStrings.pick("x2", "x2"),
+            AppStrings.pick("Đường cong quay về: x2", "Return curve: x2"),
+            DockSettings.DEFAULT_HOLD_RET_X2_V, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_HOLD_RET_Y2,
+            AppStrings.pick("Đường cong quay về: y2", "Return curve: y2"),
+            AppStrings.pick("y2", "y2"),
+            AppStrings.pick("Đường cong quay về: y2", "Return curve: y2"),
+            DockSettings.DEFAULT_HOLD_RET_Y2_V, 0, 100, ""
         ),
         SettingSpec(
             KEY_TAB_FADE,
@@ -554,7 +610,8 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Ấn giữ ảnh", "Press and hold"),
             AppStrings.pick("Độ phóng to, độ tối xung quanh, rung, thời gian giữ, bo góc", "Zoom, dimming, shake, press time, corner radius"),
             listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_SHAKE, KEY_HOLD_MS, KEY_HOLD_OPEN, KEY_HOLD_CLOSE, KEY_HOLD_RADIUS,
-                KEY_HOLD_MENU_BLUR, KEY_HOLD_MENU_LIGHT, KEY_HOLD_MENU_DARK, KEY_HOLD_DRAG_RESIST, KEY_HOLD_DRAG_SPEED)
+                KEY_HOLD_MENU_BLUR, KEY_HOLD_MENU_LIGHT, KEY_HOLD_MENU_DARK, KEY_HOLD_DRAG_RESIST, KEY_HOLD_DRAG_SPEED,
+                KEY_HOLD_MENU_HL, KEY_HOLD_MENU_ANGLE, KEY_HOLD_MENU_REFRACT, KEY_HOLD_RET_MS)
         ),
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
@@ -567,6 +624,12 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Kéo hai chấm để chỉnh animation phóng / thu ảnh khi ấn giữ", "Drag two dots to shape the hold open / close animation"),
             emptyList(),
             curveKeys = listOf(KEY_HOLD_X1, KEY_HOLD_Y1, KEY_HOLD_X2, KEY_HOLD_Y2)
+        ),
+        SettingsGroup(
+            AppStrings.pick("Đường cong quay về", "Return curve"),
+            AppStrings.pick("Kéo hai chấm để chỉnh animation ảnh bay về chỗ cũ sau kéo thả", "Drag two dots to shape the photo's flight back after drag and drop"),
+            emptyList(),
+            curveKeys = listOf(KEY_HOLD_RET_X1, KEY_HOLD_RET_Y1, KEY_HOLD_RET_X2, KEY_HOLD_RET_Y2)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong zoom", "Zoom curve"),
@@ -651,6 +714,14 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_HOLD_MENU_HL = "hold_menu_hl"
+        const val KEY_HOLD_MENU_ANGLE = "hold_menu_angle"
+        const val KEY_HOLD_MENU_REFRACT = "hold_menu_refract"
+        const val KEY_HOLD_RET_MS = "hold_ret_ms"
+        const val KEY_HOLD_RET_X1 = "hold_ret_x1"
+        const val KEY_HOLD_RET_Y1 = "hold_ret_y1"
+        const val KEY_HOLD_RET_X2 = "hold_ret_x2"
+        const val KEY_HOLD_RET_Y2 = "hold_ret_y2"
         const val KEY_HOLD_MENU_BLUR = "hold_menu_blur_dp"
         const val KEY_HOLD_MENU_LIGHT = "hold_menu_light_gray"
         const val KEY_HOLD_MENU_DARK = "hold_menu_dark_gray"

@@ -294,6 +294,15 @@ private class HoldTouch {
     private var anchor = Offset.Zero
     private var dnd = false
     private val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+    // Android drag and drop: 0 none, 1 the system is dragging the photo, 2 the photo flies back
+    var dndPhase by mutableIntStateOf(0)
+    var dndFade by mutableFloatStateOf(1f)
+    var ghostX by mutableFloatStateOf(0f)
+    var ghostY by mutableFloatStateOf(0f)
+    var ghostW = 0f
+    var ghostH = 0f
+    var returnP by mutableFloatStateOf(0f)
+    var lastPos = Offset.Zero
     var onSelect: (Int) -> Unit = {}
     var onOpen: () -> Unit = {}
     var onDismiss: () -> Unit = {}
@@ -318,6 +327,7 @@ private class HoldTouch {
     fun move(p: Offset, time: Long, slop: Float) {
         if (dnd) return
         tracker.addPosition(time, p)
+        lastPos = p
         if (menuOpen && inRect(menu, p) && mode != 2) {
             mode = 1
             hover = menuIndex(p)
@@ -412,7 +422,7 @@ private fun HoldPhoto(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    if (releasing()) return@awaitEachGesture
+                    if (releasing() || touch.dndPhase != 0) return@awaitEachGesture
                     down.consume()
                     touch.begin(down.position, false, down.uptimeMillis)
                     val slop = viewConfiguration.touchSlop
@@ -454,26 +464,33 @@ private fun HoldPhoto(
                 val dimT = tt
                 val moveT = tt
                 val scaleT = tt
-                drawRect(gridBackdrop.copy(alpha = (DockSettings.holdDimPercent / 100f).coerceIn(0f, 1f) * dimT))
+                drawRect(gridBackdrop.copy(alpha = (DockSettings.holdDimPercent / 100f).coerceIn(0f, 1f) * dimT * touch.dndFade))
+                // While the system drags the photo, only its shadow is seen
+                if (touch.dndPhase == 1) return@drawBehind
+                val ret = touch.dndPhase == 2
+                val p2 = touch.returnP
+                val gw = touch.ghostW
+                val gh = touch.ghostH
                 val cy = cyc + (cyF - cyc) * moveT
-                val w = cw + (fin[2] - cw) * scaleT
-                val h = ch + (fin[3] - ch) * scaleT
+                val w = if (ret) gw + (cw - gw) * p2 else cw + (fin[2] - cw) * scaleT
+                val h = if (ret) gh + (ch - gh) * p2 else ch + (fin[3] - ch) * scaleT
                 val x0 = cx0 + (fin[0] - cx0) * scaleT
-                val x = x0 + touch.offX
-                val y = cy - h / 2f + touch.offY
+                val x = if (ret) (touch.ghostX - gw / 2f) + (cx0 - (touch.ghostX - gw / 2f)) * p2 else x0 + touch.offX
+                val y = if (ret) (touch.ghostY - gh / 2f) + (cell[1] - (touch.ghostY - gh / 2f)) * p2 else cy - h / 2f + touch.offY
+                val ringT = if (ret) 1f - p2 else scaleT
                 touch.menuOpen = tt > 0.85f
                 // A short shake while it is pressed and sliding, then it holds still
                 val shake = 0f // no software shake: the phone's own vibration is enough
-                val r = r0 + (r1 - r0) * scaleT
+                val r = if (ret) r1 + (r0 - r1) * p2 else r0 + (r1 - r0) * scaleT
                 val scale = max(w / img.width, h / img.height)
                 val sw = (w / scale).roundToInt().coerceIn(1, img.width)
                 val sh = (h / scale).roundToInt().coerceIn(1, img.height)
                 rotate(shake, pivot = Offset(x + w / 2f, y + h / 2f)) {
                     for (i in 1..4) {
-                        val e = i * extra * 0.5f * scaleT
+                        val e = i * extra * 0.5f * ringT
                         drawRoundRect(
-                            Color.Black.copy(alpha = 0.07f * scaleT),
-                            Offset(x - e, y - e + extra * 0.4f * scaleT),
+                            Color.Black.copy(alpha = 0.07f * ringT),
+                            Offset(x - e, y - e + extra * 0.4f * ringT),
                             androidx.compose.ui.geometry.Size(w + 2 * e, h + 2 * e),
                             CornerRadius(r + e)
                         )
@@ -493,7 +510,7 @@ private fun HoldPhoto(
     )
     // The Liquid Glass menu grows out under the photo
     val tNow = t().coerceIn(0f, 1f)
-    if (tNow > 0.02f) {
+    if (tNow > 0.02f && touch.dndFade > 0.01f) {
         holdFinalRect(cell, photo.aspect, level, sw0, sh0, topPx, bottomPx, menuH, menuGap, fin)
         val cyc = cell[1] + cell[3] / 2f
         val cyF = fin[1] + fin[3] / 2f
@@ -510,7 +527,7 @@ private fun HoldPhoto(
                 .width(HOLD_MENU_WIDTH_DP.dp)
                 .graphicsLayer {
                     val k = t().coerceIn(0f, 1f)
-                    alpha = ((k - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                    alpha = ((k - 0.25f) / 0.75f).coerceIn(0f, 1f) * touch.dndFade
                     val sc = 0.5f + 0.5f * k
                     scaleX = sc; scaleY = sc
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
@@ -1359,6 +1376,7 @@ actual fun PhotoGrid(
 
     fun startHold(cell: CellInfo, level: Int) {
         touch.offX = 0f; touch.offY = 0f; touch.hover = -1
+        touch.dndPhase = 0; touch.dndFade = 1f; touch.returnP = 0f
         settleJob[0]?.cancel()
         holdJob[0]?.cancel()
         holdCell[0] = cell.offset.x.toFloat(); holdCell[1] = cell.offset.y.toFloat()
@@ -1390,6 +1408,7 @@ actual fun PhotoGrid(
         holdT = 0f
         holdReleasing = false
         touch.offX = 0f; touch.offY = 0f; touch.hover = -1
+        touch.dndPhase = 0; touch.dndFade = 1f; touch.returnP = 0f
     }
 
     touch.onSelect = { a ->
@@ -1415,13 +1434,64 @@ actual fun PhotoGrid(
             }
         }
     }
+    fun beginReturn() {
+        if (touch.dndPhase != 1) return
+        touch.dndPhase = 2
+        touch.returnP = 0f
+        holdJob[0]?.cancel()
+        holdJob[0] = scope.launch {
+            val ease = CubicBezierEasing(
+                DockSettings.holdRetX1 / 100f, DockSettings.holdRetY1 / 100f,
+                DockSettings.holdRetX2 / 100f, DockSettings.holdRetY2 / 100f
+            )
+            animate(0f, 1f, animationSpec = tween(DockSettings.holdReturnMs.toInt().coerceAtLeast(60), easing = ease)) { v, _ ->
+                touch.returnP = v
+            }
+            closeHoldNow()
+        }
+    }
+
     touch.onDrag = {
         val ph = photos.getOrNull(holdIdx)
+        var started = false
         if (ph != null) {
-            startPhotoDrag(hostView, ph, cachedAtLeast(ph.id, holdLevel) ?: cachedThumb(ph.id, holdLevel), touch.photo[2], touch.photo[3])
+            touch.ghostX = touch.lastPos.x
+            touch.ghostY = touch.lastPos.y
+            touch.dndPhase = 1
+            val sz = startPhotoDrag(hostView, ph, cachedAtLeast(ph.id, holdLevel) ?: cachedThumb(ph.id, holdLevel), touch.photo[2], touch.photo[3])
+            if (sz != null) {
+                started = true
+                touch.ghostW = sz[0]
+                touch.ghostH = sz[1]
+            } else touch.dndPhase = 0
         }
-        endHold()
-        touch.onSettle()
+        if (started) {
+            touch.offX = 0f; touch.offY = 0f
+            scope.launch { animate(1f, 0f, animationSpec = tween(160)) { v, _ -> touch.dndFade = v } }
+        } else {
+            endHold()
+            touch.onSettle()
+        }
+    }
+
+    DisposableEffect(hostView) {
+        val deco = (hostView.context as? android.app.Activity)?.window?.decorView ?: hostView.rootView
+        deco.setOnDragListener { _, ev ->
+            when (ev.action) {
+                android.view.DragEvent.ACTION_DRAG_STARTED -> touch.dndPhase == 1
+                android.view.DragEvent.ACTION_DRAG_ENTERED, android.view.DragEvent.ACTION_DRAG_LOCATION -> {
+                    if (touch.dndPhase == 1) { touch.ghostX = ev.x; touch.ghostY = ev.y }
+                    touch.dndPhase == 1
+                }
+                android.view.DragEvent.ACTION_DROP -> touch.dndPhase == 1
+                android.view.DragEvent.ACTION_DRAG_ENDED -> {
+                    if (touch.dndPhase == 1) beginReturn()
+                    true
+                }
+                else -> false
+            }
+        }
+        onDispose { deco.setOnDragListener(null) }
     }
 
     // Tap on 20 / 10 per row: zoom one level in around the finger, like a small pinch that is let go
@@ -2393,8 +2463,8 @@ private fun holdAction(context: Context, photo: Photo, action: Int) {
 
 
 /** Starts Android's own drag and drop with the photo, so it can be dropped into another app. */
-private fun startPhotoDrag(view: android.view.View, photo: Photo, img: ImageBitmap?, w: Float, h: Float) {
-    try {
+private fun startPhotoDrag(view: android.view.View, photo: Photo, img: ImageBitmap?, w: Float, h: Float): FloatArray? {
+    return try {
         val maxEdge = 200f * view.resources.displayMetrics.density
         val k = min(1f, maxEdge / max(w, h).coerceAtLeast(1f))
         val sw = (w * k).roundToInt().coerceAtLeast(1)
@@ -2425,10 +2495,12 @@ private fun startPhotoDrag(view: android.view.View, photo: Photo, img: ImageBitm
             }
         }
         val clip = android.content.ClipData.newUri(view.context.contentResolver, "media", photo.uri)
-        view.startDragAndDrop(
+        val ok = view.startDragAndDrop(
             clip, shadow, null,
             android.view.View.DRAG_FLAG_GLOBAL or android.view.View.DRAG_FLAG_GLOBAL_URI_READ
         )
+        if (ok) floatArrayOf(sw.toFloat(), sh.toFloat()) else null
     } catch (_: Throwable) {
+        null
     }
 }
