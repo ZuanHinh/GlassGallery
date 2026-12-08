@@ -22,7 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,6 +84,8 @@ class ViewerRequest(
     val timeText: String,
     /** The picture; read while drawing, so it may change as sharper versions load. */
     val image: () -> ImageBitmap?,
+    /** The picture at full resolution (loaded after the viewer opens). */
+    val full: suspend () -> ImageBitmap?,
     /** Where it was taken (from EXIF), or null. */
     val place: suspend () -> String?
 )
@@ -115,24 +121,46 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     }
     var place by remember(req) { mutableStateOf<String?>(null) }
     LaunchedEffect(req) { place = req.place() }
+    var full by remember(req) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(req) { full = req.full() }
+    // Zoomed in: black page, no buttons. Tap to come back.
+    var zoom by remember(req) { mutableFloatStateOf(1f) }
+    var panX by remember(req) { mutableFloatStateOf(0f) }
+    var panY by remember(req) { mutableFloatStateOf(0f) }
+    var immersive by remember(req) { mutableStateOf(false) }
+    var im by remember(req) { mutableFloatStateOf(0f) }
+    var box by remember(req) { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(immersive) {
+        val from = im
+        val to = if (immersive) 1f else 0f
+        val z0 = zoom; val px0 = panX; val py0 = panY
+        animate(0f, 1f, animationSpec = tween(260, easing = ease)) { v, _ ->
+            im = from + (to - from) * v
+            if (!immersive) {
+                zoom = 1f + (z0 - 1f) * (1f - v)
+                panX = px0 * (1f - v); panY = py0 * (1f - v)
+            }
+        }
+    }
 
     val dark = isSystemInDarkTheme()
-    val bg = if (dark) Color.Black else Color.White
+    val bgBase = if (dark) Color.Black else Color.White
+    val bg = lerp(bgBase, Color.Black, im)
     val fg = if (dark) Color.White else Color.Black
     val pageBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
     val btn = DockSettings.viewerButtonDp
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val chromeAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
+    val chromeAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f) * (1f - im)
     val gray = (if (dark) DockSettings.viewerDarkGray else DockSettings.viewerLightGray) / 100f
     val surface = Color(gray, gray, gray, (1f - DockSettings.viewerTransparencyPercent / 100f) * 0.8f)
     val iconSize = (btn * 0.48f).dp
 
     @Composable
-    fun Glyph(icon: ImageVector, size: androidx.compose.ui.unit.Dp = iconSize) {
+    fun Glyph(icon: ImageVector, size: androidx.compose.ui.unit.Dp = iconSize, shift: androidx.compose.ui.unit.Dp = 0.dp) {
         Box(
-            Modifier.size(size).paint(
+            Modifier.offset(x = shift).size(size).paint(
                 rememberVectorPainter(icon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
             )
         )
@@ -176,27 +204,89 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             Modifier
                 .fillMaxSize()
                 .layerBackdrop(pageBackdrop)
+                .onSizeChanged { box = it }
+                .pointerInput(req) {
+                    detectTransformGestures { centroid, pan, zm, _ ->
+                        if (closing || t < 1f) return@detectTransformGestures
+                        val img = full ?: req.image() ?: return@detectTransformGestures
+                        val a = (img.width.toFloat() / img.height).coerceIn(0.05f, 20f)
+                        val fit = FloatArray(4)
+                        fitRect(a, 0f, 0f, size.width.toFloat(), size.height.toFloat(), fit)
+                        val z0 = zoom
+                        val z1 = (z0 * zm).coerceIn(1f, 8f)
+                        val cxs = size.width / 2f; val cys = size.height / 2f
+                        val nx = centroid.x + pan.x - cxs - (centroid.x - cxs - panX) * z1 / z0
+                        val ny = centroid.y + pan.y - cys - (centroid.y - cys - panY) * z1 / z0
+                        val ox = (fit[2] * z1 - size.width) / 2f
+                        val oy = (fit[3] * z1 - size.height) / 2f
+                        zoom = z1
+                        panX = if (ox <= 0f) 0f else nx.coerceIn(-ox, ox)
+                        panY = if (oy <= 0f) 0f else ny.coerceIn(-oy, oy)
+                        if (z1 > 1.02f && !immersive) immersive = true
+                    }
+                }
+                .pointerInput(req) {
+                    detectTapGestures(
+                        onTap = { if (immersive && !closing) immersive = false },
+                        onDoubleTap = { p ->
+                            if (closing || t < 1f) return@detectTapGestures
+                            if (immersive) {
+                                immersive = false
+                            } else {
+                                immersive = true
+                                val img = full ?: req.image()
+                                val a = if (img == null) 1f else (img.width.toFloat() / img.height).coerceIn(0.05f, 20f)
+                                val fit = FloatArray(4)
+                                fitRect(a, 0f, 0f, size.width.toFloat(), size.height.toFloat(), fit)
+                                val cxs = size.width / 2f; val cys = size.height / 2f
+                                scope.launch {
+                                    animate(0f, 1f, animationSpec = tween(260, easing = ease)) { v, _ ->
+                                        val z = 1f + 1.5f * v
+                                        val ox = (fit[2] * z - size.width) / 2f
+                                        val oy = (fit[3] * z - size.height) / 2f
+                                        zoom = z
+                                        val px = (p.x - cxs) * (1f - z)
+                                        val py = (p.y - cys) * (1f - z)
+                                        panX = if (ox <= 0f) 0f else px.coerceIn(-ox, ox)
+                                        panY = if (oy <= 0f) 0f else py.coerceIn(-oy, oy)
+                                    }
+                                }
+                            }
+                        }
+                    )
+                }
                 .drawBehind {
                     drawRect(bg.copy(alpha = t))
-                    val img = req.image() ?: return@drawBehind
+                    val img = full ?: req.image() ?: return@drawBehind
                     val cx = req.cell[0]; val cy = req.cell[1]; val cw = req.cell[2]; val ch = req.cell[3]
                     if (cw < 1f || ch < 1f) return@drawBehind
-                    // Where it ends up: the whole picture, as big as fits between the two button rows
+                    val a = (img.width.toFloat() / img.height).coerceIn(0.05f, 20f)
                     val gap = 16.dp.toPx()
                     val top = topInset.toPx() + btn.dp.toPx() + 8.dp.toPx() + gap
                     val bottom = bottomInset.toPx() + btn.dp.toPx() + 16.dp.toPx() + gap
-                    val availH = (size.height - top - bottom).coerceAtLeast(1f)
-                    val a = req.aspect.coerceIn(0.1f, 10f)
-                    var fw = size.width
-                    var fh = fw / a
-                    if (fh > availH) { fh = availH; fw = fh * a }
-                    val fx = (size.width - fw) / 2f
-                    val fy = top + (availH - fh) / 2f
-                    val w = cw + (fw - cw) * t
-                    val h = ch + (fh - ch) * t
-                    val x = cx + (fx - cx) * t
-                    val y = cy + (fy - cy) * t
-                    val r = req.cornerDp.dp.toPx() * (1f - t)
+                    // Normal-shaped pictures fill the screen; very tall / wide ones sit between the buttons
+                    val long = a <= 0.5f || a >= 2f
+                    val fit = FloatArray(4)
+                    fitRect(a, 0f, 0f, size.width, size.height, fit)
+                    val band = FloatArray(4)
+                    fitRect(a, 0f, top, size.width, (size.height - top - bottom).coerceAtLeast(1f), band)
+                    val base = if (long) band else fit
+                    val baseR = if (long) DockSettings.viewerRadiusDp.dp.toPx() else 0f
+                    val fx = base[0] + (fit[0] - base[0]) * im
+                    val fy = base[1] + (fit[1] - base[1]) * im
+                    val fw = base[2] + (fit[2] - base[2]) * im
+                    val fh = base[3] + (fit[3] - base[3]) * im
+                    val rFinal = baseR * (1f - im)
+                    var w = cw + (fw - cw) * t
+                    var h = ch + (fh - ch) * t
+                    var x = cx + (fx - cx) * t
+                    var y = cy + (fy - cy) * t
+                    val r = req.cornerDp.dp.toPx() * (1f - t) + rFinal * t
+                    if (zoom > 1f) {
+                        val mx = x + w / 2f; val my = y + h / 2f
+                        w *= zoom; h *= zoom
+                        x = mx + panX - w / 2f; y = my + panY - h / 2f
+                    }
                     val scale = max(w / img.width, h / img.height)
                     val sw = (w / scale).roundToInt().coerceIn(1, img.width)
                     val sh = (h / scale).roundToInt().coerceIn(1, img.height)
@@ -214,7 +304,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         )
 
         // Top row: back, date / place, more
-        Row(
+        if (im < 0.98f) Row(
             Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
@@ -224,24 +314,24 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassButton(Modifier.size(btn.dp), onClick = { close() }) { Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp) }
+            GlassButton(Modifier.size(btn.dp), onClick = { close() }) { Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp, (-1).dp) }
             GlassButton(
                 Modifier.width(DockSettings.viewerPillWidthDp.dp).height(btn.dp),
                 onClick = { },
                 horizontalPadding = 12.dp
             ) {
-                val size1 = (15f * btn / 44f).sp
-                val size2 = (12f * btn / 44f).sp // 20% smaller than the line above
+                val size1 = DockSettings.viewerLine1Size.sp
+                val size2 = DockSettings.viewerLine2Size.sp
                 val line1 = place ?: req.dateText
                 val line2 = if (place != null) req.dateText + " " + req.timeText else req.timeText
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BasicText(
                         line1, maxLines = 1,
-                        style = TextStyle(fg, size1, fontFamily = AppFonts.family(DockSettings.selectWeight), fontSynthesis = FontSynthesis.None)
+                        style = TextStyle(fg, size1, fontFamily = AppFonts.family(DockSettings.viewerLine1Weight.toInt()), fontSynthesis = FontSynthesis.None)
                     )
                     BasicText(
                         line2, maxLines = 1,
-                        style = TextStyle(fg, size2, fontFamily = AppFonts.family(DockSettings.selectWeight), fontSynthesis = FontSynthesis.None)
+                        style = TextStyle(fg, size2, fontFamily = AppFonts.family(DockSettings.viewerLine2Weight.toInt()), fontSynthesis = FontSynthesis.None)
                     )
                 }
             }
@@ -249,7 +339,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
 
         // Bottom row: share, three joined buttons, delete
-        Row(
+        if (im < 0.98f) Row(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
@@ -272,4 +362,12 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             GlassButton(Modifier.size(btn.dp), onClick = { /* delete comes later */ }) { Glyph(ViewerDeleteIcon) }
         }
     }
+}
+
+/** The biggest rectangle of this width / height ratio that fits the given area, centred in it. */
+private fun fitRect(aspect: Float, x0: Float, y0: Float, w: Float, h: Float, out: FloatArray) {
+    var fw = w
+    var fh = fw / aspect
+    if (fh > h) { fh = h; fw = fh * aspect }
+    out[0] = x0 + (w - fw) / 2f; out[1] = y0 + (h - fh) / 2f; out[2] = fw; out[3] = fh
 }

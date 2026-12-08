@@ -71,9 +71,9 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_HOLD_SHAKE,
-            AppStrings.pick("Cường độ rung khi ấn giữ ảnh", "Shake strength of a held photo"),
-            AppStrings.pick("rung khi giữ", "hold shake"),
-            AppStrings.pick("Ảnh rung nhẹ lúc mới giữ rồi đứng yên. 0 = không rung; 100% = mặc định.", "The photo shakes briefly when pressed, then holds still. 0 = none; 100% = default."),
+            AppStrings.pick("Cường độ rung của máy khi ấn giữ ảnh", "Phone vibration when holding a photo"),
+            AppStrings.pick("rung khi giữ", "hold vibration"),
+            AppStrings.pick("Máy rung một nhịp khi ảnh bắt đầu phóng. 0 = không rung; 100% = mặc định.", "The phone buzzes once when the photo starts to grow. 0 = none; 100% = default."),
             DockSettings.DEFAULT_HOLD_SHAKE_PERCENT, 0, 300, "%"
         ),
         SettingSpec(
@@ -154,13 +154,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_OPEN_MS, 100, 1000, "ms"
         ),
         SettingSpec(
-            KEY_VIEWER_BACK,
-            AppStrings.pick("Cỡ mũi tên quay lại", "Back arrow size"),
-            AppStrings.pick("cỡ nút quay lại", "back size"),
-            AppStrings.pick("Chỉ icon mũi tên, nút giữ nguyên cỡ.", "Only the arrow icon; the button keeps its size."),
-            DockSettings.DEFAULT_VIEWER_BACK_DP, 10, 50, "dp"
-        ),
-        SettingSpec(
             KEY_VIEWER_LIGHT,
             AppStrings.pick("Màu nền nút (giao diện sáng)", "Button colour (light theme)"),
             AppStrings.pick("màu nút sáng", "light colour"),
@@ -173,6 +166,83 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("màu nút tối", "dark colour"),
             AppStrings.pick("0 = đen, 100 = trắng.", "0 = black, 100 = white."),
             DockSettings.DEFAULT_VIEWER_DARK_GRAY, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_HOLD_OPEN,
+            AppStrings.pick("Thời gian phóng ảnh khi ấn giữ", "Hold preview open time"),
+            AppStrings.pick("thời gian phóng", "open time"),
+            AppStrings.pick("Ảnh phóng ra (và nền tối đi) trong thời gian này.", "How long the photo takes to grow and the background to fade."),
+            DockSettings.DEFAULT_HOLD_OPEN_V, 80, 1500, "ms"
+        ),
+        SettingSpec(
+            KEY_HOLD_CLOSE,
+            AppStrings.pick("Thời gian thu ảnh khi ấn lại", "Hold preview close time"),
+            AppStrings.pick("thời gian thu", "close time"),
+            AppStrings.pick("Ảnh thu nhỏ về chỗ cũ trong thời gian này.", "How long the photo takes to shrink back."),
+            DockSettings.DEFAULT_HOLD_CLOSE_V, 80, 1500, "ms"
+        ),
+        SettingSpec(
+            KEY_HOLD_X1,
+            AppStrings.pick("Đường cong ấn giữ: x1", "Hold curve: x1"),
+            AppStrings.pick("x1", "x1"),
+            AppStrings.pick("Đường cong ấn giữ: x1", "Hold curve: x1"),
+            DockSettings.DEFAULT_HOLD_X1_V, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_HOLD_Y1,
+            AppStrings.pick("Đường cong ấn giữ: y1", "Hold curve: y1"),
+            AppStrings.pick("y1", "y1"),
+            AppStrings.pick("Đường cong ấn giữ: y1", "Hold curve: y1"),
+            DockSettings.DEFAULT_HOLD_Y1_V, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_HOLD_X2,
+            AppStrings.pick("Đường cong ấn giữ: x2", "Hold curve: x2"),
+            AppStrings.pick("x2", "x2"),
+            AppStrings.pick("Đường cong ấn giữ: x2", "Hold curve: x2"),
+            DockSettings.DEFAULT_HOLD_X2_V, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_HOLD_Y2,
+            AppStrings.pick("Đường cong ấn giữ: y2", "Hold curve: y2"),
+            AppStrings.pick("y2", "y2"),
+            AppStrings.pick("Đường cong ấn giữ: y2", "Hold curve: y2"),
+            DockSettings.DEFAULT_HOLD_Y2_V, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_VIEWER_RADIUS,
+            AppStrings.pick("Bo góc ảnh trong trình xem", "Viewer photo corner radius"),
+            AppStrings.pick("bo góc ảnh", "photo radius"),
+            AppStrings.pick("Ảnh quá dài hoặc quá rộng (từ 1:2 / 2:1) được thu nhỏ giữa hai hàng nút và bo góc theo mức này.", "Very tall or wide pictures (1:2 / 2:1 or more) are shown smaller between the button rows with this corner radius."),
+            DockSettings.DEFAULT_VIEWER_RADIUS_V, 0, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_VIEWER_L1_WEIGHT,
+            AppStrings.pick("Độ dày chữ dòng trên (thanh ngày)", "Date bar top line weight"),
+            AppStrings.pick("dày chữ trên", "top weight"),
+            AppStrings.pick("Dòng trên: ngày tháng hoặc địa điểm.", "Top line: date or place."),
+            DockSettings.DEFAULT_VIEWER_L1_WEIGHT_V, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_VIEWER_L1_SIZE,
+            AppStrings.pick("Cỡ chữ dòng trên (thanh ngày)", "Date bar top line size"),
+            AppStrings.pick("cỡ chữ trên", "top size"),
+            AppStrings.pick("Cỡ chữ dòng trên (thanh ngày)", "Date bar top line size"),
+            DockSettings.DEFAULT_VIEWER_L1_SIZE_V, 8, 30, "sp"
+        ),
+        SettingSpec(
+            KEY_VIEWER_L2_WEIGHT,
+            AppStrings.pick("Độ dày chữ dòng dưới (thanh ngày)", "Date bar bottom line weight"),
+            AppStrings.pick("dày chữ dưới", "bottom weight"),
+            AppStrings.pick("Dòng dưới: giờ (hoặc ngày giờ khi có địa điểm).", "Bottom line: the time (or date and time with a place)."),
+            DockSettings.DEFAULT_VIEWER_L2_WEIGHT_V, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_VIEWER_L2_SIZE,
+            AppStrings.pick("Cỡ chữ dòng dưới (thanh ngày)", "Date bar bottom line size"),
+            AppStrings.pick("cỡ chữ dưới", "bottom size"),
+            AppStrings.pick("Cỡ chữ dòng dưới (thanh ngày)", "Date bar bottom line size"),
+            DockSettings.DEFAULT_VIEWER_L2_SIZE_V, 8, 30, "sp"
         ),
         SettingSpec(
             KEY_TAB_FADE,
@@ -215,13 +285,6 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("đậm chữ phụ", "subtitle weight"),
             AppStrings.pick("Chỉ cho chữ dưới icon trên thanh dock. 100 = rất mỏng, 400 = regular, 700 = bold, 900 = rất đậm.", "Only for the labels under the dock icons. 100 = very thin, 400 = regular, 700 = bold, 900 = black."),
             DockSettings.DEFAULT_SUBTITLE_WEIGHT, 100, 900, ""
-        ),
-        SettingSpec(
-            KEY_HEADER_DARKNESS,
-            AppStrings.pick("Độ tối vùng mờ phía trên", "Header darkening"),
-            AppStrings.pick("tối tiêu đề", "header dark"),
-            AppStrings.pick("Làm tối nhẹ vùng mờ sau chữ \"Thư viện\". 0 = không tối.", "Slightly darkens the blurred band behind the title. 0 = no darkening."),
-            DockSettings.DEFAULT_HEADER_DARKNESS_PERCENT, 0, 100, "%"
         ),
         SettingSpec(
             KEY_DOCK_HL_ANGLE,
@@ -419,7 +482,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Tiêu đề", "Header"),
             AppStrings.pick("Vùng mờ phía trên và dòng chữ phụ", "Blurred band on top and the subtitle"),
-            listOf(KEY_HEADER_BLUR, KEY_HEADER_DARKNESS, KEY_LEGACY_HEADER_DARKNESS, KEY_SUBTITLE_SIZE)
+            listOf(KEY_HEADER_BLUR, KEY_LEGACY_HEADER_DARKNESS, KEY_SUBTITLE_SIZE)
         ),
         SettingsGroup(
             AppStrings.pick("Các nút kính", "Glass buttons"),
@@ -441,13 +504,19 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Ấn giữ ảnh", "Press and hold"),
             AppStrings.pick("Độ phóng to, độ tối xung quanh, rung, thời gian giữ, bo góc", "Zoom, dimming, shake, press time, corner radius"),
-            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_MS, KEY_HOLD_RADIUS)
+            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_SHAKE, KEY_HOLD_MS, KEY_HOLD_OPEN, KEY_HOLD_CLOSE, KEY_HOLD_RADIUS)
         ),
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
-            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_BACK, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_PILL, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
+            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN)
+        ),
+        SettingsGroup(
+            AppStrings.pick("Đường cong ấn giữ", "Hold curve"),
+            AppStrings.pick("Kéo hai chấm để chỉnh animation phóng / thu ảnh khi ấn giữ", "Drag two dots to shape the hold open / close animation"),
+            emptyList(),
+            curveKeys = listOf(KEY_HOLD_X1, KEY_HOLD_Y1, KEY_HOLD_X2, KEY_HOLD_Y2)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong zoom", "Zoom curve"),
@@ -532,6 +601,17 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_HOLD_OPEN = "hold_open_ms"
+        const val KEY_HOLD_CLOSE = "hold_close_ms"
+        const val KEY_HOLD_X1 = "hold_curve_x1"
+        const val KEY_HOLD_Y1 = "hold_curve_y1"
+        const val KEY_HOLD_X2 = "hold_curve_x2"
+        const val KEY_HOLD_Y2 = "hold_curve_y2"
+        const val KEY_VIEWER_RADIUS = "viewer_radius_dp"
+        const val KEY_VIEWER_L1_WEIGHT = "viewer_l1_weight"
+        const val KEY_VIEWER_L1_SIZE = "viewer_l1_size"
+        const val KEY_VIEWER_L2_WEIGHT = "viewer_l2_weight"
+        const val KEY_VIEWER_L2_SIZE = "viewer_l2_size"
         const val KEY_VIEWER_BACK = "viewer_back_dp"
         const val KEY_VIEWER_LIGHT = "viewer_light_gray"
         const val KEY_VIEWER_DARKC = "viewer_dark_gray"

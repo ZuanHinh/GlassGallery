@@ -18,7 +18,7 @@ object DockSettings {
     const val DEFAULT_SELECT_WEIGHT = 475
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
     const val DEFAULT_SUBTITLE_WEIGHT = 400
-    const val DEFAULT_HEADER_DARKNESS_PERCENT = 25
+    const val DEFAULT_HEADER_DARKNESS_PERCENT = 100
     const val DEFAULT_PILL_RADIUS_DP = 10
     /** Month pill background opacity: fixed at 85%. */
     const val PILL_OPACITY = 0.85f
@@ -32,8 +32,19 @@ object DockSettings {
     const val DEFAULT_HOLD_DIM_PERCENT = 80
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
+    const val DEFAULT_HOLD_OPEN_V = 350
+    const val DEFAULT_HOLD_CLOSE_V = 300
+    const val DEFAULT_HOLD_X1_V = 20
+    const val DEFAULT_HOLD_Y1_V = 90
+    const val DEFAULT_HOLD_X2_V = 20
+    const val DEFAULT_HOLD_Y2_V = 100
+    const val DEFAULT_VIEWER_RADIUS_V = 24
+    const val DEFAULT_VIEWER_L1_WEIGHT_V = 600
+    const val DEFAULT_VIEWER_L1_SIZE_V = 15
+    const val DEFAULT_VIEWER_L2_WEIGHT_V = 500
+    const val DEFAULT_VIEWER_L2_SIZE_V = 12
     const val DEFAULT_VIEWER_BUTTON_DP = 44
-    const val DEFAULT_VIEWER_BACK_DP = 26
+    const val DEFAULT_VIEWER_BACK_DP = 31
     const val DEFAULT_VIEWER_LIGHT_GRAY = 100
     const val DEFAULT_VIEWER_DARK_GRAY = 0
     const val DEFAULT_VIEWER_PILL_WIDTH_DP = 190
@@ -166,6 +177,17 @@ object DockSettings {
     var viewerRefractionPercent by mutableFloatStateOf(DEFAULT_VIEWER_REFRACTION_PERCENT.toFloat())
     var viewerHighlightBrightness by mutableFloatStateOf(DEFAULT_VIEWER_HIGHLIGHT_PERCENT.toFloat())
     var viewerOpenMs by mutableFloatStateOf(DEFAULT_VIEWER_OPEN_MS.toFloat())
+    var holdOpenMs by mutableFloatStateOf(DEFAULT_HOLD_OPEN_V.toFloat())
+    var holdCloseMs by mutableFloatStateOf(DEFAULT_HOLD_CLOSE_V.toFloat())
+    var holdCurveX1 by mutableFloatStateOf(DEFAULT_HOLD_X1_V.toFloat())
+    var holdCurveY1 by mutableFloatStateOf(DEFAULT_HOLD_Y1_V.toFloat())
+    var holdCurveX2 by mutableFloatStateOf(DEFAULT_HOLD_X2_V.toFloat())
+    var holdCurveY2 by mutableFloatStateOf(DEFAULT_HOLD_Y2_V.toFloat())
+    var viewerRadiusDp by mutableFloatStateOf(DEFAULT_VIEWER_RADIUS_V.toFloat())
+    var viewerLine1Weight by mutableFloatStateOf(DEFAULT_VIEWER_L1_WEIGHT_V.toFloat())
+    var viewerLine1Size by mutableFloatStateOf(DEFAULT_VIEWER_L1_SIZE_V.toFloat())
+    var viewerLine2Weight by mutableFloatStateOf(DEFAULT_VIEWER_L2_WEIGHT_V.toFloat())
+    var viewerLine2Size by mutableFloatStateOf(DEFAULT_VIEWER_L2_SIZE_V.toFloat())
     var holdMs by mutableFloatStateOf(DEFAULT_HOLD_MS.toFloat())
     var holdRadiusDp by mutableFloatStateOf(DEFAULT_HOLD_RADIUS_DP.toFloat())
     var holdScalePercent by mutableFloatStateOf(DEFAULT_HOLD_SCALE_PERCENT.toFloat())

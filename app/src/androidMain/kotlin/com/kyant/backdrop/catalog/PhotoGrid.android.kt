@@ -340,9 +340,10 @@ private fun HoldPhoto(
                 holdFinalRect(cell, photo.aspect, level, size.width, size.height, topPx, bottomPx, fin)
                 val cyc = cell[1] + ch / 2f
                 val cyF = fin[1] + fin[3] / 2f
-                val dimT = FastOutSlowInEasing.transform((tt / 0.3f).coerceIn(0f, 1f))
-                val moveT = dimT
-                val scaleT = FastOutSlowInEasing.transform(((tt - 0.3f) / 0.7f).coerceIn(0f, 1f))
+                // One progress (already eased by the animation) drives dimming, sliding and growing
+                val dimT = tt
+                val moveT = tt
+                val scaleT = tt
                 drawRect(gridBackdrop.copy(alpha = (DockSettings.holdDimPercent / 100f).coerceIn(0f, 1f) * dimT))
                 val cy = cyc + (cyF - cyc) * moveT
                 val w = cw + (fin[2] - cw) * scaleT
@@ -456,6 +457,11 @@ private val thumbCache = object : LruCache<Long, ImageBitmap>(
 ) {
     override fun sizeOf(key: Long, value: ImageBitmap): Int = value.width * value.height * 4 / 1024
 }
+
+private fun holdEase() = CubicBezierEasing(
+    DockSettings.holdCurveX1 / 100f, DockSettings.holdCurveY1 / 100f,
+    DockSettings.holdCurveX2 / 100f, DockSettings.holdCurveY2 / 100f
+)
 
 private fun cacheKey(id: Long, level: Int) = id * 8 + level
 
@@ -1141,8 +1147,9 @@ actual fun PhotoGrid(
         holdIdx = cell.index
         holdReleasing = false
         holdT = 0f
+        hapticTick(context, DockSettings.holdShakePercent * 0.6f)
         holdJob[0] = scope.launch {
-            animate(0f, 1f, animationSpec = tween(700, easing = LinearEasing)) { v, _ -> holdT = v }
+            animate(0f, 1f, animationSpec = tween(DockSettings.holdOpenMs.toInt().coerceAtLeast(60), easing = holdEase())) { v, _ -> holdT = v }
         }
     }
 
@@ -1150,7 +1157,7 @@ actual fun PhotoGrid(
         holdJob[0]?.cancel()
         holdReleasing = true
         holdJob[0] = scope.launch {
-            animate(holdT, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 170f, visibilityThreshold = 0.002f)) { v, _ -> holdT = v }
+            animate(holdT, 0f, animationSpec = tween(DockSettings.holdCloseMs.toInt().coerceAtLeast(60), easing = holdEase())) { v, _ -> holdT = v }
             holdIdx = -1
             holdT = 0f
             holdReleasing = false
@@ -1242,6 +1249,7 @@ actual fun PhotoGrid(
                                     dateText = viewerDate(ph.dateMillis),
                                     timeText = viewerTime(ph.dateMillis),
                                     image = { cachedThumb(ph.id, 0) ?: cachedThumb(ph.id, lvl) },
+                                    full = { withContext(Dispatchers.IO) { loadFullImage(context2, ph) } },
                                     place = { withContext(Dispatchers.IO) { photoPlace(context2, ph) } }
                                 )
                             }
@@ -2080,3 +2088,22 @@ private fun photoPlace(context: Context, photo: Photo): String? = try {
         a?.subLocality ?: a?.locality ?: a?.subAdminArea ?: a?.adminArea ?: a?.countryName
     }
 } catch (e: Throwable) { null }
+
+
+/** The picture at (nearly) its full resolution, at most 4096 px on the long side. */
+private fun loadFullImage(context: Context, photo: Photo): ImageBitmap? = try {
+    if (Build.VERSION.SDK_INT < 28) throw IllegalStateException()
+    val src = ImageDecoder.createSource(context.contentResolver, photo.uri)
+    ImageDecoder.decodeBitmap(src) { dec, info, _ ->
+        val m = max(info.size.width, info.size.height)
+        if (m > 4096) {
+            val k = 4096f / m
+            dec.setTargetSize(
+                (info.size.width * k).roundToInt().coerceAtLeast(1),
+                (info.size.height * k).roundToInt().coerceAtLeast(1)
+            )
+        }
+    }.asImageBitmap()
+} catch (e: Throwable) {
+    try { loadThumbnailBasic(context, photo, 2048)?.asImageBitmap() } catch (e2: Throwable) { null }
+}

@@ -76,9 +76,6 @@ class MainActivity : ComponentActivity() {
         DockSettings.subtitleWeight = prefs.getInt(
             SettingsActivity.KEY_SUBTITLE_WEIGHT, DockSettings.DEFAULT_SUBTITLE_WEIGHT
         )
-        DockSettings.headerDarknessPercent = prefs.getInt(
-            SettingsActivity.KEY_HEADER_DARKNESS, DockSettings.DEFAULT_HEADER_DARKNESS_PERCENT
-        ).toFloat()
         DockSettings.pillRadiusDp = prefs.getInt(
             SettingsActivity.KEY_PILL_RADIUS, DockSettings.DEFAULT_PILL_RADIUS_DP
         ).toFloat()
@@ -159,15 +156,23 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerOpenMs = prefs.getInt(
             SettingsActivity.KEY_VIEWER_OPEN, DockSettings.DEFAULT_VIEWER_OPEN_MS
         ).toFloat()
-        DockSettings.viewerBackDp = prefs.getInt(
-            SettingsActivity.KEY_VIEWER_BACK, DockSettings.DEFAULT_VIEWER_BACK_DP
-        ).toFloat()
         DockSettings.viewerLightGray = prefs.getInt(
             SettingsActivity.KEY_VIEWER_LIGHT, DockSettings.DEFAULT_VIEWER_LIGHT_GRAY
         ).toFloat()
         DockSettings.viewerDarkGray = prefs.getInt(
             SettingsActivity.KEY_VIEWER_DARKC, DockSettings.DEFAULT_VIEWER_DARK_GRAY
         ).toFloat()
+        DockSettings.holdOpenMs = prefs.getInt(SettingsActivity.KEY_HOLD_OPEN, DockSettings.DEFAULT_HOLD_OPEN_V).toFloat()
+        DockSettings.holdCloseMs = prefs.getInt(SettingsActivity.KEY_HOLD_CLOSE, DockSettings.DEFAULT_HOLD_CLOSE_V).toFloat()
+        DockSettings.holdCurveX1 = prefs.getInt(SettingsActivity.KEY_HOLD_X1, DockSettings.DEFAULT_HOLD_X1_V).toFloat()
+        DockSettings.holdCurveY1 = prefs.getInt(SettingsActivity.KEY_HOLD_Y1, DockSettings.DEFAULT_HOLD_Y1_V).toFloat()
+        DockSettings.holdCurveX2 = prefs.getInt(SettingsActivity.KEY_HOLD_X2, DockSettings.DEFAULT_HOLD_X2_V).toFloat()
+        DockSettings.holdCurveY2 = prefs.getInt(SettingsActivity.KEY_HOLD_Y2, DockSettings.DEFAULT_HOLD_Y2_V).toFloat()
+        DockSettings.viewerRadiusDp = prefs.getInt(SettingsActivity.KEY_VIEWER_RADIUS, DockSettings.DEFAULT_VIEWER_RADIUS_V).toFloat()
+        DockSettings.viewerLine1Weight = prefs.getInt(SettingsActivity.KEY_VIEWER_L1_WEIGHT, DockSettings.DEFAULT_VIEWER_L1_WEIGHT_V).toFloat()
+        DockSettings.viewerLine1Size = prefs.getInt(SettingsActivity.KEY_VIEWER_L1_SIZE, DockSettings.DEFAULT_VIEWER_L1_SIZE_V).toFloat()
+        DockSettings.viewerLine2Weight = prefs.getInt(SettingsActivity.KEY_VIEWER_L2_WEIGHT, DockSettings.DEFAULT_VIEWER_L2_WEIGHT_V).toFloat()
+        DockSettings.viewerLine2Size = prefs.getInt(SettingsActivity.KEY_VIEWER_L2_SIZE, DockSettings.DEFAULT_VIEWER_L2_SIZE_V).toFloat()
         DockSettings.holdMarginDp = prefs.getInt(
             SettingsActivity.KEY_HOLD_MARGIN, DockSettings.DEFAULT_HOLD_MARGIN_DP
         ).toFloat()
