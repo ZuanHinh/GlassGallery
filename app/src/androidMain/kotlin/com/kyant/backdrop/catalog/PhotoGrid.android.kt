@@ -2061,11 +2061,12 @@ private fun viewerTime(millis: Long): String {
 /** The place name from the photo's EXIF position, or null when it has none. */
 private fun photoPlace(context: Context, photo: Photo): String? = try {
     val ll = context.contentResolver.openInputStream(photo.uri)?.use {
-        android.media.ExifInterface(it).latLong
+        val arr = FloatArray(2)
+        if (android.media.ExifInterface(it).getLatLong(arr)) arr else null
     }
     if (ll == null) null else {
         @Suppress("DEPRECATION")
-        val a = android.location.Geocoder(context).getFromLocation(ll[0], ll[1], 1)?.firstOrNull()
+        val a = android.location.Geocoder(context).getFromLocation(ll[0].toDouble(), ll[1].toDouble(), 1)?.firstOrNull()
         a?.subLocality ?: a?.locality ?: a?.subAdminArea ?: a?.adminArea ?: a?.countryName
     }
 } catch (e: Throwable) { null }

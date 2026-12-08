@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Alignment as LayoutAlignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -222,7 +221,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp)
                 .graphicsLayer { alpha = chromeAlpha },
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = LayoutAlignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically
         ) {
             GlassButton(Modifier.size(btn.dp), onClick = { close() }) { Glyph(ViewerBackIcon) }
             GlassButton(
@@ -234,7 +233,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 val size2 = (12f * btn / 44f).sp // 20% smaller than the line above
                 val line1 = place ?: req.dateText
                 val line2 = if (place != null) req.dateText + " " + req.timeText else req.timeText
-                Column(horizontalAlignment = LayoutAlignment.CenterHorizontally) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BasicText(
                         line1, maxLines = 1,
                         style = TextStyle(fg, size1, fontFamily = AppFonts.family(DockSettings.selectWeight), fontSynthesis = FontSynthesis.None)
@@ -257,7 +256,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                 .graphicsLayer { alpha = chromeAlpha },
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = LayoutAlignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically
         ) {
             GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon) }
             GlassButton(
