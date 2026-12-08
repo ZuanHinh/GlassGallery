@@ -491,5 +491,8 @@ private fun BottomTabsContentInner() {
                     .paint(searchPainter, colorFilter = dockIconFilter, contentScale = ContentScale.Fit)
             )
         }
+
+        // Full-screen photo viewer, above everything
+        com.kyant.backdrop.catalog.PhotoViewerOverlay(photoController)
     }
 }

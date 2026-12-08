@@ -98,6 +98,62 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HOLD_RADIUS_DP, 0, 40, "dp"
         ),
         SettingSpec(
+            KEY_VIEWER_BUTTON,
+            AppStrings.pick("Cỡ nút trong trình xem ảnh", "Viewer button size"),
+            AppStrings.pick("cỡ nút", "button size"),
+            AppStrings.pick("Đường kính các nút tròn (quay lại, ba chấm, chia sẻ, xóa) và chiều cao thanh giữa.", "Diameter of the round buttons and the height of the middle bar."),
+            DockSettings.DEFAULT_VIEWER_BUTTON_DP, 30, 70, "dp"
+        ),
+        SettingSpec(
+            KEY_VIEWER_PILL,
+            AppStrings.pick("Độ dài thanh ngày giờ", "Date bar width"),
+            AppStrings.pick("dài thanh ngày", "date bar width"),
+            AppStrings.pick("Chiều ngang của thanh Liquid Glass ở giữa phía trên.", "Width of the Liquid Glass bar at the top centre."),
+            DockSettings.DEFAULT_VIEWER_PILL_WIDTH_DP, 120, 300, "dp"
+        ),
+        SettingSpec(
+            KEY_VIEWER_TRANSPARENCY,
+            AppStrings.pick("Độ trong suốt nút trình xem", "Viewer button transparency"),
+            AppStrings.pick("trong suốt nút", "button transparency"),
+            AppStrings.pick("100% = kính trong hoàn toàn.", "100% = fully clear glass."),
+            DockSettings.DEFAULT_VIEWER_TRANSPARENCY_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_VIEWER_BLUR,
+            AppStrings.pick("Độ mờ nút trình xem", "Viewer button blur"),
+            AppStrings.pick("mờ nút", "button blur"),
+            AppStrings.pick("Làm mờ phần nằm sau các nút kính.", "Blur behind the glass buttons."),
+            DockSettings.DEFAULT_VIEWER_BLUR_DP, 0, 30, "dp"
+        ),
+        SettingSpec(
+            KEY_VIEWER_DRAG,
+            AppStrings.pick("Độ kéo giãn nút trình xem", "Viewer button stretch"),
+            AppStrings.pick("kéo giãn nút", "button stretch"),
+            AppStrings.pick("Nút trượt xa tối đa bao nhiêu khi kéo.", "How far a button may slide when dragged."),
+            DockSettings.DEFAULT_VIEWER_DRAG_LIMIT_DP, 0, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_VIEWER_REFRACTION,
+            AppStrings.pick("Khúc xạ nút trình xem", "Viewer button refraction"),
+            AppStrings.pick("khúc xạ nút", "button refraction"),
+            AppStrings.pick("Độ cong ánh sáng ở rìa nút kính.", "How much the glass edge bends light."),
+            DockSettings.DEFAULT_VIEWER_REFRACTION_PERCENT, 0, 200, "%"
+        ),
+        SettingSpec(
+            KEY_VIEWER_HIGHLIGHT,
+            AppStrings.pick("Viền sáng nút trình xem", "Viewer button rim light"),
+            AppStrings.pick("viền sáng nút", "button rim light"),
+            AppStrings.pick("Độ sáng của viền nút kính.", "Brightness of the glass rim."),
+            DockSettings.DEFAULT_VIEWER_HIGHLIGHT_PERCENT, 0, 200, "%"
+        ),
+        SettingSpec(
+            KEY_VIEWER_OPEN,
+            AppStrings.pick("Thời gian mở / đóng trình xem", "Viewer open / close time"),
+            AppStrings.pick("thời gian mở", "open time"),
+            AppStrings.pick("Ảnh phóng ra hoặc thu về theo đường cong zoom trong thời gian này.", "The photo grows or shrinks back over this time, along the zoom curve."),
+            DockSettings.DEFAULT_VIEWER_OPEN_MS, 100, 1000, "ms"
+        ),
+        SettingSpec(
             KEY_TAB_FADE,
             AppStrings.pick("Độ trong suốt chữ xanh khi có ảnh phía sau dock", "Blue label transparency over photos"),
             AppStrings.pick("trong suốt chữ xanh", "tab fade"),
@@ -367,6 +423,12 @@ class SettingsActivity : ComponentActivity() {
             listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_MS, KEY_HOLD_RADIUS)
         ),
         SettingsGroup(
+            AppStrings.pick("Trình xem ảnh", "Photo viewer"),
+            AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
+            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_PILL, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
+                KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN)
+        ),
+        SettingsGroup(
             AppStrings.pick("Đường cong zoom", "Zoom curve"),
             AppStrings.pick("Kéo hai chấm để chỉnh animation đổi lưới", "Drag two dots to shape the grid animation"),
             emptyList(),
@@ -449,6 +511,14 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
+        const val KEY_VIEWER_BUTTON = "viewer_button_dp"
+        const val KEY_VIEWER_PILL = "viewer_pill_width_dp"
+        const val KEY_VIEWER_TRANSPARENCY = "viewer_transparency_percent"
+        const val KEY_VIEWER_BLUR = "viewer_blur_dp"
+        const val KEY_VIEWER_DRAG = "viewer_drag_limit_dp"
+        const val KEY_VIEWER_REFRACTION = "viewer_refraction_percent"
+        const val KEY_VIEWER_HIGHLIGHT = "viewer_highlight_percent"
+        const val KEY_VIEWER_OPEN = "viewer_open_ms"
         const val KEY_HOLD_SCALE = "hold_scale_percent"
         const val KEY_HOLD_DIM = "hold_dim_percent"
         const val KEY_HOLD_MARGIN = "hold_margin_dp"

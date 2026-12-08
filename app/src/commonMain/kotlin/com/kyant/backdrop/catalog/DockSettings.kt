@@ -32,6 +32,14 @@ object DockSettings {
     const val DEFAULT_HOLD_DIM_PERCENT = 35
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
+    const val DEFAULT_VIEWER_BUTTON_DP = 44
+    const val DEFAULT_VIEWER_PILL_WIDTH_DP = 190
+    const val DEFAULT_VIEWER_TRANSPARENCY_PERCENT = 100
+    const val DEFAULT_VIEWER_BLUR_DP = 2
+    const val DEFAULT_VIEWER_DRAG_LIMIT_DP = 14
+    const val DEFAULT_VIEWER_REFRACTION_PERCENT = 100
+    const val DEFAULT_VIEWER_HIGHLIGHT_PERCENT = 100
+    const val DEFAULT_VIEWER_OPEN_MS = 350
     const val DEFAULT_HOLD_MARGIN_DP = 36
     const val DEFAULT_HOLD_RADIUS_DP = 12
     const val DEFAULT_THUMB_BLUR_DP = 8
@@ -144,6 +152,14 @@ object DockSettings {
     var holdDimPercent by mutableFloatStateOf(DEFAULT_HOLD_DIM_PERCENT.toFloat())
     var holdShakePercent by mutableFloatStateOf(DEFAULT_HOLD_SHAKE_PERCENT.toFloat())
     var holdMarginDp by mutableFloatStateOf(DEFAULT_HOLD_MARGIN_DP.toFloat())
+    var viewerButtonDp by mutableFloatStateOf(DEFAULT_VIEWER_BUTTON_DP.toFloat())
+    var viewerPillWidthDp by mutableFloatStateOf(DEFAULT_VIEWER_PILL_WIDTH_DP.toFloat())
+    var viewerTransparencyPercent by mutableFloatStateOf(DEFAULT_VIEWER_TRANSPARENCY_PERCENT.toFloat())
+    var viewerBlurDp by mutableFloatStateOf(DEFAULT_VIEWER_BLUR_DP.toFloat())
+    var viewerDragLimitDp by mutableFloatStateOf(DEFAULT_VIEWER_DRAG_LIMIT_DP.toFloat())
+    var viewerRefractionPercent by mutableFloatStateOf(DEFAULT_VIEWER_REFRACTION_PERCENT.toFloat())
+    var viewerHighlightBrightness by mutableFloatStateOf(DEFAULT_VIEWER_HIGHLIGHT_PERCENT.toFloat())
+    var viewerOpenMs by mutableFloatStateOf(DEFAULT_VIEWER_OPEN_MS.toFloat())
     var holdMs by mutableFloatStateOf(DEFAULT_HOLD_MS.toFloat())
     var holdRadiusDp by mutableFloatStateOf(DEFAULT_HOLD_RADIUS_DP.toFloat())
     var holdScalePercent by mutableFloatStateOf(DEFAULT_HOLD_SCALE_PERCENT.toFloat())

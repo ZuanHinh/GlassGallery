@@ -1107,7 +1107,7 @@ actual fun PhotoGrid(
                 // Letting go part-way still goes where the fingers were heading (like Oppo)
                 // A new pinch that carried on from a settling one and pulled the other way means
                 // "go back"; otherwise any pinch, however light, changes the view
-                val back = pStart[0] > 0f && pinchProgress < pStart[0] - 0.003f
+                val back = pStart[0] > 0f && controller.levelIndex == startLevel[0] && pinchProgress < pStart[0] - 0.003f
                 val commit = !back && (peak[0] > 0.02f || pinchProgress > 0.02f)
                 val to = if (commit) 1f else 0f
                 val ms = DockSettings.pinchDurationMs.toInt().coerceAtLeast(120) // always the configured time
@@ -1222,6 +1222,28 @@ actual fun PhotoGrid(
                     }
                     if (result == 1) {
                         if (lvl >= 3) tapZoom(startPos)
+                        else if (pinchTarget == null && !pinchFrozen && controller.viewer == null) {
+                            val cell = gridStates[lvl].layoutInfo.visibleItemsInfo.firstOrNull {
+                                startPos.x >= it.offset.x && startPos.x < it.offset.x + it.size.width &&
+                                    startPos.y >= it.offset.y && startPos.y < it.offset.y + it.size.height
+                            }
+                            if (cell != null && cell.index in photos.indices) {
+                                val ph = photos[cell.index]
+                                controller.viewer = ViewerRequest(
+                                    index = cell.index,
+                                    cell = floatArrayOf(
+                                        cell.offset.x.toFloat(), cell.offset.y.toFloat(),
+                                        cell.size.width.toFloat(), cell.size.height.toFloat()
+                                    ),
+                                    aspect = ph.aspect,
+                                    cornerDp = when (lvl) { 0 -> 0f; else -> 3f },
+                                    dateText = viewerDate(ph.dateMillis),
+                                    timeText = viewerTime(ph.dateMillis),
+                                    image = { cachedThumb(ph.id, 0) ?: cachedThumb(ph.id, lvl) },
+                                    place = { withContext(Dispatchers.IO) { photoPlace(context2, ph) } }
+                                )
+                            }
+                        }
                     } else if (result == null && lvl <= 2 && pinchTarget == null && !pinchFrozen) {
                         val cell = gridStates[lvl].layoutInfo.visibleItemsInfo.firstOrNull {
                             startPos.x >= it.offset.x && startPos.x < it.offset.x + it.size.width &&
@@ -1368,7 +1390,7 @@ actual fun PhotoGrid(
         val geoNow = pinchGeo
         val zooming = geoNow != null && pinchTarget != null && pinchSynced &&
             (geoNow.measured || geoNow.toLevel < geoNow.fromLevel)
-        hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else holdIdx
+        hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else if (holdIdx >= 0) holdIdx else (controller.viewer?.index ?: -1)
         if (zooming && geoNow!!.anchored && geoNow.photoIndex in photos.indices) {
             val srcState = gridStates[geoNow.fromLevel]
             AnchorPhoto(
@@ -2014,3 +2036,36 @@ private fun FastScrollThumb(scroller: FastScroller, modifier: Modifier = Modifie
         )
     }
 }
+
+
+private fun viewerDate(millis: Long): String {
+    val c = Calendar.getInstance().apply { timeInMillis = millis }
+    val now = Calendar.getInstance()
+    val d = c.get(Calendar.DAY_OF_MONTH)
+    val m = c.get(Calendar.MONTH) + 1
+    val y = c.get(Calendar.YEAR)
+    val older = y != now.get(Calendar.YEAR)
+    return if (AppStrings.vietnamese) {
+        if (older) "Ngày $d tháng $m, $y" else "$d tháng $m"
+    } else {
+        val names = java.text.DateFormatSymbols(java.util.Locale.ENGLISH).months
+        if (older) "${names[m - 1]} $d $y" else "${names[m - 1]} $d"
+    }
+}
+
+private fun viewerTime(millis: Long): String {
+    val c = Calendar.getInstance().apply { timeInMillis = millis }
+    return "%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+}
+
+/** The place name from the photo's EXIF position, or null when it has none. */
+private fun photoPlace(context: Context, photo: Photo): String? = try {
+    val ll = context.contentResolver.openInputStream(photo.uri)?.use {
+        android.media.ExifInterface(it).latLong
+    }
+    if (ll == null) null else {
+        @Suppress("DEPRECATION")
+        val a = android.location.Geocoder(context).getFromLocation(ll[0], ll[1], 1)?.firstOrNull()
+        a?.subLocality ?: a?.locality ?: a?.subAdminArea ?: a?.adminArea ?: a?.countryName
+    }
+} catch (e: Throwable) { null }

@@ -103,6 +103,9 @@ class PhotoGridController {
     // same zoom level, same scroll position per level, same photo list.
     val gridStates: List<RowGridState> = listOf(1, 3, 5, 10, 20).map { RowGridState(it) }
     var levelIndex by mutableIntStateOf(2)
+
+    /** The photo open in the full-screen viewer, if any (shown by PhotoViewerOverlay). */
+    var viewer by mutableStateOf<ViewerRequest?>(null)
     var didInitialScroll: Boolean = false
     var photoCache: Any? = null
 

@@ -143,3 +143,99 @@ internal val SealIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** "back" (Cupertino Icons). */
+internal val ViewerBackIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerBackIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M312 102Q318 96 331 96Q340 96 346 102Q352 108 352 118Q352 126 346 132L224 254L346 378Q352 384 352 394Q352 404 346 410Q340 416 331 416Q318 416 312 410L165 266Q160 261 160 255Q160 251 165 246Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "share" (Cupertino Icons). */
+internal val ViewerShareIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerShareIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M239 313V93L241 61L226 77L194 111Q189 116 182 116Q166 116 166 101Q166 95 171 90L244 20Q250 14 256 14Q263 14 269 20L341 90Q346 95 346 101Q346 116 330 116Q324 116 319 111L286 77L272 61L273 93V313Q273 320 268 325Q263 330 256 330Q249 330 244 325Q239 320 239 313ZM133 498Q66 498 66 431V220Q66 154 133 154H193V188H134Q100 188 100 222V430Q100 463 134 463H379Q412 463 412 430V222Q412 188 379 188H320V154H379Q446 154 446 220V431Q446 498 379 498Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "heart" (Cupertino Icons). */
+internal val ViewerHeartIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerHeartIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M43 189Q43 132 78 95.5Q113 59 165 59Q225 59 256 107Q287 59 347 59Q399 59 434 95.5Q469 132 469 189Q469 321 271 447Q263 453 256 453Q250 453 240 447Q43 322 43 189ZM77 189Q77 245 126.5 304.5Q176 364 251 414Q253 416 256 416Q258 416 260 414Q335 364 384.5 304.5Q434 245 434 189Q434 147 409.5 120.5Q385 94 347 94Q303 94 270 140Q262 151 256 151Q248 151 241 140Q210 94 164 94Q126 94 101.5 120.5Q77 147 77 189Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "info" (Cupertino Icons). */
+internal val ViewerInfoIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerInfoIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M256.5 475Q166.5 475 102 410.5Q37.5 346 37.5 256Q37.5 166 101.5 101.5Q165.5 37 255.5 37Q344.5 37 409.5 102Q474.5 167 474.5 256Q474.5 346 410 410.5Q345.5 475 256.5 475ZM127.5 385Q180.5 438 256.5 438Q332.5 438 385.5 385Q438.5 332 438.5 256Q438.5 180 385 127Q331.5 74 255.5 74Q179.5 74 127 127Q74.5 180 74.5 256Q74.5 332 127.5 385ZM226.5 152Q226.5 140 234.5 132Q242.5 124 254.5 124Q266.5 124 274 132Q281.5 140 281.5 152Q281.5 164 274 172Q266.5 180 254.5 180Q242.5 180 234.5 171.5Q226.5 163 226.5 152ZM218.5 374Q202.5 374 202.5 359Q202.5 353 207 348.5Q211.5 344 218.5 344H245.5V246H221.5Q206.5 246 206.5 230Q206.5 216 221.5 216H262.5Q279.5 216 279.5 235V344H305.5Q312.5 344 317 348.5Q321.5 353 321.5 359Q321.5 374 305.5 374Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "slider_horizontal_3" (Cupertino Icons). */
+internal val ViewerAdjustIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerAdjustIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M333 177Q296 177 284 143H57Q40 143 40 125Q40 108 57 108H284Q296 74 333 74Q369 74 381 108H455Q462 108 467 113Q472 118 472 125Q472 132 467 137.5Q462 143 455 143H381Q369 177 333 177ZM315 143Q322 150 333 150Q344 150 351 143Q358 136 358 125Q358 114 351 107Q344 100 333 100Q322 100 315 107Q308 114 308 125Q308 136 315 143ZM56 239H133Q145 205 181 205Q218 205 230 239H454Q472 239 472 256Q472 273 454 273H230Q218 308 181 308Q165 308 151.5 298Q138 288 133 273H56Q40 273 40 256Q40 239 56 239ZM163 273.5Q170 281 181 281Q192 281 199 273.5Q206 266 206 256Q206 246 199 238.5Q192 231 181 231Q170 231 163 238.5Q156 246 156 256Q156 266 163 273.5ZM333 438Q296 438 284 404H57Q40 404 40 387Q40 370 57 370H284Q296 336 333 336Q369 336 381 370H455Q462 370 467 375Q472 380 472 387Q472 394 467 399Q462 404 455 404H381Q369 438 333 438ZM315 405Q322 412 333 412Q344 412 351 405Q358 398 358 387Q358 376 351 369Q344 362 333 362Q322 362 315 369Q308 376 308 387Q308 398 315 405Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "delete" (Cupertino Icons). */
+internal val ViewerDeleteIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerDeleteIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M407 445Q405 468 391.5 481.5Q378 495 355 495H158Q135 495 121 481.5Q107 468 105 445L91 132H69Q53 132 53 116Q53 109 57.5 104Q62 99 69 99H162V67Q162 44 176.5 30.5Q191 17 216 17H296Q321 17 335.5 30.5Q350 44 350 67V99H443Q450 99 454.5 104Q459 109 459 116Q459 132 443 132H422ZM197 69V99H316V69Q316 60 310 54Q304 48 294 48H218Q197 48 197 69ZM161 463H351Q372 463 374 441L388 132H124L139 441Q140 450 146 456.5Q152 463 161 463ZM320 426Q307 426 307 412L314 185Q314 171 326 171Q339 171 339 185L332 412Q332 426 320 426ZM193 426Q180 426 180 412L174 185Q174 171 186 171Q199 171 199 185L205 412Q205 426 193 426ZM269 412Q269 426 256 426Q243 426 243 412V185Q243 171 256 171Q269 171 269 185Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}

@@ -135,6 +135,30 @@ class MainActivity : ComponentActivity() {
         DockSettings.holdShakePercent = prefs.getInt(
             SettingsActivity.KEY_HOLD_SHAKE, DockSettings.DEFAULT_HOLD_SHAKE_PERCENT
         ).toFloat()
+        DockSettings.viewerButtonDp = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_BUTTON, DockSettings.DEFAULT_VIEWER_BUTTON_DP
+        ).toFloat()
+        DockSettings.viewerPillWidthDp = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_PILL, DockSettings.DEFAULT_VIEWER_PILL_WIDTH_DP
+        ).toFloat()
+        DockSettings.viewerTransparencyPercent = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_TRANSPARENCY, DockSettings.DEFAULT_VIEWER_TRANSPARENCY_PERCENT
+        ).toFloat()
+        DockSettings.viewerBlurDp = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_BLUR, DockSettings.DEFAULT_VIEWER_BLUR_DP
+        ).toFloat()
+        DockSettings.viewerDragLimitDp = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_DRAG, DockSettings.DEFAULT_VIEWER_DRAG_LIMIT_DP
+        ).toFloat()
+        DockSettings.viewerRefractionPercent = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_REFRACTION, DockSettings.DEFAULT_VIEWER_REFRACTION_PERCENT
+        ).toFloat()
+        DockSettings.viewerHighlightBrightness = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_HIGHLIGHT, DockSettings.DEFAULT_VIEWER_HIGHLIGHT_PERCENT
+        ).toFloat()
+        DockSettings.viewerOpenMs = prefs.getInt(
+            SettingsActivity.KEY_VIEWER_OPEN, DockSettings.DEFAULT_VIEWER_OPEN_MS
+        ).toFloat()
         DockSettings.holdMarginDp = prefs.getInt(
             SettingsActivity.KEY_HOLD_MARGIN, DockSettings.DEFAULT_HOLD_MARGIN_DP
         ).toFloat()
