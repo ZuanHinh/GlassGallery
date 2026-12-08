@@ -492,6 +492,8 @@ private fun BottomTabsContentInner() {
             )
         }
 
+        photoController.holdOverlay?.invoke()
+
         // Full-screen photo viewer, above everything
         com.kyant.backdrop.catalog.PhotoViewerOverlay(photoController)
     }

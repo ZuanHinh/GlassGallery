@@ -29,7 +29,7 @@ object DockSettings {
     const val DEFAULT_PINCH_SENSITIVITY = 100
     const val DEFAULT_TAB_FADE_PERCENT = 20
     const val DEFAULT_HOLD_SCALE_PERCENT = 200
-    const val DEFAULT_HOLD_DIM_PERCENT = 35
+    const val DEFAULT_HOLD_DIM_PERCENT = 80
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
     const val DEFAULT_VIEWER_BUTTON_DP = 44

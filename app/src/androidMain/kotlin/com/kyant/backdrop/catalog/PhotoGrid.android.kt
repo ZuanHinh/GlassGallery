@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -281,9 +282,10 @@ private fun holdFinalRect(
 ) {
     val cw = cell[2]; val cx0 = cell[0]; val cy0 = cell[1]; val ch = cell[3]
     val a = aspect.coerceIn(9f / 21f, 21f / 9f)
-    val baseW = if (level == 0) w0 / 3f else cw
-    val long = baseW * DockSettings.holdScalePercent / 100f
-    var w = if (a >= 1f) long else long * a
+    // Every level grows to the same size: the 5 per row cell, doubled (that is the square the
+    // photo's centre fills; the rest of the picture shows around it)
+    val short = (w0 / 5f) * DockSettings.holdScalePercent / 100f
+    var w = if (a >= 1f) short * a else short
     var h = w / a
     val availH = (h0 - topPx - bottomPx).coerceAtLeast(1f)
     val availW = (w0 - 2f * topPx).coerceAtLeast(1f) // the same fixed gap on the left and right
@@ -341,7 +343,7 @@ private fun HoldPhoto(
                 val dimT = FastOutSlowInEasing.transform((tt / 0.3f).coerceIn(0f, 1f))
                 val moveT = dimT
                 val scaleT = FastOutSlowInEasing.transform(((tt - 0.3f) / 0.7f).coerceIn(0f, 1f))
-                drawRect(Color.Black.copy(alpha = (DockSettings.holdDimPercent / 100f).coerceIn(0f, 1f) * dimT))
+                drawRect(gridBackdrop.copy(alpha = (DockSettings.holdDimPercent / 100f).coerceIn(0f, 1f) * dimT))
                 val cy = cyc + (cyF - cyc) * moveT
                 val w = cw + (fin[2] - cw) * scaleT
                 val h = ch + (fin[3] - ch) * scaleT
@@ -1398,14 +1400,22 @@ actual fun PhotoGrid(
                 live = { srcState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == geoNow.photoIndex } }
             ) { pinchProgress }
         }
-        if (holdIdx in photos.indices) {
-            HoldPhoto(
-                photos[holdIdx], holdLevel, holdCell, { holdT }, { holdReleasing },
-                with(density) { DockSettings.holdMarginDp.dp.toPx() },
-                with(density) { DockSettings.holdMarginDp.dp.toPx() },
-                onDismiss = { endHold() }
-            )
+        // The held photo is drawn by the screen's top layer, so it floats over the dock and header
+        val holdActive = holdIdx in photos.indices
+        val marginPx = with(density) { DockSettings.holdMarginDp.dp.toPx() }
+        LaunchedEffect(holdActive) {
+            controller.holdOverlay = if (holdActive) {
+                {
+                    if (holdIdx in photos.indices) {
+                        HoldPhoto(
+                            photos[holdIdx], holdLevel, holdCell, { holdT }, { holdReleasing },
+                            marginPx, marginPx, onDismiss = { endHold() }
+                        )
+                    }
+                }
+            } else null
         }
+        DisposableEffect(Unit) { onDispose { controller.holdOverlay = null } }
         FastScrollThumb(scroller)
         if (releaseDebug.isNotEmpty()) {
             BasicText(

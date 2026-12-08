@@ -106,6 +106,9 @@ class PhotoGridController {
 
     /** The photo open in the full-screen viewer, if any (shown by PhotoViewerOverlay). */
     var viewer by mutableStateOf<ViewerRequest?>(null)
+
+    /** The held-photo preview, drawn above everything (set by the photo grid). */
+    var holdOverlay by mutableStateOf<(@androidx.compose.runtime.Composable () -> Unit)?>(null)
     var didInitialScroll: Boolean = false
     var photoCache: Any? = null
 
