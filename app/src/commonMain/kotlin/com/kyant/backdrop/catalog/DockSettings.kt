@@ -3,6 +3,7 @@ package com.kyant.backdrop.catalog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** Live settings for the bottom dock and header. Updated by the host app (see MainActivity). */
