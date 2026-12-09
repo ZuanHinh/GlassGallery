@@ -939,7 +939,6 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                                 if (abs(moved) > slop) {
                                     dragging = true
                                     flingJob[0]?.cancel()
-                                    virt = currentIndex.toFloat().let { if (virt.roundToInt() == it) virt else it }
                                     active = true
                                 }
                             }
