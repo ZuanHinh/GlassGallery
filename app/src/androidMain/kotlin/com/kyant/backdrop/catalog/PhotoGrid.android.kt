@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clipToBounds
@@ -297,6 +298,22 @@ private class HoldTouch {
     // Android drag and drop: 0 none, 1 the system is dragging the photo, 2 the photo flies back
     var dndPhase by mutableIntStateOf(0)
     var dndFade by mutableFloatStateOf(1f)
+    // What the held photo shows: the sharpest picture, or a video that plays at once
+    var video by mutableStateOf<AndroidViewerVideo?>(null)
+    var full by mutableStateOf<ImageBitmap?>(null)
+    // More photos picked up (by other fingers) while the first is being dragged
+    val extras = androidx.compose.runtime.mutableStateListOf<Int>()
+    var shadowView: android.view.View? = null
+    var shadow: android.view.View.DragShadowBuilder? = null
+    var shadowCount = 1
+    fun refreshShadow() {
+        shadowCount = 1 + extras.size
+        val v = shadowView
+        val s = shadow
+        if (v != null && s != null && Build.VERSION.SDK_INT >= 24) {
+            try { v.updateDragShadow(s) } catch (_: Throwable) {}
+        }
+    }
     var ghostX by mutableFloatStateOf(0f)
     var ghostY by mutableFloatStateOf(0f)
     var ghostW = 0f
@@ -454,7 +471,7 @@ private fun HoldPhoto(
             .drawBehind {
                 thumbVersion.intValue
                 val tt = t().coerceIn(0f, 1f)
-                val img = cachedAtLeast(photo.id, level) ?: cachedThumb(photo.id, level) ?: return@drawBehind
+                val img = touch.full ?: cachedAtLeast(photo.id, level) ?: cachedThumb(photo.id, level) ?: return@drawBehind
                 val cx0 = cell[0]; val cw = cell[2]; val ch = cell[3]
                 if (cw < 1f || ch < 1f) return@drawBehind
                 holdFinalRect(cell, photo.aspect, level, size.width, size.height, topPx, bottomPx, menuH, menuGap, fin)
@@ -464,7 +481,7 @@ private fun HoldPhoto(
                 val dimT = tt
                 val moveT = tt
                 val scaleT = tt
-                drawRect(gridBackdrop.copy(alpha = (DockSettings.holdDimPercent / 100f).coerceIn(0f, 1f) * dimT * touch.dndFade))
+                drawRect(Color.Black.copy(alpha = (DockSettings.holdDimPercent / 100f).coerceIn(0f, 1f) * dimT * touch.dndFade))
                 // While the system drags the photo, only its shadow is seen
                 if (touch.dndPhase == 1) return@drawBehind
                 val ret = touch.dndPhase == 2
@@ -486,15 +503,6 @@ private fun HoldPhoto(
                 val sw = (w / scale).roundToInt().coerceIn(1, img.width)
                 val sh = (h / scale).roundToInt().coerceIn(1, img.height)
                 rotate(shake, pivot = Offset(x + w / 2f, y + h / 2f)) {
-                    for (i in 1..4) {
-                        val e = i * extra * 0.5f * ringT
-                        drawRoundRect(
-                            Color.Black.copy(alpha = 0.07f * ringT),
-                            Offset(x - e, y - e + extra * 0.4f * ringT),
-                            androidx.compose.ui.geometry.Size(w + 2 * e, h + 2 * e),
-                            CornerRadius(r + e)
-                        )
-                    }
                     val path = Path().apply { addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(r))) }
                     clipPath(path) {
                         if (img.hasAlpha) drawRect(gridBackdrop, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
@@ -508,6 +516,20 @@ private fun HoldPhoto(
                 }
             }
     )
+    // A held video plays right away, on top of its still picture
+    val hv = touch.video
+    if (hv != null && touch.dndPhase == 0 && !releasing()) {
+        hv.Content(
+            Modifier
+                .offset { IntOffset((touch.photo[0] + touch.offX).roundToInt(), (touch.photo[1] + touch.offY).roundToInt()) }
+                .size(with(density) { touch.photo[2].toDp() }, with(density) { touch.photo[3].toDp() })
+                .graphicsLayer {
+                    alpha = if (t() >= 0.98f && hv.hasFrame) 1f else 0f
+                    shape = RoundedCornerShape(r1)
+                    clip = true
+                }
+        )
+    }
     // The Liquid Glass menu grows out under the photo
     val tNow = t().coerceIn(0f, 1f)
     if (tNow > 0.02f && touch.dndFade > 0.01f) {
@@ -1425,6 +1447,19 @@ actual fun PhotoGrid(
         holdCell[2] = cell.size.width.toFloat(); holdCell[3] = cell.size.height.toFloat()
         holdLevel = level
         holdIdx = cell.index
+        touch.video?.release(); touch.video = null; touch.full = null
+        touch.extras.clear(); touch.shadowCount = 1; touch.shadow = null
+        photos.getOrNull(cell.index)?.let { ph ->
+            if (ph.isVideo) {
+                touch.video = AndroidViewerVideo(context, ph.uri).also { it.play() }
+            } else {
+                val idxAtStart = cell.index
+                scope.launch {
+                    val f = withContext(Dispatchers.IO) { loadFullImage(context, ph) }
+                    if (holdIdx == idxAtStart) touch.full = f
+                }
+            }
+        }
         holdReleasing = false
         holdT = 0f
         hapticTick(context, DockSettings.holdShakePercent * 0.6f)
@@ -1441,11 +1476,14 @@ actual fun PhotoGrid(
             holdIdx = -1
             holdT = 0f
             holdReleasing = false
+            touch.video?.release(); touch.video = null; touch.full = null
         }
     }
 
     fun closeHoldNow() {
         holdJob[0]?.cancel()
+        touch.video?.release(); touch.video = null; touch.full = null
+        touch.extras.clear(); touch.shadowCount = 1; touch.shadow = null
         holdIdx = -1
         holdT = 0f
         holdReleasing = false
@@ -1500,7 +1538,9 @@ actual fun PhotoGrid(
             touch.ghostX = touch.lastPos.x
             touch.ghostY = touch.lastPos.y
             touch.dndPhase = 1
-            val sz = startPhotoDrag(hostView, ph, cachedAtLeast(ph.id, holdLevel) ?: cachedThumb(ph.id, holdLevel), touch.photo[2], touch.photo[3])
+            touch.video?.release(); touch.video = null
+            touch.extras.clear(); touch.shadowCount = 1; touch.shadowView = hostView
+            val sz = startPhotoDrag(hostView, ph, touch.full ?: cachedAtLeast(ph.id, holdLevel) ?: cachedThumb(ph.id, holdLevel), touch.photo[2], touch.photo[3], { touch.shadowCount }, { touch.shadow = it })
             if (sz != null) {
                 started = true
                 touch.ghostW = sz[0]
@@ -1683,6 +1723,21 @@ actual fun PhotoGrid(
             .pointerInput(Unit) {
             awaitEachGesture {
                 val firstDown = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                if (touch.dndPhase == 1) {
+                    // Another finger while a photo is being dragged: tap photos to pick them up too
+                    val pos = firstDown.position
+                    val cell = gridStates[controller.levelIndex].layoutInfo.visibleItemsInfo.firstOrNull {
+                        pos.x >= it.offset.x && pos.x < it.offset.x + it.size.width &&
+                            pos.y >= it.offset.y && pos.y < it.offset.y + it.size.height
+                    }
+                    if (cell != null && cell.index in photos.indices && cell.index != holdIdx) {
+                        if (!touch.extras.remove(cell.index)) touch.extras.add(cell.index)
+                        touch.refreshShadow()
+                        hapticTick(context2, DockSettings.hapticStrengthPercent)
+                    }
+                    firstDown.consume()
+                    return@awaitEachGesture
+                }
                 if (holdIdx >= 0) return@awaitEachGesture
                 val grabbed = fastScrollGesture(
                     firstDown, scroller,
@@ -2506,7 +2561,10 @@ private fun holdAction(context: Context, photo: Photo, action: Int) {
 
 
 /** Starts Android's own drag and drop with the photo, so it can be dropped into another app. */
-private fun startPhotoDrag(view: android.view.View, photo: Photo, img: ImageBitmap?, w: Float, h: Float): FloatArray? {
+private fun startPhotoDrag(
+    view: android.view.View, photo: Photo, img: ImageBitmap?, w: Float, h: Float,
+    count: () -> Int, keep: (android.view.View.DragShadowBuilder) -> Unit
+): FloatArray? {
     return try {
         // Always a square the size of a 5 per row photo, whatever the level it was held at
         val side = (view.width / 5f).roundToInt().coerceAtLeast(1)
@@ -2535,6 +2593,22 @@ private fun startPhotoDrag(view: android.view.View, photo: Photo, img: ImageBitm
                     )
                     canvas.drawBitmap(bmp, src, android.graphics.Rect(0, 0, sw, sh), null)
                 }
+                // How many photos are in hand: a blue circle in the top right corner
+                val n = count()
+                if (n >= 2) {
+                    val r = sw * 0.17f
+                    val cx = sw - r - sw * 0.02f
+                    val cy = r + sw * 0.02f
+                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                    paint.color = 0xFF0A84FF.toInt()
+                    canvas.drawCircle(cx, cy, r, paint)
+                    paint.color = android.graphics.Color.WHITE
+                    paint.textAlign = android.graphics.Paint.Align.CENTER
+                    paint.textSize = r * 1.15f
+                    paint.isFakeBoldText = true
+                    val fm = paint.fontMetrics
+                    canvas.drawText(n.toString(), cx, cy - (fm.ascent + fm.descent) / 2f, paint)
+                }
             }
         }
         val clip = android.content.ClipData.newUri(view.context.contentResolver, "media", photo.uri)
@@ -2542,6 +2616,7 @@ private fun startPhotoDrag(view: android.view.View, photo: Photo, img: ImageBitm
             clip, shadow, null,
             android.view.View.DRAG_FLAG_GLOBAL or android.view.View.DRAG_FLAG_GLOBAL_URI_READ
         )
+        if (ok) keep(shadow)
         if (ok) floatArrayOf(sw.toFloat(), sh.toFloat()) else null
     } catch (_: Throwable) {
         null

@@ -329,6 +329,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_TIME_WEIGHT, 100, 900, ""
         ),
         SettingSpec(
+            KEY_V_STRIP_FLING,
+            AppStrings.pick("Lực lướt dải ảnh nhỏ", "Strip fling strength"),
+            AppStrings.pick("lực lướt", "fling strength"),
+            AppStrings.pick("Thả tay khi đang kéo thì dải chạy tiếp theo lực: cao thì đi xa hơn (100% = bình thường).", "After letting go mid-drag the strip coasts on: higher goes farther."),
+            DockSettings.DEFAULT_VIEWER_STRIP_FLING_PERCENT, 0, 400, "%"
+        ),
+        SettingSpec(
+            KEY_VIEWER_L2_SIZE,
+            AppStrings.pick("Cỡ chữ dòng dưới (thanh ngày)", "Date bar bottom line size"),
+            AppStrings.pick("cỡ chữ dưới", "bottom size"),
+            AppStrings.pick("Dòng dưới: giờ (hoặc ngày giờ khi có địa điểm).", "Bottom line: the time (or date and time with a place)."),
+            DockSettings.DEFAULT_VIEWER_L2_SIZE_V, 8, 40, "sp"
+        ),
+        SettingSpec(
             KEY_HOLD_MENU_BLUR,
             AppStrings.pick("Độ mờ bảng tùy chọn", "Menu blur"),
             AppStrings.pick("mờ bảng", "menu blur"),
@@ -700,9 +714,9 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
-            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
+            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN,
-                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT)
+                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong ấn giữ", "Hold curve"),
@@ -814,6 +828,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
+        const val KEY_V_STRIP_FLING = "viewer_strip_fling_percent"
+        const val KEY_VIEWER_L2_SIZE = "viewer_l2_size_sp_v2"
         const val KEY_V_TIME_SIZE = "viewer_time_size_sp"
         const val KEY_V_TIME_WEIGHT = "viewer_time_weight"
         const val KEY_V_STRIP_SENS = "viewer_strip_sens_percent"

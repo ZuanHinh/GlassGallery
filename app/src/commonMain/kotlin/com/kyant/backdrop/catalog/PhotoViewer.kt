@@ -221,10 +221,16 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val fulls = remember(req) { mutableStateMapOf<Int, ImageBitmap>() }
     var place by remember(req) { mutableStateOf<String?>(null) }
     val players = remember(req) { HashMap<Int, ViewerVideo>() }
+    var settled by remember(req) { mutableIntStateOf(req.index) }
+    LaunchedEffect(index) {
+        if (settled != index) { kotlinx.coroutines.delay(200); settled = index }
+    }
     LaunchedEffect(index) {
         controller.viewerIndex = index
         for (k in fulls.keys.toList()) if (abs(k - index) > 1) fulls.remove(k)
         for (k in players.keys.toList()) if (k != index) players.remove(k)?.release()
+        // Browsing fast: wait until the photo stays before loading it in full
+        if (index != req.index) kotlinx.coroutines.delay(150)
         if (!fulls.containsKey(index)) launch { req.full(index)?.let { fulls[index] = it } }
         place = null
         place = req.place(index)
@@ -232,7 +238,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     DisposableEffect(req) { onDispose { for (v in players.values) v.release(); players.clear() } }
     val curItem = req.item(index)
     val video: ViewerVideo? =
-        if (curItem.isVideo) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
+        if (curItem.isVideo && settled == index) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
 
     // A little vibration each time another photo comes to the front
     var firstIndex by remember(req) { mutableStateOf(true) }
@@ -474,7 +480,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 Modifier
                     .fillMaxSize()
                     .drawBehind {
-                        if (req.startDim > 0f) drawRect(bgBase.copy(alpha = req.startDim * (1f - t)))
+                        if (req.startDim > 0f) drawRect(Color.Black.copy(alpha = req.startDim * (1f - t)))
                         drawRect(bg.copy(alpha = t * (1f - dP)))
                     }
             )
@@ -912,7 +918,8 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                             }
                         }
                         if (dragging) {
-                            val v = -tracker.calculateVelocity().x * DockSettings.viewerStripSensPercent / 100f
+                            val v = -tracker.calculateVelocity().x * DockSettings.viewerStripSensPercent / 100f *
+                                DockSettings.viewerStripFlingPercent / 100f
                             flingJob[0] = scope.launch {
                                 // Coasts on: fast at first, slower and slower, then stops
                                 var last = 0f
@@ -925,9 +932,8 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                                     last = value
                                     if (state.dispatchRawDelta(d) == 0f && d != 0f) cancelAnimation()
                                 }
+                                // It stops wherever it stops: no snapping back to the middle
                                 active = false
-                                programmatic = true
-                                try { state.animateScrollToItem(currentIndex) } finally { programmatic = false }
                             }
                         }
                     }

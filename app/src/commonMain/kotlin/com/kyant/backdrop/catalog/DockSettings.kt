@@ -47,6 +47,7 @@ object DockSettings {
     const val DEFAULT_HOLD_DRAG_SPEED_V = 1800
     const val DEFAULT_DEBUG_HUD = 0
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
+    const val DEFAULT_VIEWER_STRIP_FLING_PERCENT = 100
     const val DEFAULT_VIEWER_TIME_SIZE = 15
     const val DEFAULT_VIEWER_TIME_WEIGHT = 500
     const val DEFAULT_VIEWER_STRIP_SENS_PERCENT = 100
@@ -228,6 +229,7 @@ object DockSettings {
     var viewerStripFrictionPercent by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_FRICTION_PERCENT.toFloat())
     var viewerTimeSize by mutableFloatStateOf(DEFAULT_VIEWER_TIME_SIZE.toFloat())
     var viewerTimeWeight by mutableFloatStateOf(DEFAULT_VIEWER_TIME_WEIGHT.toFloat())
+    var viewerStripFlingPercent by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_FLING_PERCENT.toFloat())
     var viewerLineGapDp by mutableFloatStateOf(DEFAULT_VIEWER_LINE_GAP_DP.toFloat())
     var holdMenuBlurDp by mutableFloatStateOf(DEFAULT_HOLD_MENU_BLUR_V.toFloat())
     var holdMenuLightGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_LIGHT_V.toFloat())
