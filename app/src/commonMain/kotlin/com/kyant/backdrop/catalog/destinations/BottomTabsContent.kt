@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.lerp
@@ -245,18 +247,49 @@ private fun BottomTabsContentInner() {
                 val a = DockSettings.legacyHeaderDarknessPercent / 100f * 0.9f
                 val full = statusBarHeight + TitleZone
                 val end = full + StrongFade
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(end)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = a),
-                                (full / end) to Color.Black.copy(alpha = a),
-                                1f to Color.Transparent
+                Box(Modifier.fillMaxWidth().height(end)) {
+                    // Blurred picture behind the title, faded out with a plain gradient mask
+                    // (no shader needed), then the darkening on top
+                    if (strongBlur > 0f) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(
+                                        Brush.verticalGradient(
+                                            0f to Color.Black,
+                                            (full / end) to Color.Black,
+                                            1f to Color.Transparent
+                                        ),
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                }
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .drawPlainBackdrop(
+                                        backdrop = glassBackdrop,
+                                        shape = { RectangleShape },
+                                        effects = { blur(strongBlur.dp.toPx()) }
+                                    )
                             )
-                        )
-                )
+                        }
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = a),
+                                    (full / end) to Color.Black.copy(alpha = a),
+                                    1f to Color.Transparent
+                                )
+                            )
+                    )
+                }
             } else if (strongBlur > 0f && selectedTabIndex == 0) {
                 HeaderBlur(glassBackdrop, statusBarHeight, (strongBlur / 3f).dp, LightFade, blurTint, darkness * 0.4f)
                 HeaderBlur(glassBackdrop, statusBarHeight, strongBlur.dp, StrongFade, blurTint, darkness)

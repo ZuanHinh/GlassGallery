@@ -351,10 +351,10 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_V_PLAY_SHIFT,
-            AppStrings.pick("Dịch tam giác phát sang phải", "Play triangle shift right"),
-            AppStrings.pick("dịch tam giác", "triangle shift"),
-            AppStrings.pick("Đẩy biểu tượng tam giác sang phải cho cân.", "Moves the play triangle right to look centred."),
-            DockSettings.DEFAULT_VIEWER_PLAY_SHIFT_DP, 0, 12, "dp"
+            AppStrings.pick("Lệch ngang nút phát / tạm dừng", "Play / pause icon shift"),
+            AppStrings.pick("lệch nút phát", "icon shift"),
+            AppStrings.pick("Dịch biểu tượng phát và tạm dừng ngang (dương = sang phải, âm = sang trái). Dùng chung cho cả hai.", "Moves the play and pause icons sideways (positive = right). Shared by both."),
+            DockSettings.DEFAULT_VIEWER_PLAY_SHIFT_DP, -20, 20, "dp"
         ),
         SettingSpec(
             KEY_V_BAR_FILL,
@@ -390,6 +390,41 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("chấm đỏ", "red dot"),
             AppStrings.pick("Bật để hiện một chấm tròn đỏ chạy theo mỗi ngón tay chạm trên màn hình (thay cho mục hiện thao tác chạm trong cài đặt nhà phát triển).", "Turn on to show a red dot that follows every finger on the screen (instead of the developer option)."),
             DockSettings.DEFAULT_TOUCH_DOTS, 0, 1, ""
+        ),
+        SettingSpec(
+            KEY_V_TIME_INSET,
+            AppStrings.pick("Thời gian tua: lệch vào trong (trái/phải)", "Scrub times: inset from the sides"),
+            AppStrings.pick("lệch trái phải", "side inset"),
+            AppStrings.pick("Đẩy hai số thời gian vào trong từ hai mép (số bên trái sang phải, số bên phải sang trái).", "Moves the two times inward from the edges."),
+            DockSettings.DEFAULT_VIEWER_TIME_INSET_DP, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_V_TIME_Y,
+            AppStrings.pick("Thời gian tua: lệch trên/dưới", "Scrub times: vertical shift"),
+            AppStrings.pick("lệch trên dưới", "vertical shift"),
+            AppStrings.pick("Dương = xuống, âm = lên.", "Positive = down, negative = up."),
+            DockSettings.DEFAULT_VIEWER_TIME_OFFSET_Y_DP, -20, 20, "dp"
+        ),
+        SettingSpec(
+            KEY_V_BAR_THICK,
+            AppStrings.pick("Độ dày thanh thời lượng", "Scrub bar thickness"),
+            AppStrings.pick("dày thanh", "bar thickness"),
+            AppStrings.pick("Độ dày thanh xám khi bình thường.", "Thickness of the bar at rest."),
+            DockSettings.DEFAULT_VIEWER_BAR_THICK_DP, 2, 16, "dp"
+        ),
+        SettingSpec(
+            KEY_V_BAR_THICK_SCRUB,
+            AppStrings.pick("Độ dày thanh khi tua", "Scrub bar thickness while scrubbing"),
+            AppStrings.pick("dày khi tua", "scrub thickness"),
+            AppStrings.pick("Độ dày thanh xám lúc đang kéo tua.", "Thickness while scrubbing."),
+            DockSettings.DEFAULT_VIEWER_BAR_THICK_SCRUB_DP, 2, 24, "dp"
+        ),
+        SettingSpec(
+            KEY_V_STRIP_CENTER,
+            AppStrings.pick("Căn ảnh nhỏ hiện tại ra giữa", "Centre the front thumbnail"),
+            AppStrings.pick("căn giữa", "centre"),
+            AppStrings.pick("Bật: khi thả tay dải ảnh nhỏ tự trượt nhẹ để ảnh đang xem nằm chính giữa.", "On: after a drag the strip eases so the front photo sits in the middle."),
+            DockSettings.DEFAULT_VIEWER_STRIP_CENTER, 0, 1, ""
         ),
         SettingSpec(
             KEY_HOLD_MENU_BLUR,
@@ -758,7 +793,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN,
-                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL)
+                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_STRIP_CENTER)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong ấn giữ", "Hold curve"),
@@ -871,6 +906,11 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_TOUCH_DOTS = "touch_dots"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
+        const val KEY_V_TIME_INSET = "viewer_time_inset_dp"
+        const val KEY_V_TIME_Y = "viewer_time_offset_y_dp"
+        const val KEY_V_BAR_THICK = "viewer_bar_thick_dp"
+        const val KEY_V_BAR_THICK_SCRUB = "viewer_bar_thick_scrub_dp"
+        const val KEY_V_STRIP_CENTER = "viewer_strip_center"
         const val KEY_V_DOCK_LIGHT = "viewer_dock_light_level"
         const val KEY_V_DOCK_DARK = "viewer_dock_dark_level"
         const val KEY_V_PLAY_W = "viewer_play_width_percent"

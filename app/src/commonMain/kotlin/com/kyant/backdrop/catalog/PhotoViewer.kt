@@ -768,7 +768,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (scrubP < 0.98f) Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon, shift = if (video.playing) 0.dp else DockSettings.viewerPlayShiftDp.dp)
+                        if (scrubP < 0.98f) Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon, shift = DockSettings.viewerPlayShiftDp.dp)
                     }
                     val halfPx = with(density) { DockSettings.viewerScrubHalfDp.dp.toPx() }
                     val minFactor = DockSettings.viewerScrubMinPercent / 100f
@@ -823,15 +823,30 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             .drawBehind {
                                 val total = video.durationMs.coerceAtLeast(1L)
                                 val frac = if (scrubbing) scrubFrac else (video.positionMs.toFloat() / total).coerceIn(0f, 1f)
-                                val th = (4f + 6f * scrubP).dp.toPx()
+                                val th = (DockSettings.viewerBarThickDp + (DockSettings.viewerBarThickScrubDp - DockSettings.viewerBarThickDp) * scrubP).dp.toPx()
                                 val y = size.height - btn.dp.toPx() / 2f - th / 2f
-                                drawRoundRect(fg.copy(alpha = 0.28f), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, th), CornerRadius(th / 2f))
-                                drawRoundRect(fg.copy(alpha = DockSettings.viewerBarFillPercent / 100f), Offset(0f, y), androidx.compose.ui.geometry.Size(max(th, size.width * frac), th), CornerRadius(th / 2f))
+                                // The grey track is round at both ends; the dark part is cut straight and only
+                                // follows the track's curve at the very start and very end
+                                val track = Path().apply { addRoundRect(RoundRect(0f, y, size.width, y + th, CornerRadius(th / 2f))) }
+                                drawPath(track, fg.copy(alpha = 0.28f))
+                                clipPath(track) {
+                                    drawRect(
+                                        fg.copy(alpha = DockSettings.viewerBarFillPercent / 100f),
+                                        Offset(0f, y),
+                                        androidx.compose.ui.geometry.Size(size.width * frac, th)
+                                    )
+                                }
                             }
                     ) {
                         // The two times sit inside the same glass, above the bar, once it has grown
                         Row(
-                            Modifier.fillMaxWidth().height(30.dp).align(Alignment.TopStart).graphicsLayer { alpha = scrubP },
+                            Modifier
+                                .fillMaxWidth()
+                                .height(30.dp)
+                                .align(Alignment.TopStart)
+                                .padding(horizontal = DockSettings.viewerTimeInsetDp.dp)
+                                .offset(y = DockSettings.viewerTimeOffsetYDp.dp)
+                                .graphicsLayer { alpha = scrubP },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -942,6 +957,10 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                                     // Let go while stretched: spring back
                                     animate(over, 0f, animationSpec = spring(dampingRatio = 0.75f, stiffness = 300f)) { x, _ -> over = x }
                                     active = false
+                                    if (DockSettings.viewerStripCenter > 0.5f) {
+                                        programmatic = true
+                                        try { state.animateScrollToItem(currentIndex) } finally { programmatic = false }
+                                    }
                                     return@launch
                                 }
                                 // Coasts on: fast at first, slower and slower, then stops
@@ -965,8 +984,12 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                                     val start = -(if (edgeVel > 0f) 1f else -1f) * min(abs(edgeVel) * 0.06f, maxOver)
                                     animate(start, 0f, animationSpec = spring(dampingRatio = 0.6f, stiffness = 250f)) { x, _ -> over = x }
                                 }
-                                // It stops wherever it stops: no snapping back to the middle
                                 active = false
+                                if (DockSettings.viewerStripCenter > 0.5f) {
+                                    // Come to rest with the front photo in the middle
+                                    programmatic = true
+                                    try { state.animateScrollToItem(currentIndex) } finally { programmatic = false }
+                                }
                             }
                         }
                     }
