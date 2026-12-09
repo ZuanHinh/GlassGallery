@@ -371,6 +371,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HAPTIC_DURATION_MS, 1, 40, "ms"
         ),
         SettingSpec(
+            KEY_V_DOCK_LIGHT,
+            AppStrings.pick("Độ sáng thanh dock (giao diện sáng)", "Dock brightness (light theme)"),
+            AppStrings.pick("sáng dock sáng", "dock light"),
+            AppStrings.pick("Độ sáng màu nền thanh dock ở giao diện sáng (0 = đen, 100 = trắng). Độ trong suốt và độ mờ chỉnh ở các mục bên cạnh.", "Dock background brightness in the light theme (0 = black, 100 = white)."),
+            DockSettings.DEFAULT_DOCK_LIGHT_LEVEL, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_V_DOCK_DARK,
+            AppStrings.pick("Độ sáng thanh dock (giao diện tối)", "Dock brightness (dark theme)"),
+            AppStrings.pick("sáng dock tối", "dock dark"),
+            AppStrings.pick("Độ sáng màu nền thanh dock ở giao diện tối, và khi ảnh trượt phía sau dock ở giao diện sáng.", "Dock background brightness in the dark theme, and when photos pass behind it in the light theme."),
+            DockSettings.DEFAULT_DOCK_DARK_LEVEL, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_HOLD_MENU_BLUR,
             AppStrings.pick("Độ mờ bảng tùy chọn", "Menu blur"),
             AppStrings.pick("mờ bảng", "menu blur"),
@@ -706,7 +720,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Thanh dock", "Dock"),
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
             listOf(
-                KEY_DOCK_TRANSPARENCY, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE, KEY_SUBTITLE_WEIGHT,
+                KEY_DOCK_TRANSPARENCY, KEY_V_DOCK_LIGHT, KEY_V_DOCK_DARK, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE, KEY_SUBTITLE_WEIGHT,
                 KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_COLOR_FADE, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
             )
         ),
@@ -856,6 +870,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
+        const val KEY_V_DOCK_LIGHT = "viewer_dock_light_level"
+        const val KEY_V_DOCK_DARK = "viewer_dock_dark_level"
         const val KEY_V_PLAY_W = "viewer_play_width_percent"
         const val KEY_V_PLAY_SHIFT = "viewer_play_shift_dp"
         const val KEY_V_BAR_FILL = "viewer_bar_fill_percent"

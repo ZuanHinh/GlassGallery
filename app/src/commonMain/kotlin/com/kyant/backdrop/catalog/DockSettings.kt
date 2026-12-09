@@ -47,6 +47,8 @@ object DockSettings {
     const val DEFAULT_HOLD_DRAG_SPEED_V = 1800
     const val DEFAULT_DEBUG_HUD = 0
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
+    const val DEFAULT_DOCK_LIGHT_LEVEL = 98
+    const val DEFAULT_DOCK_DARK_LEVEL = 17
     const val DEFAULT_VIEWER_PLAY_WIDTH_PERCENT = 76
     const val DEFAULT_VIEWER_PLAY_SHIFT_DP = 2
     const val DEFAULT_VIEWER_BAR_FILL_PERCENT = 55
@@ -238,6 +240,8 @@ object DockSettings {
     var viewerPlayShiftDp by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_SHIFT_DP.toFloat())
     var viewerBarFillPercent by mutableFloatStateOf(DEFAULT_VIEWER_BAR_FILL_PERCENT.toFloat())
     var hapticDurationMs by mutableFloatStateOf(DEFAULT_HAPTIC_DURATION_MS.toFloat())
+    var dockLightLevel by mutableFloatStateOf(DEFAULT_DOCK_LIGHT_LEVEL.toFloat())
+    var dockDarkLevel by mutableFloatStateOf(DEFAULT_DOCK_DARK_LEVEL.toFloat())
     var viewerLineGapDp by mutableFloatStateOf(DEFAULT_VIEWER_LINE_GAP_DP.toFloat())
     var holdMenuBlurDp by mutableFloatStateOf(DEFAULT_HOLD_MENU_BLUR_V.toFloat())
     var holdMenuLightGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_LIGHT_V.toFloat())
