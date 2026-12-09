@@ -860,25 +860,31 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     }
 }
 
-/** The strip of every photo: the one in front is square, the others 3:4. Drag or fling to browse. */
+/**
+ * The strip of every photo: the one in front is square, the others 3:4. Dragging moves a
+ * position along the strip, and the photo at that position is always eased to the very middle.
+ */
 @Composable
 private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, modifier: Modifier) {
     val h = DockSettings.viewerStripHeightDp
     val state = rememberLazyListState(initialFirstVisibleItemIndex = index)
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val last = (req.count - 1).coerceAtLeast(0)
     val currentIndex by rememberUpdatedState(index)
     val pick by rememberUpdatedState(onPick)
     var active by remember { mutableStateOf(false) }
-    var programmatic by remember { mutableStateOf(false) }
+    var virt by remember { mutableFloatStateOf(index.toFloat()) }
     val flingJob = remember { arrayOfNulls<Job>(1) }
-    var over by remember { mutableFloatStateOf(0f) }
     val lastPicked = remember { IntArray(1) { index } }
-    LaunchedEffect(index) { lastPicked[0] = index }
-    /** The photo nearest the middle of the strip comes to the front right away (and ticks). */
+    val slotPx = with(density) { (h * 0.75f + DockSettings.viewerStripGapDp).dp.toPx() }
+    LaunchedEffect(index) {
+        lastPicked[0] = index
+        if (!active) virt = index.toFloat()
+    }
+    /** The photo at the dragged position comes to the front (and ticks). */
     fun follow() {
-        val info = state.layoutInfo
-        val c = info.viewportSize.width / 2f
-        val n = info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - c) }?.index ?: return
+        val n = virt.roundToInt().coerceIn(0, last)
         if (n != lastPicked[0]) {
             lastPicked[0] = n
             if (n != currentIndex) {
@@ -889,10 +895,21 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
     }
     BoxWithConstraints(modifier.height(h.dp)) {
         val pad = ((maxWidth - h.dp) / 2f).coerceAtLeast(0.dp)
-        LaunchedEffect(index) {
-            if (!active) {
-                programmatic = true
-                try { state.animateScrollToItem(index) } finally { programmatic = false }
+        // Every frame: ease the front photo to the exact middle of the strip
+        LaunchedEffect(state) {
+            while (true) {
+                androidx.compose.runtime.withFrameNanos { }
+                val info = state.layoutInfo
+                if (info.visibleItemsInfo.isEmpty()) continue
+                val c = info.viewportSize.width / 2f
+                val tgt = if (active) virt.roundToInt().coerceIn(0, last) else currentIndex
+                val it = info.visibleItemsInfo.firstOrNull { x -> x.index == tgt }
+                if (it == null) {
+                    state.scrollToItem(tgt)
+                } else {
+                    val d = it.offset + it.size / 2f - c
+                    if (abs(d) > 0.5f) state.dispatchRawDelta(if (abs(d) < 2f) d else d * 0.4f)
+                }
             }
         }
         LazyRow(
@@ -922,79 +939,58 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                                 if (abs(moved) > slop) {
                                     dragging = true
                                     flingJob[0]?.cancel()
+                                    virt = currentIndex.toFloat().let { if (virt.roundToInt() == it) virt else it }
                                     active = true
                                 }
                             }
                             if (dragging) {
-                                val maxOver = 90.dp.toPx()
-                                var w = -dx * DockSettings.viewerStripSensPercent / 100f
-                                if (over != 0f) {
-                                    // Pulling back out of the stretch first
-                                    val t = over - w * 0.5f
-                                    if ((over > 0f && t < 0f) || (over < 0f && t > 0f)) {
-                                        over = 0f
-                                        w = t / 0.5f * -1f
-                                    } else {
-                                        over = t
-                                        w = 0f
-                                    }
-                                }
-                                if (w != 0f) {
-                                    val used = state.dispatchRawDelta(w)
-                                    val rest = w - used
-                                    if (abs(rest) > 0.5f) over = (over - rest * 0.5f).coerceIn(-maxOver, maxOver)
-                                }
+                                var dv = -dx * DockSettings.viewerStripSensPercent / 100f / slotPx
+                                // Past either end it pulls back (rubber band)
+                                if ((virt <= 0f && dv < 0f) || (virt >= last && dv > 0f)) dv *= 0.4f
+                                else if (virt < 0f || virt > last) dv *= if ((virt < 0f) == (dv > 0f)) 1f else 0.4f
+                                virt += dv
                                 follow()
                                 ch.consume()
                             }
                         }
                         if (dragging) {
                             val v = -tracker.calculateVelocity().x * DockSettings.viewerStripSensPercent / 100f *
-                                DockSettings.viewerStripFlingPercent / 100f
-                            val maxOver = 90.dp.toPx()
+                                DockSettings.viewerStripFlingPercent / 100f / slotPx
                             flingJob[0] = scope.launch {
-                                if (over != 0f) {
-                                    // Let go while stretched: spring back
-                                    animate(over, 0f, animationSpec = spring(dampingRatio = 0.75f, stiffness = 300f)) { x, _ -> over = x }
-                                    active = false
-                                    if (DockSettings.viewerStripCenter > 0.5f) {
-                                        programmatic = true
-                                        try { state.animateScrollToItem(currentIndex) } finally { programmatic = false }
-                                    }
-                                    return@launch
-                                }
                                 // Coasts on: fast at first, slower and slower, then stops
-                                var last = 0f
-                                var edgeVel = 0f
-                                androidx.compose.animation.core.AnimationState(0f, v).animateDecay(
-                                    androidx.compose.animation.core.exponentialDecay<Float>(
-                                        DockSettings.viewerStripFrictionPercent / 100f
-                                    )
-                                ) {
-                                    val d = value - last
-                                    last = value
-                                    if (state.dispatchRawDelta(d) == 0f && d != 0f) {
-                                        edgeVel = velocity
-                                        cancelAnimation()
+                                if (virt in 0f..last.toFloat() && abs(v) > 0.2f) {
+                                    androidx.compose.animation.core.AnimationState(virt, v).animateDecay(
+                                        androidx.compose.animation.core.exponentialDecay<Float>(
+                                            DockSettings.viewerStripFrictionPercent / 100f
+                                        )
+                                    ) {
+                                        virt = value
+                                        follow()
+                                        if (value < 0f || value > last) {
+                                            virt = value.coerceIn(-0.6f, last + 0.6f)
+                                            cancelAnimation()
+                                        }
                                     }
-                                    follow()
                                 }
-                                if (edgeVel != 0f) {
-                                    // Hit the end while coasting: stretch a little, then bounce back
-                                    val start = -(if (edgeVel > 0f) 1f else -1f) * min(abs(edgeVel) * 0.06f, maxOver)
-                                    animate(start, 0f, animationSpec = spring(dampingRatio = 0.6f, stiffness = 250f)) { x, _ -> over = x }
+                                // Stretched past an end: bounce back
+                                val inside = virt.coerceIn(0f, last.toFloat())
+                                if (virt != inside) {
+                                    animate(virt, inside, animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f)) { x, _ ->
+                                        virt = x
+                                        follow()
+                                    }
                                 }
+                                virt = virt.roundToInt().coerceIn(0, last).toFloat()
                                 active = false
-                                if (DockSettings.viewerStripCenter > 0.5f) {
-                                    // Come to rest with the front photo in the middle
-                                    programmatic = true
-                                    try { state.animateScrollToItem(currentIndex) } finally { programmatic = false }
-                                }
                             }
                         }
                     }
                 }
-                .graphicsLayer { translationX = over }
+                .graphicsLayer {
+                    val maxOver = 90.dp.toPx()
+                    val out = virt - virt.coerceIn(0f, last.toFloat())
+                    translationX = (-out * slotPx * 0.5f).coerceIn(-maxOver, maxOver)
+                }
         ) {
             items(req.count, key = { it }) { i ->
                 val cur = i == index
