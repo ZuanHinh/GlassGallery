@@ -73,9 +73,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.searchBlurDp = prefs.getInt(
             SettingsActivity.KEY_SEARCH_BLUR, DockSettings.DEFAULT_SEARCH_BLUR_DP
         ).toFloat()
-        DockSettings.subtitleWeight = prefs.getInt(
-            SettingsActivity.KEY_SUBTITLE_WEIGHT, DockSettings.DEFAULT_SUBTITLE_WEIGHT
-        )
+        DockSettings.boldText = android.os.Build.VERSION.SDK_INT >= 31 && resources.configuration.fontWeightAdjustment > 0
+        DockSettings.touchDots = prefs.getInt(SettingsActivity.KEY_TOUCH_DOTS, DockSettings.DEFAULT_TOUCH_DOTS).toFloat()
         DockSettings.pillRadiusDp = prefs.getInt(
             SettingsActivity.KEY_PILL_RADIUS, DockSettings.DEFAULT_PILL_RADIUS_DP
         ).toFloat()

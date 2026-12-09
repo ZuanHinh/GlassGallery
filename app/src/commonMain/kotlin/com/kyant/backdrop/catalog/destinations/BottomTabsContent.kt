@@ -364,7 +364,7 @@ private fun BottomTabsContentInner() {
                     style = TextStyle(
                         titleColor, // same pure white / black as the title
                         DockSettings.subtitleSizeSp.sp,
-                        fontFamily = AppFonts.family(DockSettings.subtitleWeight),
+                        fontFamily = AppFonts.family(if (DockSettings.boldText) DockSettings.BOLD_SUBTITLE_WEIGHT else DockSettings.DEFAULT_SUBTITLE_WEIGHT),
                         fontSynthesis = FontSynthesis.None
                     )
                 )

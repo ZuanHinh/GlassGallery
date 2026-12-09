@@ -17,7 +17,8 @@ object DockSettings {
     const val DEFAULT_LABEL_WEIGHT = 550
     const val DEFAULT_SELECT_WEIGHT = 475
     const val DEFAULT_SUBTITLE_SIZE_SP = 14
-    const val DEFAULT_SUBTITLE_WEIGHT = 400
+    const val DEFAULT_SUBTITLE_WEIGHT = 610
+    const val BOLD_SUBTITLE_WEIGHT = 800
     const val DEFAULT_HEADER_DARKNESS_PERCENT = 100
     const val DEFAULT_PILL_RADIUS_DP = 10
     /** Month pill background opacity: fixed at 85%. */
@@ -46,6 +47,7 @@ object DockSettings {
     const val DEFAULT_HOLD_DRAG_RESIST_V = 50
     const val DEFAULT_HOLD_DRAG_SPEED_V = 1800
     const val DEFAULT_DEBUG_HUD = 0
+    const val DEFAULT_TOUCH_DOTS = 0
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
     const val DEFAULT_DOCK_LIGHT_LEVEL = 98
     const val DEFAULT_DOCK_DARK_LEVEL = 17
@@ -149,6 +151,12 @@ object DockSettings {
 
     /** Font weight (100..900) of the small line under the title. */
     var subtitleWeight by mutableIntStateOf(DEFAULT_SUBTITLE_WEIGHT)
+
+    /** True when the phone's Bold text setting is on (set by the host app). */
+    var boldText by mutableStateOf(false)
+
+    /** Debug: a red dot follows every finger on the screen. */
+    var touchDots by mutableFloatStateOf(0f)
 
     /** Corner radius of the month pill, in dp. */
     var pillRadiusDp by mutableFloatStateOf(DEFAULT_PILL_RADIUS_DP.toFloat())

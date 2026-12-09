@@ -63,7 +63,7 @@ fun LiquidButton(
     // read, so a white / black veil is added (denser when there is no blur either)
     val systemDark = isSystemInDarkTheme()
     val needsVeil = !isRuntimeShaderSupported()
-    val veilAlpha = if (isRenderEffectSupported()) 0.6f else 0.78f
+    val veilAlpha = 0.6f
 
     val interactiveHighlight = remember(animationScope, dampingRatio) {
         InteractiveHighlight(

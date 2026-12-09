@@ -385,6 +385,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_DOCK_DARK_LEVEL, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_TOUCH_DOTS,
+            AppStrings.pick("Chấm đỏ theo ngón tay", "Red dot under each finger"),
+            AppStrings.pick("chấm đỏ", "red dot"),
+            AppStrings.pick("Bật để hiện một chấm tròn đỏ chạy theo mỗi ngón tay chạm trên màn hình (thay cho mục hiện thao tác chạm trong cài đặt nhà phát triển).", "Turn on to show a red dot that follows every finger on the screen (instead of the developer option)."),
+            DockSettings.DEFAULT_TOUCH_DOTS, 0, 1, ""
+        ),
+        SettingSpec(
             KEY_HOLD_MENU_BLUR,
             AppStrings.pick("Độ mờ bảng tùy chọn", "Menu blur"),
             AppStrings.pick("mờ bảng", "menu blur"),
@@ -509,13 +516,6 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("mờ nút tìm kiếm", "search blur"),
             AppStrings.pick("Độ mờ của nội dung phía sau nút.", "How much the content behind the button is blurred."),
             DockSettings.DEFAULT_SEARCH_BLUR_DP, 0, 30, "dp"
-        ),
-        SettingSpec(
-            KEY_SUBTITLE_WEIGHT,
-            AppStrings.pick("Độ đậm chữ dòng phụ dưới tiêu đề", "Subtitle font weight"),
-            AppStrings.pick("đậm chữ phụ", "subtitle weight"),
-            AppStrings.pick("Chỉ cho chữ dưới icon trên thanh dock. 100 = rất mỏng, 400 = regular, 700 = bold, 900 = rất đậm.", "Only for the labels under the dock icons. 100 = very thin, 400 = regular, 700 = bold, 900 = black."),
-            DockSettings.DEFAULT_SUBTITLE_WEIGHT, 100, 900, ""
         ),
         SettingSpec(
             KEY_DOCK_HL_ANGLE,
@@ -720,7 +720,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Thanh dock", "Dock"),
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
             listOf(
-                KEY_DOCK_TRANSPARENCY, KEY_V_DOCK_LIGHT, KEY_V_DOCK_DARK, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE, KEY_SUBTITLE_WEIGHT,
+                KEY_DOCK_TRANSPARENCY, KEY_V_DOCK_LIGHT, KEY_V_DOCK_DARK, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE,
                 KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_COLOR_FADE, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
             )
         ),
@@ -781,7 +781,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Gỡ lỗi (tạm thời)", "Debug (temporary)"),
             AppStrings.pick("Số liệu khung hình, chữ gỡ lỗi", "Frame timings, debug text"),
-            listOf(KEY_FRAME_STATS, KEY_DEBUG_HUD)
+            listOf(KEY_FRAME_STATS, KEY_DEBUG_HUD, KEY_TOUCH_DOTS)
         ),
     )
 
@@ -869,6 +869,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HOLD_DRAG_RESIST = "hold_drag_resist"
         const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
+        const val KEY_TOUCH_DOTS = "touch_dots"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
         const val KEY_V_DOCK_LIGHT = "viewer_dock_light_level"
         const val KEY_V_DOCK_DARK = "viewer_dock_dark_level"

@@ -14,6 +14,6 @@ fun MainContent() {
     CompositionLocalProvider(
         LocalIndication provides ripple(color = if (isLightTheme) Color.Black else Color.White)
     ) {
-        BottomTabsContent()
+        TouchDots { BottomTabsContent() }
     }
 }

@@ -244,6 +244,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     // A little vibration each time another photo comes to the front
 
     val dark = isSystemInDarkTheme()
+    // Light page: dark status bar icons, otherwise they vanish into the white
+    SideEffect { SystemBars.override = if (closing) null else (dark || im >= 0.5f) }
+    DisposableEffect(Unit) { onDispose { SystemBars.override = null } }
     val bgBase = if (dark) Color.Black else Color.White
     val bg = lerp(bgBase, Color.Black, im)
     val fg = if (dark) Color.White else Color.Black
@@ -853,6 +856,7 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
     var active by remember { mutableStateOf(false) }
     var programmatic by remember { mutableStateOf(false) }
     val flingJob = remember { arrayOfNulls<Job>(1) }
+    var over by remember { mutableFloatStateOf(0f) }
     val lastPicked = remember { IntArray(1) { index } }
     LaunchedEffect(index) { lastPicked[0] = index }
     /** The photo nearest the middle of the strip comes to the front right away (and ticks). */
@@ -907,7 +911,24 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                                 }
                             }
                             if (dragging) {
-                                state.dispatchRawDelta(-dx * DockSettings.viewerStripSensPercent / 100f)
+                                val maxOver = 90.dp.toPx()
+                                var w = -dx * DockSettings.viewerStripSensPercent / 100f
+                                if (over != 0f) {
+                                    // Pulling back out of the stretch first
+                                    val t = over - w * 0.5f
+                                    if ((over > 0f && t < 0f) || (over < 0f && t > 0f)) {
+                                        over = 0f
+                                        w = t / 0.5f * -1f
+                                    } else {
+                                        over = t
+                                        w = 0f
+                                    }
+                                }
+                                if (w != 0f) {
+                                    val used = state.dispatchRawDelta(w)
+                                    val rest = w - used
+                                    if (abs(rest) > 0.5f) over = (over - rest * 0.5f).coerceIn(-maxOver, maxOver)
+                                }
                                 follow()
                                 ch.consume()
                             }
@@ -915,9 +936,17 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                         if (dragging) {
                             val v = -tracker.calculateVelocity().x * DockSettings.viewerStripSensPercent / 100f *
                                 DockSettings.viewerStripFlingPercent / 100f
+                            val maxOver = 90.dp.toPx()
                             flingJob[0] = scope.launch {
+                                if (over != 0f) {
+                                    // Let go while stretched: spring back
+                                    animate(over, 0f, animationSpec = spring(dampingRatio = 0.75f, stiffness = 300f)) { x, _ -> over = x }
+                                    active = false
+                                    return@launch
+                                }
                                 // Coasts on: fast at first, slower and slower, then stops
                                 var last = 0f
+                                var edgeVel = 0f
                                 androidx.compose.animation.core.AnimationState(0f, v).animateDecay(
                                     androidx.compose.animation.core.exponentialDecay<Float>(
                                         DockSettings.viewerStripFrictionPercent / 100f
@@ -925,8 +954,16 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                                 ) {
                                     val d = value - last
                                     last = value
-                                    if (state.dispatchRawDelta(d) == 0f && d != 0f) cancelAnimation()
+                                    if (state.dispatchRawDelta(d) == 0f && d != 0f) {
+                                        edgeVel = velocity
+                                        cancelAnimation()
+                                    }
                                     follow()
+                                }
+                                if (edgeVel != 0f) {
+                                    // Hit the end while coasting: stretch a little, then bounce back
+                                    val start = -(if (edgeVel > 0f) 1f else -1f) * min(abs(edgeVel) * 0.06f, maxOver)
+                                    animate(start, 0f, animationSpec = spring(dampingRatio = 0.6f, stiffness = 250f)) { x, _ -> over = x }
                                 }
                                 // It stops wherever it stops: no snapping back to the middle
                                 active = false
@@ -934,6 +971,7 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                         }
                     }
                 }
+                .graphicsLayer { translationX = over }
         ) {
             items(req.count, key = { it }) { i ->
                 val cur = i == index

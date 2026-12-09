@@ -90,7 +90,7 @@ fun LiquidButtonPair(
     val geometry = remember { PairGeometry() }
     val systemDark = isSystemInDarkTheme()
     val needsVeil = !isRuntimeShaderSupported()
-    val veilAlpha = if (isRenderEffectSupported()) 0.6f else 0.78f
+    val veilAlpha = 0.6f
     // Room around the buttons so the glass can swell past their edges
     val margin = dragLimit + 8.dp
 

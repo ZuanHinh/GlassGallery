@@ -221,7 +221,7 @@ fun LiquidBottomTabs(
                         if (!isRuntimeShaderSupported()) {
                             drawRect(
                                 mix(Color.White, Color(0xFF1C1C1E))
-                                    .copy(alpha = if (isRenderEffectSupported()) 0.6f else 0.78f)
+                                    .copy(alpha = 0.6f)
                             )
                         }
                     }

@@ -11,6 +11,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -250,6 +253,7 @@ private class DrawBackdropNode(
         }
 
     private var graphicsLayer: GraphicsLayer? = null
+    private val blurLayers = ArrayList<GraphicsLayer>()
 
     private val layoutLayerBlock: GraphicsLayerScope.() -> Unit = {
         clip = true
@@ -299,7 +303,50 @@ private class DrawBackdropNode(
             layer.topLeft =
                 if (padding != 0f) IntOffset(-padding.toInt(), -padding.toInt())
                 else IntOffset.Zero
-            drawLayer(layer)
+            val fb = effectScope.fallbackBlur
+            if (!isRenderEffectSupported() && fb > 0f) {
+                drawFallbackBlur(layer, fb)
+            } else {
+                drawLayer(layer)
+            }
+        }
+    }
+
+    /**
+     * Blur for devices without RenderEffect (Android 11 and older): the picture is halved a few
+     * times (each half is a texture, so every step averages 2x2 pixels) and then stretched back.
+     */
+    private fun DrawScope.drawFallbackBlur(src: GraphicsLayer, radiusPx: Float) {
+        val ctx = requireGraphicsContext()
+        val levels = kotlin.math.ceil(kotlin.math.log2(kotlin.math.max(radiusPx, 2f).toDouble())).toInt().coerceIn(1, 5)
+        while (blurLayers.size < levels) {
+            blurLayers.add(ctx.createGraphicsLayer().also { it.compositingStrategy = CompositingStrategy.Offscreen })
+        }
+        while (blurLayers.size > levels) ctx.releaseGraphicsLayer(blurLayers.removeAt(blurLayers.size - 1))
+        src.compositingStrategy = CompositingStrategy.Offscreen
+        var prev = src
+        for (i in 0 until levels) {
+            val pw = prev.size.width.coerceAtLeast(1)
+            val ph = prev.size.height.coerceAtLeast(1)
+            val w = ((pw + 1) / 2).coerceAtLeast(1)
+            val h = ((ph + 1) / 2).coerceAtLeast(1)
+            val layer = blurLayers[i]
+            val from = prev
+            recordLayer(layer, IntSize(w, h)) {
+                withTransform({ scale(w.toFloat() / pw, h.toFloat() / ph, Offset.Zero) }) {
+                    drawLayer(from)
+                }
+            }
+            prev = layer
+        }
+        val sw = src.size.width.coerceAtLeast(1)
+        val sh = src.size.height.coerceAtLeast(1)
+        val last = prev
+        withTransform({
+            translate(src.topLeft.x.toFloat(), src.topLeft.y.toFloat())
+            scale(sw.toFloat() / last.size.width.coerceAtLeast(1), sh.toFloat() / last.size.height.coerceAtLeast(1), Offset.Zero)
+        }) {
+            drawLayer(last)
         }
     }
 
@@ -360,11 +407,11 @@ private class DrawBackdropNode(
     }
 
     private fun updateEffects() {
-        if (!isRenderEffectSupported()) return
-
         effectScope.apply(effects)
-        graphicsLayer?.renderEffect = effectScope.renderEffect
-        padding = effectScope.padding
+        if (isRenderEffectSupported()) {
+            graphicsLayer?.renderEffect = effectScope.renderEffect
+            padding = effectScope.padding
+        }
     }
 
     override fun onAttach() {
@@ -380,6 +427,8 @@ private class DrawBackdropNode(
             graphicsContext.releaseGraphicsLayer(layer)
             graphicsLayer = null
         }
+        for (l in blurLayers) graphicsContext.releaseGraphicsLayer(l)
+        blurLayers.clear()
 
         effectScope.reset()
         layoutCoordinates = null
