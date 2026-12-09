@@ -47,6 +47,8 @@ object DockSettings {
     const val DEFAULT_HOLD_DRAG_SPEED_V = 1800
     const val DEFAULT_DEBUG_HUD = 0
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
+    const val DEFAULT_VIEWER_STRIP_SENS_PERCENT = 100
+    const val DEFAULT_VIEWER_STRIP_FRICTION_PERCENT = 100
     const val DEFAULT_VIEWER_HAPTIC_PERCENT = 50
     const val DEFAULT_VIEWER_STRIP_HEIGHT_DP = 48
     const val DEFAULT_VIEWER_STRIP_GAP_DP = 2
@@ -220,6 +222,8 @@ object DockSettings {
     var viewerDismissDp by mutableFloatStateOf(DEFAULT_VIEWER_DISMISS_DP.toFloat())
     var viewerScrubHalfDp by mutableFloatStateOf(DEFAULT_VIEWER_SCRUB_HALF_DP.toFloat())
     var viewerScrubMinPercent by mutableFloatStateOf(DEFAULT_VIEWER_SCRUB_MIN_PERCENT.toFloat())
+    var viewerStripSensPercent by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_SENS_PERCENT.toFloat())
+    var viewerStripFrictionPercent by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_FRICTION_PERCENT.toFloat())
     var viewerLineGapDp by mutableFloatStateOf(DEFAULT_VIEWER_LINE_GAP_DP.toFloat())
     var holdMenuBlurDp by mutableFloatStateOf(DEFAULT_HOLD_MENU_BLUR_V.toFloat())
     var holdMenuLightGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_LIGHT_V.toFloat())

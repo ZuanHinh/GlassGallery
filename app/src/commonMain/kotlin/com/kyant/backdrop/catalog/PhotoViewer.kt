@@ -816,36 +816,28 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     }
 }
 
-/** The strip of every photo: the one in front is square, the others 3:4. Drag to browse. */
+/** The strip of every photo: the one in front is square, the others 3:4. Drag or fling to browse. */
 @Composable
 private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, modifier: Modifier) {
     val h = DockSettings.viewerStripHeightDp
     val state = rememberLazyListState(initialFirstVisibleItemIndex = index)
+    val scope = rememberCoroutineScope()
     val currentIndex by rememberUpdatedState(index)
     val pick by rememberUpdatedState(onPick)
+    var active by remember { mutableStateOf(false) }
     var programmatic by remember { mutableStateOf(false) }
-    var fromStrip by remember { mutableStateOf(false) }
+    val flingJob = remember { arrayOfNulls<Job>(1) }
     BoxWithConstraints(modifier.height(h.dp)) {
         val pad = ((maxWidth - h.dp) / 2f).coerceAtLeast(0.dp)
         LaunchedEffect(index) {
-            if (!fromStrip) {
+            if (!active) {
                 programmatic = true
                 try { state.animateScrollToItem(index) } finally { programmatic = false }
             }
         }
         LaunchedEffect(state) {
-            snapshotFlow { state.isScrollInProgress }.collect { scrolling ->
-                if (scrolling && !programmatic) fromStrip = true
-                if (!scrolling && fromStrip && !programmatic) {
-                    fromStrip = false
-                    programmatic = true
-                    try { state.animateScrollToItem(currentIndex) } finally { programmatic = false }
-                }
-            }
-        }
-        LaunchedEffect(state) {
             snapshotFlow {
-                if (state.isScrollInProgress && !programmatic) {
+                if (active) {
                     val info = state.layoutInfo
                     val c = info.viewportSize.width / 2f
                     info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - c) }?.index ?: -1
@@ -854,10 +846,60 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
         }
         LazyRow(
             state = state,
+            userScrollEnabled = false,
             contentPadding = PaddingValues(horizontal = pad),
             horizontalArrangement = Arrangement.spacedBy(DockSettings.viewerStripGapDp.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val slop = viewConfiguration.touchSlop
+                        val tracker = VelocityTracker()
+                        tracker.addPosition(down.uptimeMillis, down.position)
+                        var dragging = false
+                        var moved = 0f
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!ch.pressed) break
+                            tracker.addPosition(ch.uptimeMillis, ch.position)
+                            val dx = ch.position.x - ch.previousPosition.x
+                            if (!dragging) {
+                                moved += dx
+                                if (abs(moved) > slop) {
+                                    dragging = true
+                                    flingJob[0]?.cancel()
+                                    active = true
+                                }
+                            }
+                            if (dragging) {
+                                state.dispatchRawDelta(-dx * DockSettings.viewerStripSensPercent / 100f)
+                                ch.consume()
+                            }
+                        }
+                        if (dragging) {
+                            val v = -tracker.calculateVelocity().x * DockSettings.viewerStripSensPercent / 100f
+                            flingJob[0] = scope.launch {
+                                // Coasts on: fast at first, slower and slower, then stops
+                                var last = 0f
+                                androidx.compose.animation.core.AnimationState(0f, v).animateDecay(
+                                    androidx.compose.animation.core.exponentialDecay<Float>(
+                                        DockSettings.viewerStripFrictionPercent / 100f
+                                    )
+                                ) {
+                                    val d = value - last
+                                    last = value
+                                    if (state.dispatchRawDelta(d) == 0f && d != 0f) cancelAnimation()
+                                }
+                                active = false
+                                programmatic = true
+                                try { state.animateScrollToItem(currentIndex) } finally { programmatic = false }
+                            }
+                        }
+                    }
+                }
         ) {
             items(req.count, key = { it }) { i ->
                 val cur = i == index
