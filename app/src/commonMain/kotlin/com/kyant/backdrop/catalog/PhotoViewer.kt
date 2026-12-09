@@ -229,6 +229,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         controller.viewerIndex = index
         for (k in fulls.keys.toList()) if (abs(k - index) > 1) fulls.remove(k)
         for (k in players.keys.toList()) if (k != index) players.remove(k)?.release()
+        launch { req.ensureThumb(index) }
         // Browsing fast: wait until the photo stays before loading it in full
         if (index != req.index) kotlinx.coroutines.delay(150)
         if (!fulls.containsKey(index)) launch { req.full(index)?.let { fulls[index] = it } }
@@ -241,10 +242,6 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         if (curItem.isVideo && settled == index) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
 
     // A little vibration each time another photo comes to the front
-    var firstIndex by remember(req) { mutableStateOf(true) }
-    LaunchedEffect(index) {
-        if (firstIndex) firstIndex = false else req.haptic(DockSettings.viewerHapticPercent)
-    }
 
     val dark = isSystemInDarkTheme()
     val bgBase = if (dark) Color.Black else Color.White
@@ -865,6 +862,21 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
     var active by remember { mutableStateOf(false) }
     var programmatic by remember { mutableStateOf(false) }
     val flingJob = remember { arrayOfNulls<Job>(1) }
+    val lastPicked = remember { IntArray(1) { index } }
+    LaunchedEffect(index) { lastPicked[0] = index }
+    /** The photo nearest the middle of the strip comes to the front right away (and ticks). */
+    fun follow() {
+        val info = state.layoutInfo
+        val c = info.viewportSize.width / 2f
+        val n = info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - c) }?.index ?: return
+        if (n != lastPicked[0]) {
+            lastPicked[0] = n
+            if (n != currentIndex) {
+                pick(n)
+                req.haptic(DockSettings.viewerHapticPercent)
+            }
+        }
+    }
     BoxWithConstraints(modifier.height(h.dp)) {
         val pad = ((maxWidth - h.dp) / 2f).coerceAtLeast(0.dp)
         LaunchedEffect(index) {
@@ -872,15 +884,6 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                 programmatic = true
                 try { state.animateScrollToItem(index) } finally { programmatic = false }
             }
-        }
-        LaunchedEffect(state) {
-            snapshotFlow {
-                if (active) {
-                    val info = state.layoutInfo
-                    val c = info.viewportSize.width / 2f
-                    info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - c) }?.index ?: -1
-                } else -1
-            }.collect { c -> if (c >= 0 && c != currentIndex) pick(c) }
         }
         LazyRow(
             state = state,
@@ -914,6 +917,7 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                             }
                             if (dragging) {
                                 state.dispatchRawDelta(-dx * DockSettings.viewerStripSensPercent / 100f)
+                                follow()
                                 ch.consume()
                             }
                         }
@@ -931,6 +935,7 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
                                     val d = value - last
                                     last = value
                                     if (state.dispatchRawDelta(d) == 0f && d != 0f) cancelAnimation()
+                                    follow()
                                 }
                                 // It stops wherever it stops: no snapping back to the middle
                                 active = false
