@@ -897,6 +897,18 @@ actual fun PhotoGrid(
     val context = LocalContext.current
     val textColor = if (isSystemInDarkTheme()) Color.White else Color.Black
 
+    // Back button / back gesture closes the viewer (and follows the finger on Android 14+)
+    androidx.activity.compose.PredictiveBackHandler(enabled = controller.viewer != null) { progress ->
+        try {
+            progress.collect { e ->
+                controller.viewerBackProgress(e.progress, e.swipeEdge == androidx.activity.BackEventCompat.EDGE_LEFT)
+            }
+            controller.viewerBackCommit()
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            controller.viewerBackCancel()
+        }
+    }
+
     var granted by remember { mutableStateOf(hasPhotoAccess(context)) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -1359,18 +1371,48 @@ actual fun PhotoGrid(
     val hostView = androidx.compose.ui.platform.LocalView.current
 
     fun openViewerAt(idx: Int, rect: FloatArray, corner: Float, lvl: Int, dim: Float) {
-        val ph = photos.getOrNull(idx) ?: return
+        if (photos.getOrNull(idx) == null) return
+        controller.viewerIndex = idx
         controller.viewer = ViewerRequest(
             index = idx,
+            count = photos.size,
             cell = rect,
-            aspect = ph.aspect,
             cornerDp = corner,
             startDim = dim,
-            dateText = viewerDate(ph.dateMillis),
-            timeText = viewerTime(ph.dateMillis),
-            image = { cachedThumb(ph.id, 0) ?: cachedThumb(ph.id, lvl) },
-            full = { withContext(Dispatchers.IO) { loadFullImage(context, ph) } },
-            place = { withContext(Dispatchers.IO) { photoPlace(context, ph) } }
+            item = { i ->
+                val ph = photos[i.coerceIn(0, photos.size - 1)]
+                ViewerItem(ph.aspect, viewerDate(ph.dateMillis), viewerTime(ph.dateMillis), ph.isVideo)
+            },
+            image = { i ->
+                photos.getOrNull(i)?.let { cachedThumb(it.id, 0) ?: cachedThumb(it.id, lvl) ?: cachedThumb(it.id, 3) ?: cachedThumb(it.id, 2) ?: cachedThumb(it.id, 1) }
+            },
+            thumb = { i ->
+                thumbVersion.intValue
+                photos.getOrNull(i)?.let { cachedThumb(it.id, 3) ?: cachedThumb(it.id, 2) ?: cachedThumb(it.id, 1) ?: cachedThumb(it.id, 0) }
+            },
+            ensureThumb = { i ->
+                val ph = photos.getOrNull(i)
+                if (ph != null && cachedThumb(ph.id, 3) == null) {
+                    val bmp = withContext(decodeDispatcher) {
+                        decodeGate.withPermit {
+                            loadThumbnail(context, ph, thumbEdge(3))?.toGpuBitmap()?.asImageBitmap()
+                        }
+                    }
+                    if (bmp != null) {
+                        thumbCache.put(cacheKey(ph.id, 3), bmp)
+                        thumbVersion.intValue++
+                    }
+                }
+            },
+            full = { i -> photos.getOrNull(i)?.let { ph -> withContext(Dispatchers.IO) { loadFullImage(context, ph) } } },
+            place = { i -> photos.getOrNull(i)?.let { ph -> if (ph.isVideo) null else withContext(Dispatchers.IO) { photoPlace(context, ph) } } },
+            cellOf = { i ->
+                gridStates[controller.levelIndex].layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }?.let {
+                    floatArrayOf(it.offset.x.toFloat(), it.offset.y.toFloat(), it.size.width.toFloat(), it.size.height.toFloat())
+                }
+            },
+            video = { i -> photos.getOrNull(i)?.let { ph -> if (ph.isVideo) AndroidViewerVideo(context, ph.uri) else null } },
+            haptic = { s -> hapticTick(context, s) }
         )
     }
 
@@ -1731,7 +1773,7 @@ actual fun PhotoGrid(
         val geoNow = pinchGeo
         val zooming = geoNow != null && pinchTarget != null && pinchSynced &&
             (geoNow.measured || geoNow.toLevel < geoNow.fromLevel)
-        hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else if (holdIdx >= 0) holdIdx else (controller.viewer?.index ?: -1)
+        hiddenPhoto.intValue = if (zooming && geoNow!!.anchored) geoNow.photoIndex else if (holdIdx >= 0) holdIdx else (if (controller.viewer != null) controller.viewerIndex else -1)
         if (zooming && geoNow!!.anchored && geoNow.photoIndex in photos.indices) {
             val srcState = gridStates[geoNow.fromLevel]
             AnchorPhoto(
@@ -2423,6 +2465,7 @@ private fun photoPlace(context: Context, photo: Photo): String? = try {
 
 /** The picture at (nearly) its full resolution, at most 4096 px on the long side. */
 private fun loadFullImage(context: Context, photo: Photo): ImageBitmap? = try {
+    if (photo.isVideo) throw IllegalStateException()
     if (Build.VERSION.SDK_INT < 28) throw IllegalStateException()
     val src = ImageDecoder.createSource(context.contentResolver, photo.uri)
     ImageDecoder.decodeBitmap(src) { dec, info, _ ->
@@ -2436,7 +2479,7 @@ private fun loadFullImage(context: Context, photo: Photo): ImageBitmap? = try {
         }
     }.asImageBitmap()
 } catch (e: Throwable) {
-    try { loadThumbnailBasic(context, photo, 2048)?.asImageBitmap() } catch (e2: Throwable) { null }
+    try { loadThumbnailBasic(context, photo, if (photo.isVideo) 1280 else 2048)?.asImageBitmap() } catch (e2: Throwable) { null }
 }
 
 
@@ -2465,10 +2508,10 @@ private fun holdAction(context: Context, photo: Photo, action: Int) {
 /** Starts Android's own drag and drop with the photo, so it can be dropped into another app. */
 private fun startPhotoDrag(view: android.view.View, photo: Photo, img: ImageBitmap?, w: Float, h: Float): FloatArray? {
     return try {
-        val maxEdge = 200f * view.resources.displayMetrics.density
-        val k = min(1f, maxEdge / max(w, h).coerceAtLeast(1f))
-        val sw = (w * k).roundToInt().coerceAtLeast(1)
-        val sh = (h * k).roundToInt().coerceAtLeast(1)
+        // Always a square the size of a 5 per row photo, whatever the level it was held at
+        val side = (view.width / 5f).roundToInt().coerceAtLeast(1)
+        val sw = side
+        val sh = side
         val bmp = try {
             img?.asAndroidBitmap()?.copy(Bitmap.Config.ARGB_8888, false)
         } catch (_: Throwable) {

@@ -47,6 +47,13 @@ object DockSettings {
     const val DEFAULT_HOLD_DRAG_SPEED_V = 1800
     const val DEFAULT_DEBUG_HUD = 0
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
+    const val DEFAULT_VIEWER_HAPTIC_PERCENT = 50
+    const val DEFAULT_VIEWER_STRIP_HEIGHT_DP = 48
+    const val DEFAULT_VIEWER_STRIP_GAP_DP = 2
+    const val DEFAULT_VIEWER_SWIPE_PERCENT = 25
+    const val DEFAULT_VIEWER_DISMISS_DP = 120
+    const val DEFAULT_VIEWER_SCRUB_HALF_DP = 80
+    const val DEFAULT_VIEWER_SCRUB_MIN_PERCENT = 5
     const val DEFAULT_HOLD_OPEN_V = 350
     const val DEFAULT_HOLD_CLOSE_V = 300
     const val DEFAULT_HOLD_X1_V = 20
@@ -57,7 +64,7 @@ object DockSettings {
     const val DEFAULT_VIEWER_L1_WEIGHT_V = 600
     const val DEFAULT_VIEWER_L1_SIZE_V = 15
     const val DEFAULT_VIEWER_L2_WEIGHT_V = 500
-    const val DEFAULT_VIEWER_L2_SIZE_V = 12
+    const val DEFAULT_VIEWER_L2_SIZE_V = 16
     const val DEFAULT_VIEWER_BUTTON_DP = 44
     const val DEFAULT_VIEWER_BACK_DP = 31
     const val DEFAULT_VIEWER_LIGHT_GRAY = 100
@@ -97,6 +104,8 @@ object DockSettings {
     const val DEFAULT_TOP_BUTTON_LIGHT_LEVEL = 100
     const val DEFAULT_TOP_BUTTON_DARK_LEVEL = 0
     const val DEFAULT_SEARCH_TRANSPARENCY_PERCENT = 100
+    const val DEFAULT_SEARCH_LIGHT_LEVEL = 100
+    const val DEFAULT_SEARCH_DARK_LEVEL = 0
     const val DEFAULT_SEARCH_BLUR_DP = 2
 
     /** Opacity of the dock's glass tint: 0f = fully transparent, 1f = opaque. */
@@ -204,6 +213,13 @@ object DockSettings {
     var viewerLine2Weight by mutableFloatStateOf(DEFAULT_VIEWER_L2_WEIGHT_V.toFloat())
     var viewerLine2Size by mutableFloatStateOf(DEFAULT_VIEWER_L2_SIZE_V.toFloat())
     var debugHud by mutableFloatStateOf(DEFAULT_DEBUG_HUD.toFloat())
+    var viewerHapticPercent by mutableFloatStateOf(DEFAULT_VIEWER_HAPTIC_PERCENT.toFloat())
+    var viewerStripHeightDp by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_HEIGHT_DP.toFloat())
+    var viewerStripGapDp by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_GAP_DP.toFloat())
+    var viewerSwipePercent by mutableFloatStateOf(DEFAULT_VIEWER_SWIPE_PERCENT.toFloat())
+    var viewerDismissDp by mutableFloatStateOf(DEFAULT_VIEWER_DISMISS_DP.toFloat())
+    var viewerScrubHalfDp by mutableFloatStateOf(DEFAULT_VIEWER_SCRUB_HALF_DP.toFloat())
+    var viewerScrubMinPercent by mutableFloatStateOf(DEFAULT_VIEWER_SCRUB_MIN_PERCENT.toFloat())
     var viewerLineGapDp by mutableFloatStateOf(DEFAULT_VIEWER_LINE_GAP_DP.toFloat())
     var holdMenuBlurDp by mutableFloatStateOf(DEFAULT_HOLD_MENU_BLUR_V.toFloat())
     var holdMenuLightGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_LIGHT_V.toFloat())
@@ -251,6 +267,8 @@ object DockSettings {
     var headerDarknessPercent by mutableFloatStateOf(DEFAULT_HEADER_DARKNESS_PERCENT.toFloat())
 
     /** Transparency of the search button: 100 = fully transparent glass. */
+    var searchLightLevel by mutableFloatStateOf(DEFAULT_SEARCH_LIGHT_LEVEL.toFloat())
+    var searchDarkLevel by mutableFloatStateOf(DEFAULT_SEARCH_DARK_LEVEL.toFloat())
     var searchTransparencyPercent by mutableFloatStateOf(DEFAULT_SEARCH_TRANSPARENCY_PERCENT.toFloat())
 
     /** Blur behind the search button, in dp. */

@@ -238,13 +238,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_L2_WEIGHT_V, 100, 900, ""
         ),
         SettingSpec(
-            KEY_VIEWER_L2_SIZE,
-            AppStrings.pick("Cỡ chữ dòng dưới (thanh ngày)", "Date bar bottom line size"),
-            AppStrings.pick("cỡ chữ dưới", "bottom size"),
-            AppStrings.pick("Cỡ chữ dòng dưới (thanh ngày)", "Date bar bottom line size"),
-            DockSettings.DEFAULT_VIEWER_L2_SIZE_V, 8, 30, "sp"
-        ),
-        SettingSpec(
             KEY_DEBUG_HUD,
             AppStrings.pick("Chữ gỡ lỗi trên màn hình", "On-screen debug text"),
             AppStrings.pick("chữ gỡ lỗi", "debug text"),
@@ -257,6 +250,55 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("cách hai dòng", "line gap"),
             AppStrings.pick("Khoảng trống giữa dòng trên và dòng dưới của thanh ngày giờ.", "Space between the top and bottom line of the date bar."),
             DockSettings.DEFAULT_VIEWER_LINE_GAP_DP, 0, 24, "dp"
+        ),
+        SettingSpec(
+            KEY_V_HAPTIC,
+            AppStrings.pick("Rung khi đổi ảnh", "Haptic on photo change"),
+            AppStrings.pick("rung đổi ảnh", "change haptic"),
+            AppStrings.pick("Độ mạnh rung khi chuyển sang ảnh khác (0 = tắt).", "Vibration strength when another photo comes to front (0 = off)."),
+            DockSettings.DEFAULT_VIEWER_HAPTIC_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_V_STRIP_H,
+            AppStrings.pick("Chiều cao dải ảnh nhỏ", "Filmstrip height"),
+            AppStrings.pick("cao dải ảnh", "strip height"),
+            AppStrings.pick("Chiều cao dải ảnh nhỏ phía trên nút xóa (ảnh hiện tại vuông, ảnh khác 3:4).", "Height of the thumbnail strip above the delete button."),
+            DockSettings.DEFAULT_VIEWER_STRIP_HEIGHT_DP, 32, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_V_STRIP_GAP,
+            AppStrings.pick("Khoảng cách giữa các ảnh nhỏ", "Strip gap"),
+            AppStrings.pick("cách ảnh nhỏ", "strip gap"),
+            AppStrings.pick("Khoảng trống giữa hai ảnh trong dải.", "Space between two thumbnails."),
+            DockSettings.DEFAULT_VIEWER_STRIP_GAP_DP, 0, 10, "dp"
+        ),
+        SettingSpec(
+            KEY_V_SWIPE,
+            AppStrings.pick("Ngưỡng vuốt đổi ảnh", "Swipe threshold"),
+            AppStrings.pick("ngưỡng vuốt", "swipe threshold"),
+            AppStrings.pick("Phải kéo ngang bao nhiêu % chiều rộng để sang ảnh khác (vuốt nhanh luôn đổi).", "How far (% of width) to drag sideways to switch photos."),
+            DockSettings.DEFAULT_VIEWER_SWIPE_PERCENT, 10, 60, "%"
+        ),
+        SettingSpec(
+            KEY_V_DISMISS,
+            AppStrings.pick("Ngưỡng kéo xuống để thoát", "Drag-down to exit"),
+            AppStrings.pick("ngưỡng thoát", "exit distance"),
+            AppStrings.pick("Kéo ảnh xuống quá khoảng này thì thoát trình xem.", "Drag the photo down past this to leave."),
+            DockSettings.DEFAULT_VIEWER_DISMISS_DP, 40, 300, "dp"
+        ),
+        SettingSpec(
+            KEY_V_SCRUB_HALF,
+            AppStrings.pick("Độ cao giảm một nửa độ nhạy tua", "Scrub halving height"),
+            AppStrings.pick("cao giảm nhạy", "halving height"),
+            AppStrings.pick("Đưa ngón lên cao thêm bấy nhiêu thì độ nhạy tua video giảm một nửa.", "Finger height above the bar at which scrub speed halves."),
+            DockSettings.DEFAULT_VIEWER_SCRUB_HALF_DP, 20, 300, "dp"
+        ),
+        SettingSpec(
+            KEY_V_SCRUB_MIN,
+            AppStrings.pick("Độ nhạy tua thấp nhất", "Minimum scrub speed"),
+            AppStrings.pick("nhạy tua tối thiểu", "min scrub"),
+            AppStrings.pick("Độ nhạy thấp nhất khi ngón rất cao (tua từng chút).", "Lowest scrub speed when the finger is very high."),
+            DockSettings.DEFAULT_VIEWER_SCRUB_MIN_PERCENT, 1, 30, "%"
         ),
         SettingSpec(
             KEY_HOLD_MENU_BLUR,
@@ -553,6 +595,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_TOP_BUTTON_TRANSPARENCY_PERCENT, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_SEARCH_LIGHT_LEVEL,
+            AppStrings.pick("Màu nền nút tìm kiếm – giao diện sáng", "Search button colour – light mode"),
+            AppStrings.pick("màu tìm sáng", "search light"),
+            AppStrings.pick("0 = đen, 100 = trắng (chỉ thấy khi độ trong suốt dưới 100%).", "0 = black, 100 = white (only visible when transparency is below 100%)."),
+            DockSettings.DEFAULT_SEARCH_LIGHT_LEVEL, 0, 100, ""
+        ),
+        SettingSpec(
+            KEY_SEARCH_DARK_LEVEL,
+            AppStrings.pick("Màu nền nút tìm kiếm – giao diện tối", "Search button colour – dark mode"),
+            AppStrings.pick("màu tìm tối", "search dark"),
+            AppStrings.pick("0 = đen, 100 = trắng (chỉ thấy khi độ trong suốt dưới 100%).", "0 = black, 100 = white (only visible when transparency is below 100%)."),
+            DockSettings.DEFAULT_SEARCH_DARK_LEVEL, 0, 100, ""
+        ),
+        SettingSpec(
             KEY_TOP_BUTTON_LIGHT_LEVEL,
             AppStrings.pick("Màu nền 2 nút – giao diện sáng", "Title buttons colour – light mode"),
             AppStrings.pick("màu nút sáng", "button light"),
@@ -593,7 +649,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Các nút kính", "Glass buttons"),
             AppStrings.pick("Nút tìm kiếm và 2 nút cạnh tiêu đề", "Search button and the two title buttons"),
             listOf(
-                KEY_SEARCH_TRANSPARENCY, KEY_SEARCH_BLUR, KEY_TOP_BUTTON_TRANSPARENCY, KEY_TOP_BUTTON_BLUR,
+                KEY_SEARCH_TRANSPARENCY, KEY_SEARCH_LIGHT_LEVEL, KEY_SEARCH_DARK_LEVEL, KEY_SEARCH_BLUR, KEY_TOP_BUTTON_TRANSPARENCY, KEY_TOP_BUTTON_BLUR,
                 KEY_TOP_BUTTON_LIGHT_LEVEL, KEY_TOP_BUTTON_DARK_LEVEL, KEY_BTN_HL_ANGLE, KEY_BTN_HL_BRIGHTNESS,
                 KEY_BTN_REFRACTION, KEY_BUTTON_DRAG_LIMIT, KEY_BUTTON_BOUNCE
             )
@@ -616,8 +672,9 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
-            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
-                KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN)
+            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
+                KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN,
+                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong ấn giữ", "Hold curve"),
@@ -729,6 +786,13 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
+        const val KEY_V_HAPTIC = "viewer_haptic_percent"
+        const val KEY_V_STRIP_H = "viewer_strip_height_dp"
+        const val KEY_V_STRIP_GAP = "viewer_strip_gap_dp"
+        const val KEY_V_SWIPE = "viewer_swipe_percent"
+        const val KEY_V_DISMISS = "viewer_dismiss_dp"
+        const val KEY_V_SCRUB_HALF = "viewer_scrub_half_dp"
+        const val KEY_V_SCRUB_MIN = "viewer_scrub_min_percent"
         const val KEY_HOLD_OPEN = "hold_open_ms"
         const val KEY_HOLD_CLOSE = "hold_close_ms"
         const val KEY_HOLD_X1 = "hold_curve_x1"
@@ -781,6 +845,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HEADER_DARKNESS = "header_darkness_percent"
         const val KEY_SUBTITLE_WEIGHT = "subtitle_weight"
         const val KEY_SEARCH_TRANSPARENCY = "search_transparency_percent"
+        const val KEY_SEARCH_LIGHT_LEVEL = "search_light_level"
+        const val KEY_SEARCH_DARK_LEVEL = "search_dark_level"
         const val KEY_SEARCH_BLUR = "search_blur_dp"
     }
 }

@@ -2,13 +2,23 @@ package com.kyant.backdrop.catalog
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,25 +27,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -50,13 +66,20 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -64,44 +87,99 @@ import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.components.LiquidButton
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** What the viewer needs to open one photo (filled in by the photo grid). */
-class ViewerRequest(
-    val index: Int,
-    /** The photo's cell in the grid: x, y, width, height in px. */
-    val cell: FloatArray,
-    /** Width / height of the whole picture. */
+/** One photo or video as the viewer needs to know it. */
+class ViewerItem(
+    /** Width / height. */
     val aspect: Float,
-    /** Corner radius (dp) of the cell. */
-    val cornerDp: Float,
-    /** Strength (0..1) of the dimming that was behind the photo when it opened from a hold. */
-    val startDim: Float = 0f,
     /** e.g. "14 tháng 12" or "Ngày 14 tháng 12, 2024". */
     val dateText: String,
     /** e.g. "08:16". */
     val timeText: String,
-    /** The picture; read while drawing, so it may change as sharper versions load. */
-    val image: () -> ImageBitmap?,
-    /** The picture at full resolution (loaded after the viewer opens). */
-    val full: suspend () -> ImageBitmap?,
-    /** Where it was taken (from EXIF), or null. */
-    val place: suspend () -> String?
+    val isVideo: Boolean
 )
 
+/** A video player the viewer can drive (the platform provides it). */
+interface ViewerVideo {
+    val playing: Boolean
+    /** True once a picture of the video is on screen (until then the still image is shown). */
+    val hasFrame: Boolean
+    val positionMs: Long
+    val durationMs: Long
+    fun play()
+    fun pause()
+    fun seekTo(ms: Long)
+    fun release()
+
+    @Composable
+    fun Content(modifier: Modifier)
+}
+
+/** What the viewer needs to open the library at one photo (filled in by the photo grid). */
+class ViewerRequest(
+    val index: Int,
+    val count: Int,
+    /** The photo's cell in the grid: x, y, width, height in px. */
+    val cell: FloatArray,
+    /** Corner radius (dp) of the cell. */
+    val cornerDp: Float,
+    /** Strength (0..1) of the dimming that was behind the photo when it opened from a hold. */
+    val startDim: Float = 0f,
+    val item: (Int) -> ViewerItem,
+    /** A quick picture (the grid's thumbnail); read while drawing. */
+    val image: (Int) -> ImageBitmap?,
+    /** A small picture for the strip under the photo; read while drawing. */
+    val thumb: (Int) -> ImageBitmap?,
+    val ensureThumb: suspend (Int) -> Unit,
+    /** The picture at full resolution. */
+    val full: suspend (Int) -> ImageBitmap?,
+    /** Where it was taken (from EXIF), or null. */
+    val place: suspend (Int) -> String?,
+    /** The grid cell of a photo while it is on screen, else null (x, y, w, h in px). */
+    val cellOf: (Int) -> FloatArray?,
+    val video: (Int) -> ViewerVideo?,
+    /** Short physical vibration, strength 0..100. */
+    val haptic: (Float) -> Unit
+)
+
+private fun two(n: Long) = if (n < 10) "0$n" else n.toString()
+
+/** 1:05 with hours (no seconds), otherwise 03,25 (minutes, seconds). */
+private fun clock(ms: Long): String {
+    val s = (ms / 1000).coerceAtLeast(0)
+    val h = s / 3600
+    val m = (s % 3600) / 60
+    val sec = s % 60
+    return if (h > 0) "$h:${two(m)}" else "${two(m)},${two(sec)}"
+}
+
 /**
- * Full-screen photo viewer: the tapped photo grows from its cell to fit the screen on a white (or
- * black) page, with glass buttons around it. The back button shrinks it back into its cell.
+ * Full-screen viewer: the tapped photo grows from its cell to fit the screen on a white (or black)
+ * page, with glass buttons and a strip of every photo around it. Swipe sideways for the next
+ * photo, drag down to leave; a video has a play / scrub bar.
  */
 @Composable
 fun PhotoViewerOverlay(controller: PhotoGridController) {
     val req = controller.viewer ?: return
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
     var t by remember(req) { mutableFloatStateOf(0f) }
     var closing by remember(req) { mutableStateOf(false) }
+    var index by remember(req) { mutableIntStateOf(req.index) }
+    var pageOff by remember(req) { mutableFloatStateOf(0f) }
+    // Drag-down / back gesture: the photo follows, shrinks, the page fades
+    var dX by remember(req) { mutableFloatStateOf(0f) }
+    var dY by remember(req) { mutableFloatStateOf(0f) }
+    var dScale by remember(req) { mutableFloatStateOf(1f) }
+    var dP by remember(req) { mutableFloatStateOf(0f) }
+    var busy by remember(req) { mutableStateOf(false) }
+    var closeCell by remember(req) { mutableStateOf<FloatArray?>(null) }
     val ease = remember(
         DockSettings.pinchCurveX1, DockSettings.pinchCurveY1, DockSettings.pinchCurveX2, DockSettings.pinchCurveY2
     ) {
@@ -110,21 +188,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             DockSettings.pinchCurveX2 / 100f, DockSettings.pinchCurveY2 / 100f
         )
     }
+    val openMs = DockSettings.viewerOpenMs.toInt().coerceAtLeast(60)
     LaunchedEffect(req) {
-        animate(0f, 1f, animationSpec = tween(DockSettings.viewerOpenMs.toInt().coerceAtLeast(60), easing = ease)) { v, _ -> t = v }
+        animate(0f, 1f, animationSpec = tween(openMs, easing = ease)) { v, _ -> t = v }
     }
-    fun close() {
-        if (closing) return
-        closing = true
-        scope.launch {
-            animate(t, 0f, animationSpec = tween(DockSettings.viewerOpenMs.toInt().coerceAtLeast(60), easing = ease)) { v, _ -> t = v }
-            controller.viewer = null
-        }
-    }
-    var place by remember(req) { mutableStateOf<String?>(null) }
-    LaunchedEffect(req) { place = req.place() }
-    var full by remember(req) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(req) { full = req.full() }
+
     // Zoomed in: black page, no buttons. Tap to come back.
     var zoom by remember(req) { mutableFloatStateOf(1f) }
     var panX by remember(req) { mutableFloatStateOf(0f) }
@@ -145,22 +213,208 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
     }
 
+    // Per-photo data
+    val fulls = remember(req) { mutableStateMapOf<Int, ImageBitmap>() }
+    var place by remember(req) { mutableStateOf<String?>(null) }
+    val players = remember(req) { HashMap<Int, ViewerVideo>() }
+    LaunchedEffect(index) {
+        controller.viewerIndex = index
+        for (k in fulls.keys.toList()) if (abs(k - index) > 1) fulls.remove(k)
+        for (k in players.keys.toList()) if (k != index) players.remove(k)?.release()
+        if (!fulls.containsKey(index)) launch { req.full(index)?.let { fulls[index] = it } }
+        place = null
+        place = req.place(index)
+    }
+    DisposableEffect(req) { onDispose { for (v in players.values) v.release(); players.clear() } }
+    val curItem = req.item(index)
+    val video: ViewerVideo? =
+        if (curItem.isVideo) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
+
+    // A little vibration each time another photo comes to the front
+    var firstIndex by remember(req) { mutableStateOf(true) }
+    LaunchedEffect(index) {
+        if (firstIndex) firstIndex = false else req.haptic(DockSettings.viewerHapticPercent)
+    }
+
     val dark = isSystemInDarkTheme()
     val bgBase = if (dark) Color.Black else Color.White
     val bg = lerp(bgBase, Color.Black, im)
     val fg = if (dark) Color.White else Color.Black
     val pageBackdrop = rememberLayerBackdrop()
-    val density = LocalDensity.current
     val btn = DockSettings.viewerButtonDp
+    val stripH = DockSettings.viewerStripHeightDp
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val chromeAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f) * (1f - im)
     val gray = (if (dark) DockSettings.viewerDarkGray else DockSettings.viewerLightGray) / 100f
     val surface = Color(gray, gray, gray, (1f - DockSettings.viewerTransparencyPercent / 100f) * 0.8f)
     val iconSize = (btn * 0.48f).dp
 
+    // ---- geometry (px) ----
+    val gapPx = with(density) { 24.dp.toPx() }
+    val topPx = with(density) { topInset.toPx() + btn.dp.toPx() + 8.dp.toPx() + 16.dp.toPx() }
+    val bottomPx = with(density) {
+        bottomInset.toPx() + 16.dp.toPx() + btn.dp.toPx() + 10.dp.toPx() + stripH.dp.toPx() + 12.dp.toPx() +
+            (if (curItem.isVideo) 8.dp.toPx() + btn.dp.toPx() else 0f)
+    }
+    val radiusPx = with(density) { DockSettings.viewerRadiusDp.dp.toPx() }
+    val cornerPx = with(density) { req.cornerDp.dp.toPx() }
+    val fitTmp = remember { FloatArray(4) }
+    val bandTmp = remember { FloatArray(4) }
+
+    fun aspectOf(i: Int): Float {
+        val img = fulls[i] ?: req.image(i)
+        val a = if (img != null && img.height > 0) img.width.toFloat() / img.height else req.item(i).aspect
+        return a.coerceIn(0.05f, 20f)
+    }
+
+    /** Where a picture rests (x, y, w, h, corner), before any drag, zoom or page offset. */
+    fun restRect(a: Float, w: Float, h: Float, out: FloatArray) {
+        // Portrait phone: only pictures taller than 9:16 are shrunk and rounded; landscape phone:
+        // only those wider than 16:9
+        val long = if (w <= h) a <= 9f / 16f else a >= 16f / 9f
+        fitRect(a, 0f, 0f, w, h, fitTmp)
+        fitRect(a, 0f, topPx, w, (h - topPx - bottomPx).coerceAtLeast(1f), bandTmp)
+        val base = if (long) bandTmp else fitTmp
+        val baseR = if (long) radiusPx else 0f
+        out[0] = base[0] + (fitTmp[0] - base[0]) * im
+        out[1] = base[1] + (fitTmp[1] - base[1]) * im
+        out[2] = base[2] + (fitTmp[2] - base[2]) * im
+        out[3] = base[3] + (fitTmp[3] - base[3]) * im
+        out[4] = baseR * (1f - im)
+    }
+
+    /** Where page i is drawn right now (x, y, w, h, corner), with open / close, drag, zoom, paging. */
+    fun pageRect(i: Int, w: Float, h: Float, out: FloatArray) {
+        restRect(aspectOf(i), w, h, out)
+        var x = out[0]; var y = out[1]; var rw = out[2]; var rh = out[3]; var r = out[4]
+        if (i == index) {
+            if (dScale != 1f || dX != 0f || dY != 0f) {
+                val cx = x + rw / 2f + dX
+                val cy = y + rh / 2f + dY
+                rw *= dScale; rh *= dScale
+                x = cx - rw / 2f; y = cy - rh / 2f
+            }
+            if (zoom > 1f) {
+                val mx = x + rw / 2f; val my = y + rh / 2f
+                rw *= zoom; rh *= zoom
+                x = mx + panX - rw / 2f; y = my + panY - rh / 2f
+            }
+            if (t < 1f) {
+                val c = if (closing) (closeCell ?: floatArrayOf(w / 2f - 1f, h / 2f - 1f, 2f, 2f)) else req.cell
+                x = c[0] + (x - c[0]) * t
+                y = c[1] + (y - c[1]) * t
+                rw = c[2] + (rw - c[2]) * t
+                rh = c[3] + (rh - c[3]) * t
+                r = cornerPx * (1f - t) + r * t
+            }
+        }
+        x += (i - index) * (w + gapPx) + pageOff
+        out[0] = x; out[1] = y; out[2] = rw; out[3] = rh; out[4] = r
+    }
+
+    fun close() {
+        if (closing) return
+        closing = true
+        closeCell = req.cellOf(index)
+        scope.launch {
+            animate(t, 0f, animationSpec = tween(openMs, easing = ease)) { v, _ -> t = v }
+            controller.viewer = null
+            controller.viewerIndex = -1
+        }
+    }
+
+    // Back button / back gesture
+    SideEffect {
+        controller.viewerBackProgress = { p, fromLeft ->
+            if (!closing && !busy) {
+                dScale = 1f - 0.25f * p
+                dX = (if (fromLeft) 1f else -1f) * p * with(density) { 28.dp.toPx() }
+                dY = p * with(density) { 20.dp.toPx() }
+                dP = p * 0.6f
+            }
+        }
+        controller.viewerBackCancel = {
+            if (!closing) {
+                val x0 = dX; val y0 = dY; val s0 = dScale; val p0 = dP
+                scope.launch {
+                    animate(1f, 0f, animationSpec = tween(220, easing = ease)) { v, _ ->
+                        dX = x0 * v; dY = y0 * v; dScale = 1f + (s0 - 1f) * v; dP = p0 * v
+                    }
+                }
+            }
+        }
+        controller.viewerBackCommit = { close() }
+    }
+
+    /** Settles the pages after a sideways drag: to the next / previous photo, or back. */
+    fun endPage(vx: Float, w: Float) {
+        val thr = w * DockSettings.viewerSwipePercent / 100f
+        val vthr = with(density) { 700.dp.toPx() }
+        val dir = when {
+            (pageOff < -thr || vx < -vthr) && index < req.count - 1 -> 1
+            (pageOff > thr || vx > vthr) && index > 0 -> -1
+            else -> 0
+        }
+        busy = true
+        scope.launch {
+            val from = pageOff
+            val to = -dir * (w + gapPx)
+            animate(from, to, animationSpec = tween(260, easing = ease)) { v, _ -> pageOff = v }
+            if (dir != 0) {
+                index += dir
+                pageOff = 0f
+            }
+            busy = false
+        }
+    }
+
+    /** After a drag down: leave, or come back. */
+    fun endDismiss(vy: Float) {
+        val far = with(density) { DockSettings.viewerDismissDp.dp.toPx() }
+        val fast = with(density) { 1100.dp.toPx() }
+        if (dY > far || vy > fast) {
+            close()
+        } else {
+            busy = true
+            val x0 = dX; val y0 = dY; val s0 = dScale; val p0 = dP
+            scope.launch {
+                animate(1f, 0f, animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f)) { v, _ ->
+                    dX = x0 * v; dY = y0 * v; dScale = 1f + (s0 - 1f) * v; dP = p0 * v
+                }
+                busy = false
+            }
+        }
+    }
+
+    fun applyTransform(c: Offset, pan: Offset, zm: Float, w: Float, h: Float) {
+        val a = aspectOf(index)
+        val fit = FloatArray(4)
+        fitRect(a, 0f, 0f, w, h, fit)
+        val z0 = zoom
+        val z1 = (z0 * zm).coerceIn(1f, 8f)
+        val cxs = w / 2f; val cys = h / 2f
+        val nx = c.x + pan.x - cxs - (c.x - cxs - panX) * z1 / z0
+        val ny = c.y + pan.y - cys - (c.y - cys - panY) * z1 / z0
+        val ox = (fit[2] * z1 - w) / 2f
+        val oy = (fit[3] * z1 - h) / 2f
+        zoom = z1
+        panX = if (ox <= 0f) 0f else nx.coerceIn(-ox, ox)
+        panY = if (oy <= 0f) 0f else ny.coerceIn(-oy, oy)
+        if (z1 > 1.02f && !immersive) immersive = true
+    }
+
+    // Scrubbing a video
+    var scrubbing by remember(req) { mutableStateOf(false) }
+    var scrubFrac by remember(req) { mutableFloatStateOf(0f) }
+    val scrubP by animateFloatAsState(if (scrubbing) 1f else 0f, tween(220))
+
+    val openAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
+    val fadeDrag = 1f - (dP * 4f).coerceIn(0f, 1f)
+    val chromeAlpha = openAlpha * (1f - im) * fadeDrag * (1f - scrubP)
+    val barAlpha = openAlpha * (1f - im) * fadeDrag
+
     @Composable
-    fun Glyph(icon: ImageVector, size: androidx.compose.ui.unit.Dp = iconSize, shift: androidx.compose.ui.unit.Dp = 0.dp) {
+    fun Glyph(icon: ImageVector, size: Dp = iconSize, shift: Dp = 0.dp) {
         Box(
             Modifier.offset(x = shift).size(size).paint(
                 rememberVectorPainter(icon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
@@ -172,13 +426,15 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     fun GlassButton(
         modifier: Modifier,
         onClick: () -> Unit,
-        horizontalPadding: androidx.compose.ui.unit.Dp = 0.dp,
+        horizontalPadding: Dp = 0.dp,
+        interactive: Boolean = true,
         content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
     ) {
         LiquidButton(
             onClick = onClick,
             backdrop = pageBackdrop,
             modifier = modifier,
+            isInteractive = interactive,
             surfaceColor = surface,
             blurDp = DockSettings.viewerBlurDp,
             horizontalPadding = horizontalPadding,
@@ -191,6 +447,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         )
     }
 
+    val pageTmp = remember { FloatArray(5) }
+    val videoTmp = remember { FloatArray(5) }
+
     Box(
         Modifier
             .fillMaxSize()
@@ -201,115 +460,181 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
             }
     ) {
-        // The page and the photo: what the glass buttons look through
         Box(
             Modifier
                 .fillMaxSize()
                 .layerBackdrop(pageBackdrop)
-                .onSizeChanged { box = it }
-                .pointerInput(req) {
-                    detectTransformGestures { centroid, pan, zm, _ ->
-                        if (closing || t < 1f) return@detectTransformGestures
-                        val img = full ?: req.image() ?: return@detectTransformGestures
-                        val a = (img.width.toFloat() / img.height).coerceIn(0.05f, 20f)
-                        val fit = FloatArray(4)
-                        fitRect(a, 0f, 0f, size.width.toFloat(), size.height.toFloat(), fit)
-                        val z0 = zoom
-                        val z1 = (z0 * zm).coerceIn(1f, 8f)
-                        val cxs = size.width / 2f; val cys = size.height / 2f
-                        val nx = centroid.x + pan.x - cxs - (centroid.x - cxs - panX) * z1 / z0
-                        val ny = centroid.y + pan.y - cys - (centroid.y - cys - panY) * z1 / z0
-                        val ox = (fit[2] * z1 - size.width) / 2f
-                        val oy = (fit[3] * z1 - size.height) / 2f
-                        zoom = z1
-                        panX = if (ox <= 0f) 0f else nx.coerceIn(-ox, ox)
-                        panY = if (oy <= 0f) 0f else ny.coerceIn(-oy, oy)
-                        if (z1 > 1.02f && !immersive) immersive = true
+        ) {
+            // The page
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        if (req.startDim > 0f) drawRect(bgBase.copy(alpha = req.startDim * (1f - t)))
+                        drawRect(bg.copy(alpha = t * (1f - dP)))
                     }
-                }
-                .pointerInput(req) {
-                    detectTapGestures(
-                        onTap = { if (!closing && t >= 1f) immersive = !immersive },
-                        onDoubleTap = { p ->
-                            if (closing || t < 1f) return@detectTapGestures
-                            if (immersive) {
-                                immersive = false
-                            } else {
-                                immersive = true
-                                val img = full ?: req.image()
-                                val a = if (img == null) 1f else (img.width.toFloat() / img.height).coerceIn(0.05f, 20f)
-                                val fit = FloatArray(4)
-                                fitRect(a, 0f, 0f, size.width.toFloat(), size.height.toFloat(), fit)
-                                val cxs = size.width / 2f; val cys = size.height / 2f
-                                scope.launch {
-                                    animate(0f, 1f, animationSpec = tween(260, easing = ease)) { v, _ ->
-                                        val z = 1f + 1.5f * v
-                                        val ox = (fit[2] * z - size.width) / 2f
-                                        val oy = (fit[3] * z - size.height) / 2f
-                                        zoom = z
-                                        val px = (p.x - cxs) * (1f - z)
-                                        val py = (p.y - cys) * (1f - z)
-                                        panX = if (ox <= 0f) 0f else px.coerceIn(-ox, ox)
-                                        panY = if (oy <= 0f) 0f else py.coerceIn(-oy, oy)
+            )
+            // The playing video (the still picture takes over again when it is not on show)
+            if (video != null) {
+                androidx.compose.runtime.key(index) { video.Content(
+                    Modifier.layout { m, c ->
+                        pageRect(index, c.maxWidth.toFloat(), c.maxHeight.toFloat(), videoTmp)
+                        val w = videoTmp[2].roundToInt().coerceAtLeast(1)
+                        val h = videoTmp[3].roundToInt().coerceAtLeast(1)
+                        val p = m.measure(Constraints.fixed(w, h))
+                        val rr = videoTmp[4]
+                        layout(c.maxWidth, c.maxHeight) {
+                            p.placeWithLayer(videoTmp[0].roundToInt(), videoTmp[1].roundToInt()) {
+                                shape = RoundedCornerShape(rr)
+                                clip = rr > 0f
+                            }
+                        }
+                    }
+                ) }
+            }
+            // The photos, and the touches on them
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { box = it }
+                    .pointerInput(req) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            if (closing || t < 1f || busy) return@awaitEachGesture
+                            val w = size.width.toFloat()
+                            val h = size.height.toFloat()
+                            val slop = viewConfiguration.touchSlop
+                            val tracker = VelocityTracker()
+                            tracker.addPosition(down.uptimeMillis, down.position)
+                            var mode = 0 // 0 undecided, 1 sideways, 2 down, 3 zoom / pan, 4 ignore
+                            var total = Offset.Zero
+                            var px = 0f
+                            var py = 0f
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val pressed = ev.changes.count { it.pressed }
+                                if (pressed == 0) break
+                                if (pressed >= 2 && mode != 3) {
+                                    // A second finger: pinch. Undo what the first one was doing.
+                                    pageOff = 0f
+                                    dX = 0f; dY = 0f; dScale = 1f; dP = 0f
+                                    mode = 3
+                                }
+                                if (mode == 3 && pressed >= 2) {
+                                    val z = ev.calculateZoom()
+                                    val pan = ev.calculatePan()
+                                    val c = ev.calculateCentroid(useCurrent = true)
+                                    if (z != 1f || pan != Offset.Zero) {
+                                        applyTransform(c, pan, z, w, h)
+                                        ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                                    }
+                                    continue
+                                }
+                                val ch = ev.changes.firstOrNull { it.pressed } ?: continue
+                                tracker.addPosition(ch.uptimeMillis, ch.position)
+                                val delta = ch.position - ch.previousPosition
+                                if (mode == 0) {
+                                    total += delta
+                                    if (total.getDistance() > slop) {
+                                        mode = if (zoom > 1.02f) 3
+                                        else if (abs(total.x) > abs(total.y)) 1
+                                        else if (total.y > 0f) 2 else 4
+                                        px = total.x
+                                        py = total.y
+                                    } else continue
+                                } else {
+                                    px += delta.x
+                                    py += delta.y
+                                }
+                                when (mode) {
+                                    1 -> {
+                                        val atEdge = (index == 0 && px > 0f) || (index == req.count - 1 && px < 0f)
+                                        pageOff = if (atEdge) px * 0.35f else px
+                                        ch.consume()
+                                    }
+                                    2 -> {
+                                        dX = px
+                                        dY = if (py < 0f) py * 0.3f else py
+                                        val far = with(density) { DockSettings.viewerDismissDp.dp.toPx() } * 1.6f
+                                        dP = (dY / far).coerceIn(0f, 1f)
+                                        dScale = 1f - 0.4f * dP
+                                        ch.consume()
+                                    }
+                                    3 -> {
+                                        applyTransform(ch.position, delta, 1f, w, h)
+                                        ch.consume()
                                     }
                                 }
                             }
+                            when (mode) {
+                                1 -> endPage(tracker.calculateVelocity().x, w)
+                                2 -> endDismiss(tracker.calculateVelocity().y)
+                            }
                         }
-                    )
-                }
-                .drawBehind {
-                    if (req.startDim > 0f) drawRect(bgBase.copy(alpha = req.startDim * (1f - t)))
-                    drawRect(bg.copy(alpha = t))
-                    val img = full ?: req.image() ?: return@drawBehind
-                    val cx = req.cell[0]; val cy = req.cell[1]; val cw = req.cell[2]; val ch = req.cell[3]
-                    if (cw < 1f || ch < 1f) return@drawBehind
-                    val a = (img.width.toFloat() / img.height).coerceIn(0.05f, 20f)
-                    val gap = 16.dp.toPx()
-                    val top = topInset.toPx() + btn.dp.toPx() + 8.dp.toPx() + gap
-                    val bottom = bottomInset.toPx() + btn.dp.toPx() + 16.dp.toPx() + gap
-                    // Normal-shaped pictures fill the screen; very tall / wide ones sit between the buttons
-                    // Portrait phone: only pictures taller than 9:16 are shrunk and rounded; landscape
-                    // phone: only those wider than 16:9
-                    val long = if (size.width <= size.height) a <= 9f / 16f else a >= 16f / 9f
-                    val fit = FloatArray(4)
-                    fitRect(a, 0f, 0f, size.width, size.height, fit)
-                    val band = FloatArray(4)
-                    fitRect(a, 0f, top, size.width, (size.height - top - bottom).coerceAtLeast(1f), band)
-                    val base = if (long) band else fit
-                    val baseR = if (long) DockSettings.viewerRadiusDp.dp.toPx() else 0f
-                    val fx = base[0] + (fit[0] - base[0]) * im
-                    val fy = base[1] + (fit[1] - base[1]) * im
-                    val fw = base[2] + (fit[2] - base[2]) * im
-                    val fh = base[3] + (fit[3] - base[3]) * im
-                    val rFinal = baseR * (1f - im)
-                    var w = cw + (fw - cw) * t
-                    var h = ch + (fh - ch) * t
-                    var x = cx + (fx - cx) * t
-                    var y = cy + (fy - cy) * t
-                    val r = req.cornerDp.dp.toPx() * (1f - t) + rFinal * t
-                    if (zoom > 1f) {
-                        val mx = x + w / 2f; val my = y + h / 2f
-                        w *= zoom; h *= zoom
-                        x = mx + panX - w / 2f; y = my + panY - h / 2f
                     }
-                    val scale = max(w / img.width, h / img.height)
-                    val sw = (w / scale).roundToInt().coerceIn(1, img.width)
-                    val sh = (h / scale).roundToInt().coerceIn(1, img.height)
-                    val path = Path().apply { addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(r))) }
-                    clipPath(path) {
-                        if (img.hasAlpha) drawRect(bg, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
-                        drawImage(
-                            img, IntOffset((img.width - sw) / 2, (img.height - sh) / 2), IntSize(sw, sh),
-                            IntOffset(x.roundToInt(), y.roundToInt()),
-                            IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
-                            filterQuality = FilterQuality.Medium
+                    .pointerInput(req) {
+                        detectTapGestures(
+                            onTap = { if (!closing && t >= 1f && !busy) immersive = !immersive },
+                            onDoubleTap = { p ->
+                                if (closing || t < 1f || busy) return@detectTapGestures
+                                if (immersive) {
+                                    immersive = false
+                                } else {
+                                    immersive = true
+                                    val fit = FloatArray(4)
+                                    fitRect(aspectOf(index), 0f, 0f, size.width.toFloat(), size.height.toFloat(), fit)
+                                    val cxs = size.width / 2f; val cys = size.height / 2f
+                                    scope.launch {
+                                        animate(0f, 1f, animationSpec = tween(260, easing = ease)) { v, _ ->
+                                            val z = 1f + 1.5f * v
+                                            val ox = (fit[2] * z - size.width) / 2f
+                                            val oy = (fit[3] * z - size.height) / 2f
+                                            zoom = z
+                                            val px = (p.x - cxs) * (1f - z)
+                                            val py = (p.y - cys) * (1f - z)
+                                            panX = if (ox <= 0f) 0f else px.coerceIn(-ox, ox)
+                                            panY = if (oy <= 0f) 0f else py.coerceIn(-oy, oy)
+                                        }
+                                    }
+                                }
+                            }
                         )
                     }
-                }
-        )
+                    .drawBehind {
+                        val sw0 = size.width
+                        val sh0 = size.height
+                        val videoShown = video != null && video.hasFrame
+                        for (i in index - 1..index + 1) {
+                            if (i < 0 || i >= req.count) continue
+                            if (i != index && t < 1f) continue
+                            if (i == index && videoShown) continue
+                            val img = fulls[i] ?: req.image(i) ?: continue
+                            pageRect(i, sw0, sh0, pageTmp)
+                            val x = pageTmp[0]; val y = pageTmp[1]; val w = pageTmp[2]; val h = pageTmp[3]; val r = pageTmp[4]
+                            if (w < 1f || h < 1f || x > sw0 || x + w < 0f) continue
+                            val scale = max(w / img.width, h / img.height)
+                            val sw = (w / scale).roundToInt().coerceIn(1, img.width)
+                            val sh = (h / scale).roundToInt().coerceIn(1, img.height)
+                            val src = IntOffset((img.width - sw) / 2, (img.height - sh) / 2)
+                            val dst = IntOffset(x.roundToInt(), y.roundToInt())
+                            val dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1))
+                            if (r > 0.5f) {
+                                val path = Path().apply { addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(r))) }
+                                clipPath(path) {
+                                    if (img.hasAlpha) drawRect(bg, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
+                                    drawImage(img, src, IntSize(sw, sh), dst, dstSize, filterQuality = FilterQuality.Medium)
+                                }
+                            } else {
+                                if (img.hasAlpha) drawRect(bg, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
+                                drawImage(img, src, IntSize(sw, sh), dst, dstSize, filterQuality = FilterQuality.Medium)
+                            }
+                        }
+                    }
+            )
+        }
 
         // Top row: back, date / place, more
-        if (im < 0.98f) Row(
+        if (chromeAlpha > 0.01f) Row(
             Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
@@ -327,8 +652,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             ) {
                 val size1 = DockSettings.viewerLine1Size.sp
                 val size2 = DockSettings.viewerLine2Size.sp
-                val line1 = place ?: req.dateText
-                val line2 = if (place != null) req.dateText + " " + req.timeText else req.timeText
+                val line1 = place ?: curItem.dateText
+                val line2 = if (place != null) curItem.dateText + " " + curItem.timeText else curItem.timeText
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(DockSettings.viewerLineGapDp.dp)
@@ -346,28 +671,226 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             GlassButton(Modifier.size(btn.dp), onClick = { /* the menu comes later */ }) { Glyph(EllipsisIcon) }
         }
 
-        // Bottom row: share, three joined buttons, delete
-        if (im < 0.98f) Row(
+        // Bottom: the strip of every photo, then share, three joined buttons, delete
+        if (chromeAlpha > 0.01f) Column(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                .graphicsLayer { alpha = chromeAlpha },
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 16.dp)
+                .graphicsLayer { alpha = chromeAlpha }
         ) {
-            GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon) }
-            GlassButton(
-                Modifier.width((btn * 3.1f).dp).height(btn.dp),
-                onClick = { },
-                horizontalPadding = 4.dp
+            Filmstrip(
+                req = req,
+                index = index,
+                onPick = { i ->
+                    if (i != index && !closing) {
+                        pageOff = 0f
+                        index = i
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                for (icon in listOf(ViewerHeartIcon, ViewerInfoIcon, ViewerAdjustIcon)) {
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Glyph(icon) }
+                GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon) }
+                GlassButton(
+                    Modifier.width((btn * 3.1f).dp).height(btn.dp),
+                    onClick = { },
+                    horizontalPadding = 4.dp
+                ) {
+                    for (icon in listOf(ViewerHeartIcon, ViewerInfoIcon, ViewerAdjustIcon)) {
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Glyph(icon) }
+                    }
+                }
+                GlassButton(Modifier.size(btn.dp), onClick = { /* delete comes later */ }) { Glyph(ViewerDeleteIcon) }
+            }
+        }
+
+        // A video's play / pause button and scrub bar, above the strip
+        if (video != null && barAlpha > 0.01f) {
+            val barBottom = bottomInset + 16.dp + btn.dp + 10.dp + stripH.dp + 8.dp
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = barBottom)
+                    .graphicsLayer { alpha = barAlpha }
+            ) {
+                val dur = video.durationMs.coerceAtLeast(1L)
+                val shownPos = if (scrubbing) (scrubFrac * dur).toLong() else video.positionMs
+                Row(
+                    Modifier.fillMaxWidth().height((24f * scrubP).dp).graphicsLayer { alpha = scrubP },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val ts = TextStyle(fg, 15.sp, fontFamily = AppFonts.family(DockSettings.viewerLine2Weight.toInt()), fontSynthesis = FontSynthesis.None)
+                    BasicText(clock(shownPos), style = ts)
+                    BasicText(clock((dur - shownPos).coerceAtLeast(0L)), style = ts)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.width((btn * (1f - scrubP)).dp).height(btn.dp).graphicsLayer { alpha = 1f - scrubP }
+                    ) {
+                        if (scrubP < 0.98f) {
+                            GlassButton(
+                                Modifier.size(btn.dp),
+                                onClick = { if (video.playing) video.pause() else video.play() }
+                            ) { Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon) }
+                        }
+                    }
+                    Spacer(Modifier.width((8f * (1f - scrubP)).dp))
+                    // This bar is fixed: it never stretches or slides
+                    GlassButton(
+                        Modifier.weight(1f).height(btn.dp),
+                        onClick = { },
+                        horizontalPadding = 18.dp,
+                        interactive = false
+                    ) {
+                        val halfPx = with(density) { DockSettings.viewerScrubHalfDp.dp.toPx() }
+                        val minFactor = DockSettings.viewerScrubMinPercent / 100f
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .pointerInput(video) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        down.consume()
+                                        val wpx = size.width.toFloat().coerceAtLeast(1f)
+                                        val total = video.durationMs.coerceAtLeast(1L)
+                                        var frac = (video.positionMs.toFloat() / total).coerceIn(0f, 1f)
+                                        var lastX = down.position.x
+                                        var moved = false
+                                        val wasPlaying = video.playing
+                                        val slop = viewConfiguration.touchSlop
+                                        while (true) {
+                                            val ev = awaitPointerEvent()
+                                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                            if (!ch.pressed) { ch.consume(); break }
+                                            if (!moved &&
+                                                (abs(ch.position.x - down.position.x) > slop || abs(ch.position.y - down.position.y) > slop)
+                                            ) {
+                                                moved = true
+                                                scrubFrac = frac
+                                                scrubbing = true
+                                                if (wasPlaying) video.pause()
+                                            }
+                                            if (moved) {
+                                                // The higher the finger, the finer the steps
+                                                val up = (-ch.position.y).coerceAtLeast(0f)
+                                                val factor = max(minFactor, 1f / (1f + up / halfPx))
+                                                frac = (frac + (ch.position.x - lastX) / wpx * factor).coerceIn(0f, 1f)
+                                                scrubFrac = frac
+                                                video.seekTo((frac * total).toLong())
+                                                ch.consume()
+                                            }
+                                            lastX = ch.position.x
+                                        }
+                                        if (!moved) {
+                                            frac = (down.position.x / wpx).coerceIn(0f, 1f)
+                                            video.seekTo((frac * total).toLong())
+                                        } else {
+                                            scrubbing = false
+                                            if (wasPlaying) video.play()
+                                        }
+                                    }
+                                }
+                                .drawBehind {
+                                    val total = video.durationMs.coerceAtLeast(1L)
+                                    val frac = if (scrubbing) scrubFrac else (video.positionMs.toFloat() / total).coerceIn(0f, 1f)
+                                    val th = (4f + 6f * scrubP).dp.toPx()
+                                    val y = (size.height - th) / 2f
+                                    drawRoundRect(fg.copy(alpha = 0.28f), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, th), CornerRadius(th / 2f))
+                                    drawRoundRect(fg, Offset(0f, y), androidx.compose.ui.geometry.Size(max(th, size.width * frac), th), CornerRadius(th / 2f))
+                                }
+                        )
+                    }
                 }
             }
-            GlassButton(Modifier.size(btn.dp), onClick = { /* delete comes later */ }) { Glyph(ViewerDeleteIcon) }
+        }
+    }
+}
+
+/** The strip of every photo: the one in front is square, the others 3:4. Drag to browse. */
+@Composable
+private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, modifier: Modifier) {
+    val h = DockSettings.viewerStripHeightDp
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = index)
+    val currentIndex by rememberUpdatedState(index)
+    val pick by rememberUpdatedState(onPick)
+    var programmatic by remember { mutableStateOf(false) }
+    var fromStrip by remember { mutableStateOf(false) }
+    BoxWithConstraints(modifier.height(h.dp)) {
+        val pad = ((maxWidth - h.dp) / 2f).coerceAtLeast(0.dp)
+        LaunchedEffect(index) {
+            if (!fromStrip) {
+                programmatic = true
+                try { state.animateScrollToItem(index) } finally { programmatic = false }
+            }
+        }
+        LaunchedEffect(state) {
+            snapshotFlow { state.isScrollInProgress }.collect { scrolling ->
+                if (scrolling && !programmatic) fromStrip = true
+                if (!scrolling && fromStrip && !programmatic) {
+                    fromStrip = false
+                    programmatic = true
+                    try { state.animateScrollToItem(currentIndex) } finally { programmatic = false }
+                }
+            }
+        }
+        LaunchedEffect(state) {
+            snapshotFlow {
+                if (state.isScrollInProgress && !programmatic) {
+                    val info = state.layoutInfo
+                    val c = info.viewportSize.width / 2f
+                    info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - c) }?.index ?: -1
+                } else -1
+            }.collect { c -> if (c >= 0 && c != currentIndex) pick(c) }
+        }
+        LazyRow(
+            state = state,
+            contentPadding = PaddingValues(horizontal = pad),
+            horizontalArrangement = Arrangement.spacedBy(DockSettings.viewerStripGapDp.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(req.count, key = { it }) { i ->
+                val cur = i == index
+                val w by androidx.compose.animation.core.animateDpAsState((if (cur) h else h * 0.75f).dp, tween(140))
+                LaunchedEffect(i) { req.ensureThumb(i) }
+                Box(
+                    Modifier
+                        .width(w)
+                        .height(h.dp)
+                        .graphicsLayer {
+                            shape = RoundedCornerShape(4.dp)
+                            clip = true
+                        }
+                        .drawBehind {
+                            val img = req.thumb(i)
+                            if (img == null) {
+                                drawRect(Color.Gray.copy(alpha = 0.25f))
+                            } else {
+                                val scale = max(size.width / img.width, size.height / img.height)
+                                val sw = (size.width / scale).roundToInt().coerceIn(1, img.width)
+                                val sh = (size.height / scale).roundToInt().coerceIn(1, img.height)
+                                drawImage(
+                                    img,
+                                    IntOffset((img.width - sw) / 2, (img.height - sh) / 2), IntSize(sw, sh),
+                                    IntOffset.Zero,
+                                    IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                                    filterQuality = FilterQuality.Low
+                                )
+                            }
+                        }
+                        .pointerInput(i) { detectTapGestures { pick(i) } }
+                )
+            }
         }
     }
 }

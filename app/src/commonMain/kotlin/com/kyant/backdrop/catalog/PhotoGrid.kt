@@ -107,6 +107,14 @@ class PhotoGridController {
     /** The photo open in the full-screen viewer, if any (shown by PhotoViewerOverlay). */
     var viewer by mutableStateOf<ViewerRequest?>(null)
 
+    /** Which photo the viewer is showing now (-1 = none). */
+    var viewerIndex by mutableIntStateOf(-1)
+
+    /** Back gesture hooks, set by the viewer; the platform's back handling calls them. */
+    var viewerBackProgress: (Float, Boolean) -> Unit = { _, _ -> }
+    var viewerBackCancel: () -> Unit = {}
+    var viewerBackCommit: () -> Unit = {}
+
     /** The held-photo preview, drawn above everything (set by the photo grid). */
     var holdOverlay by mutableStateOf<(@androidx.compose.runtime.Composable (com.kyant.backdrop.Backdrop) -> Unit)?>(null)
     var didInitialScroll: Boolean = false

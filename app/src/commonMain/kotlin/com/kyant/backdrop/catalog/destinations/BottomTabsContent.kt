@@ -265,7 +265,9 @@ private fun BottomTabsContentInner() {
 
 
         // Surface of the transparent glass buttons (search and select)
-        val searchSurface = (if (isLightTheme) Color.White else Color.Black)
+        val searchLevel = (if (isLightTheme) DockSettings.searchLightLevel else DockSettings.searchDarkLevel) / 100f
+        val searchDarkColor = DockSettings.searchDarkLevel / 100f
+        val searchSurface = Color(searchLevel, searchLevel, searchLevel)
             .copy(alpha = (1f - DockSettings.searchTransparencyPercent / 100f) * 0.8f)
 
         // Two glass buttons level with the title at the right edge.
@@ -475,7 +477,7 @@ private fun BottomTabsContentInner() {
                 .padding(end = 20f.dp, bottom = DockBottomMargin)
                 .size(DockHeight),
             // Follows the dock into the dark style while photos pass behind it
-            surfaceColor = lerp(searchSurface, Color.Black.copy(alpha = searchSurface.alpha), dockDark),
+            surfaceColor = lerp(searchSurface, Color(searchDarkColor, searchDarkColor, searchDarkColor, searchSurface.alpha), dockDark),
             darkProgress = { dockDark },
             dampingRatio = DockSettings.buttonDampingRatio,
             dragLimit = DockSettings.buttonDragLimitDp.dp,

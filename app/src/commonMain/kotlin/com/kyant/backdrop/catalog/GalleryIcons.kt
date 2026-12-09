@@ -304,3 +304,35 @@ internal val MenuAddIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** "play_fill" (Cupertino Icons). */
+internal val ViewerPlayIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerPlayIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M 79.4 491 Q 45.7 491 45.7 452 V 60 Q 45.7 21 79.4 21 Q 92.4 21 110.6 31.4 L 435.2 218.3 Q 466.3 235.2 466.3 256 Q 466.3 276.8 435.2 293.7 L 110.6 480.6 Q 92.4 491 79.4 491 Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "pause_fill" (Cupertino Icons). */
+internal val ViewerPauseIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerPauseIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M 119 491 Q 80.1 491 80.1 452.1 V 59.9 Q 80.1 21 119 21 H 183.5 Q 222.4 21 222.4 59.9 V 452.1 Q 222.4 491 183.5 491 Z M 327.2 491 Q 289.6 491 289.6 452.1 V 59.9 Q 289.6 21 327.2 21 H 393 Q 431.9 21 431.9 59.9 V 452.1 Q 431.9 491 393 491 Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
