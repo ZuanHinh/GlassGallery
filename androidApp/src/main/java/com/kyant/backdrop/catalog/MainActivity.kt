@@ -182,6 +182,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerScrubMinPercent = prefs.getInt(SettingsActivity.KEY_V_SCRUB_MIN, DockSettings.DEFAULT_VIEWER_SCRUB_MIN_PERCENT).toFloat()
         DockSettings.viewerStripSensPercent = prefs.getInt(SettingsActivity.KEY_V_STRIP_SENS, DockSettings.DEFAULT_VIEWER_STRIP_SENS_PERCENT).toFloat()
         DockSettings.viewerStripFrictionPercent = prefs.getInt(SettingsActivity.KEY_V_STRIP_FRIC, DockSettings.DEFAULT_VIEWER_STRIP_FRICTION_PERCENT).toFloat()
+        DockSettings.viewerTimeSize = prefs.getInt(SettingsActivity.KEY_V_TIME_SIZE, DockSettings.DEFAULT_VIEWER_TIME_SIZE).toFloat()
+        DockSettings.viewerTimeWeight = prefs.getInt(SettingsActivity.KEY_V_TIME_WEIGHT, DockSettings.DEFAULT_VIEWER_TIME_WEIGHT).toFloat()
         DockSettings.viewerLineGapDp = prefs.getInt(SettingsActivity.KEY_VIEWER_LINE_GAP, DockSettings.DEFAULT_VIEWER_LINE_GAP_DP).toFloat()
         DockSettings.holdMenuBlurDp = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_BLUR, DockSettings.DEFAULT_HOLD_MENU_BLUR_V).toFloat()
         DockSettings.holdMenuLightGray = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_LIGHT, DockSettings.DEFAULT_HOLD_MENU_LIGHT_V).toFloat()

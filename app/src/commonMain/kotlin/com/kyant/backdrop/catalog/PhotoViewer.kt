@@ -151,13 +151,14 @@ class ViewerRequest(
 
 private fun two(n: Long) = if (n < 10) "0$n" else n.toString()
 
-/** 1:05 with hours (no seconds), otherwise 03,25 (minutes, seconds). */
+/** 03:25,48 (minutes:seconds,hundredths); with hours 1:05 (hours:minutes). */
 private fun clock(ms: Long): String {
-    val s = (ms / 1000).coerceAtLeast(0)
+    val v = ms.coerceAtLeast(0)
+    val s = v / 1000
     val h = s / 3600
     val m = (s % 3600) / 60
     val sec = s % 60
-    return if (h > 0) "$h:${two(m)}" else "${two(m)},${two(sec)}"
+    return if (h > 0) "$h:${two(m)}" else "${two(m)}:${two(sec)},${two((v % 1000) / 10)}"
 }
 
 /**
@@ -180,6 +181,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var dScale by remember(req) { mutableFloatStateOf(1f) }
     var dP by remember(req) { mutableFloatStateOf(0f) }
     var busy by remember(req) { mutableStateOf(false) }
+    val pageJob = remember(req) { arrayOfNulls<Job>(1) }
+    val pageDir = remember(req) { IntArray(1) }
     var closeCell by remember(req) { mutableStateOf<FloatArray?>(null) }
     val ease = remember(
         DockSettings.pinchCurveX1, DockSettings.pinchCurveY1, DockSettings.pinchCurveX2, DockSettings.pinchCurveY2
@@ -356,8 +359,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             (pageOff > thr || vx > vthr) && index > 0 -> -1
             else -> 0
         }
-        busy = true
-        scope.launch {
+        pageDir[0] = dir
+        pageJob[0] = scope.launch {
             val from = pageOff
             val to = -dir * (w + gapPx)
             animate(from, to, animationSpec = tween(260, easing = ease)) { v, _ -> pageOff = v }
@@ -365,7 +368,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 index += dir
                 pageOff = 0f
             }
-            busy = false
+            pageDir[0] = 0
         }
     }
 
@@ -504,6 +507,19 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             if (closing || t < 1f || busy) return@awaitEachGesture
                             val w = size.width.toFloat()
                             val h = size.height.toFloat()
+                            // Grabbing the photos while they are still settling: carry on from there
+                            pageJob[0]?.let { job ->
+                                if (job.isActive) {
+                                    job.cancel()
+                                    val d = pageDir[0]
+                                    if (d != 0) {
+                                        index += d
+                                        pageOff += d * (w + gapPx)
+                                    }
+                                    pageDir[0] = 0
+                                }
+                            }
+                            val pageBase = pageOff
                             val slop = viewConfiguration.touchSlop
                             val tracker = VelocityTracker()
                             tracker.addPosition(down.uptimeMillis, down.position)
@@ -549,8 +565,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                 }
                                 when (mode) {
                                     1 -> {
-                                        val atEdge = (index == 0 && px > 0f) || (index == req.count - 1 && px < 0f)
-                                        pageOff = if (atEdge) px * 0.35f else px
+                                        val target = pageBase + px
+                                        val atEdge = (index == 0 && target > 0f) || (index == req.count - 1 && target < 0f)
+                                        pageOff = if (atEdge) target * 0.35f else target
                                         ch.consume()
                                     }
                                     2 -> {
@@ -712,7 +729,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             }
         }
 
-        // A video's play / pause button and scrub bar, above the strip
+        // A video's play / pause button and scrub bar (one glass), above the strip
         if (video != null && barAlpha > 0.01f) {
             val barBottom = bottomInset + 16.dp + btn.dp + 10.dp + stripH.dp + 8.dp
             Column(
@@ -724,93 +741,107 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             ) {
                 val dur = video.durationMs.coerceAtLeast(1L)
                 val shownPos = if (scrubbing) (scrubFrac * dur).toLong() else video.positionMs
-                Row(
-                    Modifier.fillMaxWidth().height((24f * scrubP).dp).graphicsLayer { alpha = scrubP },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val ts = TextStyle(fg, 15.sp, fontFamily = AppFonts.family(DockSettings.viewerLine2Weight.toInt()), fontSynthesis = FontSynthesis.None)
-                    BasicText(clock(shownPos), style = ts)
-                    BasicText(clock((dur - shownPos).coerceAtLeast(0L)), style = ts)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.width((btn * (1f - scrubP)).dp).height(btn.dp).graphicsLayer { alpha = 1f - scrubP }
+                val tsz = DockSettings.viewerTimeSize
+                val ts = TextStyle(fg, tsz.sp, fontFamily = AppFonts.family(DockSettings.viewerTimeWeight.toInt()), fontSynthesis = FontSynthesis.None)
+                if (scrubP > 0.01f) {
+                    // Each time sits in its own glass that grows to hold the digits
+                    Row(
+                        Modifier.fillMaxWidth().height(34.dp).padding(bottom = 4.dp).graphicsLayer { alpha = scrubP },
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (scrubP < 0.98f) {
+                        for (text in listOf(clock(shownPos), clock((dur - shownPos).coerceAtLeast(0L)))) {
                             GlassButton(
-                                Modifier.size(btn.dp),
-                                onClick = { if (video.playing) video.pause() else video.play() }
-                            ) { Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon) }
+                                Modifier.width((text.length * tsz * 0.62f + 28f).dp).height(30.dp),
+                                onClick = { },
+                                interactive = false
+                            ) {
+                                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                    BasicText(text, maxLines = 1, style = ts)
+                                }
+                            }
                         }
                     }
-                    Spacer(Modifier.width((8f * (1f - scrubP)).dp))
-                    // This bar is fixed: it never stretches or slides
-                    GlassButton(
-                        Modifier.weight(1f).height(btn.dp),
-                        onClick = { },
-                        horizontalPadding = 18.dp,
-                        interactive = false
+                }
+                // One bar: the play button sits inside it and folds away while scrubbing.
+                // The bar itself is fixed: it never stretches or slides.
+                GlassButton(
+                    Modifier.fillMaxWidth().height(btn.dp),
+                    onClick = { },
+                    horizontalPadding = 6.dp,
+                    interactive = false
+                ) {
+                    Box(
+                        Modifier
+                            .width((btn * 0.8f * (1f - scrubP)).dp)
+                            .fillMaxHeight()
+                            .graphicsLayer { alpha = 1f - scrubP }
+                            .pointerInput(video) {
+                                detectTapGestures { if (scrubP < 0.5f) { if (video.playing) video.pause() else video.play() } }
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        val halfPx = with(density) { DockSettings.viewerScrubHalfDp.dp.toPx() }
-                        val minFactor = DockSettings.viewerScrubMinPercent / 100f
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .pointerInput(video) {
-                                    awaitEachGesture {
-                                        val down = awaitFirstDown(requireUnconsumed = false)
-                                        down.consume()
-                                        val wpx = size.width.toFloat().coerceAtLeast(1f)
-                                        val total = video.durationMs.coerceAtLeast(1L)
-                                        var frac = (video.positionMs.toFloat() / total).coerceIn(0f, 1f)
-                                        var lastX = down.position.x
-                                        var moved = false
-                                        val wasPlaying = video.playing
-                                        val slop = viewConfiguration.touchSlop
-                                        while (true) {
-                                            val ev = awaitPointerEvent()
-                                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                            if (!ch.pressed) { ch.consume(); break }
-                                            if (!moved &&
-                                                (abs(ch.position.x - down.position.x) > slop || abs(ch.position.y - down.position.y) > slop)
-                                            ) {
-                                                moved = true
-                                                scrubFrac = frac
-                                                scrubbing = true
-                                                if (wasPlaying) video.pause()
-                                            }
-                                            if (moved) {
-                                                // The higher the finger, the finer the steps
-                                                val up = (-ch.position.y).coerceAtLeast(0f)
-                                                val factor = max(minFactor, 1f / (1f + up / halfPx))
-                                                frac = (frac + (ch.position.x - lastX) / wpx * factor).coerceIn(0f, 1f)
-                                                scrubFrac = frac
-                                                video.seekTo((frac * total).toLong())
-                                                ch.consume()
-                                            }
-                                            lastX = ch.position.x
+                        if (scrubP < 0.98f) Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon)
+                    }
+                    val halfPx = with(density) { DockSettings.viewerScrubHalfDp.dp.toPx() }
+                    val minFactor = DockSettings.viewerScrubMinPercent / 100f
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(horizontal = 10.dp)
+                            .pointerInput(video) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    down.consume()
+                                    val wpx = size.width.toFloat().coerceAtLeast(1f)
+                                    val total = video.durationMs.coerceAtLeast(1L)
+                                    var frac = (video.positionMs.toFloat() / total).coerceIn(0f, 1f)
+                                    var lastX = down.position.x
+                                    var moved = false
+                                    val wasPlaying = video.playing
+                                    val slop = viewConfiguration.touchSlop
+                                    while (true) {
+                                        val ev = awaitPointerEvent()
+                                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!ch.pressed) { ch.consume(); break }
+                                        if (!moved &&
+                                            (abs(ch.position.x - down.position.x) > slop || abs(ch.position.y - down.position.y) > slop)
+                                        ) {
+                                            moved = true
+                                            scrubFrac = frac
+                                            scrubbing = true
+                                            if (wasPlaying) video.pause()
                                         }
-                                        if (!moved) {
-                                            frac = (down.position.x / wpx).coerceIn(0f, 1f)
+                                        if (moved) {
+                                            // The higher the finger, the finer the steps
+                                            val up = (-ch.position.y).coerceAtLeast(0f)
+                                            val factor = max(minFactor, 1f / (1f + up / halfPx))
+                                            frac = (frac + (ch.position.x - lastX) / wpx * factor).coerceIn(0f, 1f)
+                                            scrubFrac = frac
                                             video.seekTo((frac * total).toLong())
-                                        } else {
-                                            scrubbing = false
-                                            if (wasPlaying) video.play()
+                                            ch.consume()
                                         }
+                                        lastX = ch.position.x
+                                    }
+                                    if (!moved) {
+                                        frac = (down.position.x / wpx).coerceIn(0f, 1f)
+                                        video.seekTo((frac * total).toLong())
+                                    } else {
+                                        scrubbing = false
+                                        if (wasPlaying) video.play()
                                     }
                                 }
-                                .drawBehind {
-                                    val total = video.durationMs.coerceAtLeast(1L)
-                                    val frac = if (scrubbing) scrubFrac else (video.positionMs.toFloat() / total).coerceIn(0f, 1f)
-                                    val th = (4f + 6f * scrubP).dp.toPx()
-                                    val y = (size.height - th) / 2f
-                                    drawRoundRect(fg.copy(alpha = 0.28f), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, th), CornerRadius(th / 2f))
-                                    drawRoundRect(fg, Offset(0f, y), androidx.compose.ui.geometry.Size(max(th, size.width * frac), th), CornerRadius(th / 2f))
-                                }
-                        )
-                    }
+                            }
+                            .drawBehind {
+                                val total = video.durationMs.coerceAtLeast(1L)
+                                val frac = if (scrubbing) scrubFrac else (video.positionMs.toFloat() / total).coerceIn(0f, 1f)
+                                val th = (4f + 6f * scrubP).dp.toPx()
+                                val y = (size.height - th) / 2f
+                                drawRoundRect(fg.copy(alpha = 0.28f), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, th), CornerRadius(th / 2f))
+                                drawRoundRect(fg, Offset(0f, y), androidx.compose.ui.geometry.Size(max(th, size.width * frac), th), CornerRadius(th / 2f))
+                            }
+                    )
                 }
             }
         }

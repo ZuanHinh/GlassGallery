@@ -315,6 +315,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_STRIP_FRICTION_PERCENT, 20, 400, "%"
         ),
         SettingSpec(
+            KEY_V_TIME_SIZE,
+            AppStrings.pick("Cỡ chữ thời gian video", "Video time font size"),
+            AppStrings.pick("cỡ chữ giờ", "time size"),
+            AppStrings.pick("Cỡ chữ của số giờ phút giây khi tua video.", "Font size of the time shown while scrubbing a video."),
+            DockSettings.DEFAULT_VIEWER_TIME_SIZE, 10, 32, "sp"
+        ),
+        SettingSpec(
+            KEY_V_TIME_WEIGHT,
+            AppStrings.pick("Độ dày chữ thời gian video", "Video time font weight"),
+            AppStrings.pick("dày chữ giờ", "time weight"),
+            AppStrings.pick("Độ dày chữ của số giờ phút giây khi tua video.", "Font weight of the time shown while scrubbing a video."),
+            DockSettings.DEFAULT_VIEWER_TIME_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
             KEY_HOLD_MENU_BLUR,
             AppStrings.pick("Độ mờ bảng tùy chọn", "Menu blur"),
             AppStrings.pick("mờ bảng", "menu blur"),
@@ -688,7 +702,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN,
-                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN)
+                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong ấn giữ", "Hold curve"),
@@ -800,6 +814,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
+        const val KEY_V_TIME_SIZE = "viewer_time_size_sp"
+        const val KEY_V_TIME_WEIGHT = "viewer_time_weight"
         const val KEY_V_STRIP_SENS = "viewer_strip_sens_percent"
         const val KEY_V_STRIP_FRIC = "viewer_strip_friction_percent"
         const val KEY_V_HAPTIC = "viewer_haptic_percent"
