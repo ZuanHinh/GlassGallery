@@ -746,45 +746,26 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 val shownPos = if (scrubbing) (scrubFrac * dur).toLong() else video.positionMs
                 val tsz = DockSettings.viewerTimeSize
                 val ts = TextStyle(fg, tsz.sp, fontFamily = AppFonts.family(DockSettings.viewerTimeWeight.toInt()), fontSynthesis = FontSynthesis.None)
-                if (scrubP > 0.01f) {
-                    // Each time sits in its own glass that grows to hold the digits
-                    Row(
-                        Modifier.fillMaxWidth().height(34.dp).padding(bottom = 4.dp).graphicsLayer { alpha = scrubP },
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        for (text in listOf(clock(shownPos), clock((dur - shownPos).coerceAtLeast(0L)))) {
-                            GlassButton(
-                                Modifier.width((text.length * tsz * 0.62f + 28f).dp).height(30.dp),
-                                onClick = { },
-                                interactive = false
-                            ) {
-                                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                    BasicText(text, maxLines = 1, style = ts)
-                                }
-                            }
-                        }
-                    }
-                }
                 // One bar: the play button sits inside it and folds away while scrubbing.
                 // The bar itself is fixed: it never stretches or slides.
                 GlassButton(
-                    Modifier.fillMaxWidth().height(btn.dp),
+                    Modifier.fillMaxWidth().height((btn + 30f * scrubP).dp),
                     onClick = { },
                     horizontalPadding = 6.dp,
                     interactive = false
                 ) {
                     Box(
                         Modifier
-                            .width((btn * 0.8f * (1f - scrubP)).dp)
-                            .fillMaxHeight()
+                            .width((btn * DockSettings.viewerPlayWidthPercent / 100f * (1f - scrubP)).dp)
+                            .height(btn.dp)
+                            .align(Alignment.Bottom)
                             .graphicsLayer { alpha = 1f - scrubP }
                             .pointerInput(video) {
                                 detectTapGestures { if (scrubP < 0.5f) { if (video.playing) video.pause() else video.play() } }
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (scrubP < 0.98f) Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon)
+                        if (scrubP < 0.98f) Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon, shift = if (video.playing) 0.dp else DockSettings.viewerPlayShiftDp.dp)
                     }
                     val halfPx = with(density) { DockSettings.viewerScrubHalfDp.dp.toPx() }
                     val minFactor = DockSettings.viewerScrubMinPercent / 100f
@@ -840,11 +821,21 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                 val total = video.durationMs.coerceAtLeast(1L)
                                 val frac = if (scrubbing) scrubFrac else (video.positionMs.toFloat() / total).coerceIn(0f, 1f)
                                 val th = (4f + 6f * scrubP).dp.toPx()
-                                val y = (size.height - th) / 2f
+                                val y = size.height - btn.dp.toPx() / 2f - th / 2f
                                 drawRoundRect(fg.copy(alpha = 0.28f), Offset(0f, y), androidx.compose.ui.geometry.Size(size.width, th), CornerRadius(th / 2f))
-                                drawRoundRect(fg, Offset(0f, y), androidx.compose.ui.geometry.Size(max(th, size.width * frac), th), CornerRadius(th / 2f))
+                                drawRoundRect(fg.copy(alpha = DockSettings.viewerBarFillPercent / 100f), Offset(0f, y), androidx.compose.ui.geometry.Size(max(th, size.width * frac), th), CornerRadius(th / 2f))
                             }
-                    )
+                    ) {
+                        // The two times sit inside the same glass, above the bar, once it has grown
+                        Row(
+                            Modifier.fillMaxWidth().height(30.dp).align(Alignment.TopStart).graphicsLayer { alpha = scrubP },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicText(clock(shownPos), style = ts)
+                            BasicText(clock((dur - shownPos).coerceAtLeast(0L)), style = ts)
+                        }
+                    }
                 }
             }
         }

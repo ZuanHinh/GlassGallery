@@ -2382,9 +2382,9 @@ private fun hapticTick(context: Context, strengthPercent: Float) {
         } ?: return
         val amplitude = (strengthPercent / 100f * 255f).toInt().coerceIn(1, 255)
         val effect = if (vibrator.hasAmplitudeControl()) {
-            android.os.VibrationEffect.createOneShot(20, amplitude)
+            android.os.VibrationEffect.createOneShot(DockSettings.hapticDurationMs.toLong().coerceAtLeast(1L), amplitude)
         } else {
-            android.os.VibrationEffect.createOneShot(20, android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+            android.os.VibrationEffect.createOneShot(DockSettings.hapticDurationMs.toLong().coerceAtLeast(1L), android.os.VibrationEffect.DEFAULT_AMPLITUDE)
         }
         vibrator.vibrate(effect)
     } catch (_: Throwable) {
@@ -2491,6 +2491,10 @@ private fun viewerDate(millis: Long): String {
     val m = c.get(Calendar.MONTH) + 1
     val y = c.get(Calendar.YEAR)
     val older = y != now.get(Calendar.YEAR)
+    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+    fun sameDay(a: Calendar, b: Calendar) = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+    if (sameDay(c, now)) return AppStrings.pick("Hôm nay", "Today")
+    if (sameDay(c, yesterday)) return AppStrings.pick("Hôm qua", "Yesterday")
     return if (AppStrings.vietnamese) {
         if (older) "Ngày $d tháng $m, $y" else "$d tháng $m"
     } else {

@@ -343,6 +343,34 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_L2_SIZE_V, 8, 40, "sp"
         ),
         SettingSpec(
+            KEY_V_PLAY_W,
+            AppStrings.pick("Độ rộng nút phát video", "Video play button width"),
+            AppStrings.pick("rộng nút phát", "play width"),
+            AppStrings.pick("Độ rộng vùng nút phát cạnh thanh tua (% cỡ nút).", "Width of the play button area beside the scrub bar (% of button size)."),
+            DockSettings.DEFAULT_VIEWER_PLAY_WIDTH_PERCENT, 40, 100, "%"
+        ),
+        SettingSpec(
+            KEY_V_PLAY_SHIFT,
+            AppStrings.pick("Dịch tam giác phát sang phải", "Play triangle shift right"),
+            AppStrings.pick("dịch tam giác", "triangle shift"),
+            AppStrings.pick("Đẩy biểu tượng tam giác sang phải cho cân.", "Moves the play triangle right to look centred."),
+            DockSettings.DEFAULT_VIEWER_PLAY_SHIFT_DP, 0, 12, "dp"
+        ),
+        SettingSpec(
+            KEY_V_BAR_FILL,
+            AppStrings.pick("Độ đậm thanh thời lượng", "Scrub bar fill strength"),
+            AppStrings.pick("đậm thanh", "bar fill"),
+            AppStrings.pick("Phần đã chạy của thanh: thấp thì xám nhạt, 100% là đen/trắng tuyền.", "The played part of the bar: lower is greyer, 100% is pure black / white."),
+            DockSettings.DEFAULT_VIEWER_BAR_FILL_PERCENT, 10, 100, "%"
+        ),
+        SettingSpec(
+            KEY_V_HAPTIC_MS,
+            AppStrings.pick("Thời lượng rung", "Vibration length"),
+            AppStrings.pick("thời lượng rung", "vibration length"),
+            AppStrings.pick("Ngắn hơn thì rung nhẹ và gọn hơn (mọi chỗ trong app).", "Shorter feels lighter and crisper (everywhere in the app)."),
+            DockSettings.DEFAULT_HAPTIC_DURATION_MS, 1, 40, "ms"
+        ),
+        SettingSpec(
             KEY_HOLD_MENU_BLUR,
             AppStrings.pick("Độ mờ bảng tùy chọn", "Menu blur"),
             AppStrings.pick("mờ bảng", "menu blur"),
@@ -701,7 +729,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
             listOf(
                 KEY_PINCH_SENSITIVITY, KEY_PINCH_DURATION, KEY_OVERSCROLL_SENSITIVITY,
-                KEY_PILL_WEIGHT, KEY_PILL_RADIUS, KEY_HAPTIC_STRENGTH
+                KEY_PILL_WEIGHT, KEY_PILL_RADIUS, KEY_HAPTIC_STRENGTH, KEY_V_HAPTIC_MS
             )
         ),
         SettingsGroup(
@@ -716,7 +744,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN,
-                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT)
+                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong ấn giữ", "Hold curve"),
@@ -828,6 +856,10 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
+        const val KEY_V_PLAY_W = "viewer_play_width_percent"
+        const val KEY_V_PLAY_SHIFT = "viewer_play_shift_dp"
+        const val KEY_V_BAR_FILL = "viewer_bar_fill_percent"
+        const val KEY_V_HAPTIC_MS = "viewer_haptic_ms"
         const val KEY_V_STRIP_FLING = "viewer_strip_fling_percent"
         const val KEY_VIEWER_L2_SIZE = "viewer_l2_size_sp_v2"
         const val KEY_V_TIME_SIZE = "viewer_time_size_sp"

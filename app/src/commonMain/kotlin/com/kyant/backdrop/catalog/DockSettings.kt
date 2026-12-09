@@ -47,6 +47,10 @@ object DockSettings {
     const val DEFAULT_HOLD_DRAG_SPEED_V = 1800
     const val DEFAULT_DEBUG_HUD = 0
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
+    const val DEFAULT_VIEWER_PLAY_WIDTH_PERCENT = 76
+    const val DEFAULT_VIEWER_PLAY_SHIFT_DP = 2
+    const val DEFAULT_VIEWER_BAR_FILL_PERCENT = 55
+    const val DEFAULT_HAPTIC_DURATION_MS = 10
     const val DEFAULT_VIEWER_STRIP_FLING_PERCENT = 100
     const val DEFAULT_VIEWER_TIME_SIZE = 15
     const val DEFAULT_VIEWER_TIME_WEIGHT = 500
@@ -230,6 +234,10 @@ object DockSettings {
     var viewerTimeSize by mutableFloatStateOf(DEFAULT_VIEWER_TIME_SIZE.toFloat())
     var viewerTimeWeight by mutableFloatStateOf(DEFAULT_VIEWER_TIME_WEIGHT.toFloat())
     var viewerStripFlingPercent by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_FLING_PERCENT.toFloat())
+    var viewerPlayWidthPercent by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_WIDTH_PERCENT.toFloat())
+    var viewerPlayShiftDp by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_SHIFT_DP.toFloat())
+    var viewerBarFillPercent by mutableFloatStateOf(DEFAULT_VIEWER_BAR_FILL_PERCENT.toFloat())
+    var hapticDurationMs by mutableFloatStateOf(DEFAULT_HAPTIC_DURATION_MS.toFloat())
     var viewerLineGapDp by mutableFloatStateOf(DEFAULT_VIEWER_LINE_GAP_DP.toFloat())
     var holdMenuBlurDp by mutableFloatStateOf(DEFAULT_HOLD_MENU_BLUR_V.toFloat())
     var holdMenuLightGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_LIGHT_V.toFloat())
