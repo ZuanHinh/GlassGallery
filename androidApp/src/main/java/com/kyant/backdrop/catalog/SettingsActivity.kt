@@ -851,7 +851,6 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_VIEWER_L1_WEIGHT = "viewer_l1_weight"
         const val KEY_VIEWER_L1_SIZE = "viewer_l1_size"
         const val KEY_VIEWER_L2_WEIGHT = "viewer_l2_weight"
-        const val KEY_VIEWER_L2_SIZE = "viewer_l2_size"
         const val KEY_VIEWER_BACK = "viewer_back_dp"
         const val KEY_VIEWER_LIGHT = "viewer_light_gray"
         const val KEY_VIEWER_DARKC = "viewer_dark_gray"
