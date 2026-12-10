@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -795,7 +796,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     .drawBehind { drawRect(bgBase) }
                     .pointerInput(Unit) {
                         var total = 0f
-                        androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                        detectVerticalDragGestures(
                             onDragStart = { total = 0f },
                             onDragEnd = { if (total > 60.dp.toPx()) setInfo(false) },
                             onDragCancel = { },
