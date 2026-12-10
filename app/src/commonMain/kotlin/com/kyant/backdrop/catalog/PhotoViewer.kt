@@ -137,6 +137,8 @@ class ViewerDetails(
     val name: String,
     /** Camera make and model, or null when the file has none. */
     val camera: String?,
+    /** Lens line, or null when the file has none. */
+    val lens: String?,
     /** e.g. "JPEG". */
     val format: String
 )
@@ -327,8 +329,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         out[3] = base[3] + (fitTmp[3] - base[3]) * im
         out[4] = baseR * (1f - im)
         if (info > 0f) {
-            // Information open: the picture is centred in the upper half, square corners
-            fitRect(a, 0f, 0f, w, h * 0.5f, infoTmp)
+            // Information open: the picture fills the screen width, centred in the part above the
+            // panel (what falls under the panel is hidden), square corners
+            val ph = w / a
+            infoTmp[0] = 0f; infoTmp[2] = w; infoTmp[3] = ph
+            infoTmp[1] = h * (1f - DockSettings.viewerInfoSplit / 100f) / 2f - ph / 2f
             for (k in 0..3) out[k] = out[k] + (infoTmp[k] - out[k]) * info
             out[4] = out[4] * (1f - info)
         }
@@ -488,6 +493,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         onClick: () -> Unit,
         horizontalPadding: Dp = 0.dp,
         interactive: Boolean = true,
+        tint: Color? = null,
         content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
     ) {
         LiquidButton(
@@ -495,7 +501,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             backdrop = pageBackdrop,
             modifier = modifier,
             isInteractive = interactive,
-            surfaceColor = surface,
+            surfaceColor = tint ?: surface,
             blurDp = DockSettings.viewerBlurDp,
             horizontalPadding = horizontalPadding,
             highlightAngle = DockSettings.buttonHighlightAngle,
@@ -739,7 +745,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     if (editing) { draftCaption = savedCaption; focusManager.clearFocus() } else close()
                 }
             ) {
-                if (editing) Glyph(ViewerClearIcon) else Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp, (-1).dp)
+                if (editing) Glyph(ViewerClearIcon, DockSettings.viewerClearIconDp.dp) else Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp, (-1).dp)
             }
             GlassButton(
                 Modifier.width(DockSettings.viewerPillWidthDp.dp).height(btn.dp),
@@ -772,9 +778,10 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         req.saveCaption(index, draftCaption)
                         focusManager.clearFocus()
                     }
-                }
+                },
+                tint = if (editing) Color(0xFF0A84FF).copy(alpha = 0.9f) else null
             ) {
-                if (editing) Glyph(ViewerCheckIcon, tint = Color(0xFF0A84FF)) else Glyph(EllipsisIcon)
+                if (editing) Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) else Glyph(EllipsisIcon)
             }
         }
 
@@ -789,7 +796,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .fillMaxHeight(0.5f)
+                    .fillMaxHeight(DockSettings.viewerInfoSplit / 100f)
                     .graphicsLayer { translationY = (1f - info) * size.height }
                     .drawBehind { drawRect(bgBase) }
                     .pointerInput(Unit) {
@@ -805,58 +812,58 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomInset + 16.dp + btn.dp + 12.dp)
+                        .padding(start = DockSettings.viewerInfoPad.dp, end = DockSettings.viewerInfoPad.dp, top = DockSettings.viewerInfoPad.dp, bottom = bottomInset + 16.dp + btn.dp + 12.dp)
                 ) {
                     // Caption
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
-                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(26.dp.toPx())) }
-                            .padding(horizontal = 18.dp),
+                            .height(DockSettings.viewerCaptionHeight.dp)
+                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(DockSettings.viewerCaptionCorner.dp.toPx())) }
+                            .padding(horizontal = DockSettings.viewerInfoPadX.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         if (draftCaption.isEmpty()) {
-                            BasicText(AppStrings.pick("Thêm chú thích", "Add a Caption"), style = ts(gray2.copy(alpha = 0.7f), 19, 400))
+                            BasicText(AppStrings.pick("Thêm chú thích", "Add a Caption"), style = ts(gray2.copy(alpha = 0.7f), DockSettings.viewerCaptionSize.toInt(), 400))
                         }
                         BasicTextField(
                             value = draftCaption,
                             onValueChange = { draftCaption = it },
                             singleLine = true,
-                            textStyle = ts(fg, 19, 400),
+                            textStyle = ts(fg, DockSettings.viewerCaptionSize.toInt(), 400),
                             cursorBrush = SolidColor(blue),
                             modifier = Modifier.fillMaxWidth().onFocusChanged { editing = it.isFocused }
                         )
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
                     // Details
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(22.dp.toPx())) }
+                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(DockSettings.viewerInfoCorner.dp.toPx())) }
                     ) {
                         val d = details
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = DockSettings.viewerInfoPadX.dp, vertical = DockSettings.viewerInfoPadY.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                BasicText(d?.dateLine ?: "", maxLines = 1, style = ts(fg, 17, 500))
+                                BasicText(d?.dateLine ?: "", maxLines = 1, style = ts(fg, DockSettings.viewerInfoSize1.toInt(), DockSettings.viewerInfoWeight.toInt()))
                                 Spacer(Modifier.height(3.dp))
-                                BasicText(d?.name ?: "", maxLines = 1, style = ts(gray2, 16, 400))
+                                BasicText(d?.name ?: "", maxLines = 1, style = ts(gray2, DockSettings.viewerInfoSize2.toInt(), 400))
                             }
                             Spacer(Modifier.width(12.dp))
-                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, 17, 500))
+                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, DockSettings.viewerInfoSize1.toInt(), 500))
                         }
                         Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = DockSettings.viewerInfoPadX.dp, vertical = DockSettings.viewerInfoPadY.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             BasicText(
                                 d?.camera ?: AppStrings.pick("Không có thông tin máy ảnh", "No camera information"),
                                 maxLines = 1,
-                                style = ts(fg, 17, 500),
+                                style = ts(fg, DockSettings.viewerInfoSize1.toInt(), DockSettings.viewerInfoWeight.toInt()),
                                 modifier = Modifier.weight(1f)
                             )
                             if (d != null && d.format.isNotEmpty()) {
@@ -865,8 +872,20 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     Modifier
                                         .drawBehind { drawRoundRect(gray2.copy(alpha = 0.18f), cornerRadius = CornerRadius(14.dp.toPx())) }
                                         .padding(horizontal = 12.dp, vertical = 5.dp)
-                                ) { BasicText(d.format, maxLines = 1, style = ts(fg, 14, 500)) }
+                                ) { BasicText(d.format, maxLines = 1, style = ts(fg, DockSettings.viewerInfoBadgeSize.toInt(), 500)) }
                             }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = DockSettings.viewerInfoPadX.dp, vertical = DockSettings.viewerInfoPadY.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicText(
+                                d?.lens ?: AppStrings.pick("Không có thông tin ống kính", "No lens information"),
+                                maxLines = 1,
+                                style = ts(fg, DockSettings.viewerInfoSize1.toInt(), DockSettings.viewerInfoWeight.toInt()),
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                         Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
                         Spacer(Modifier.fillMaxWidth().height(64.dp))
@@ -908,17 +927,18 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     horizontalPadding = 4.dp
                 ) {
                     for (icon in listOf(ViewerHeartIcon, ViewerInfoIcon, ViewerAdjustIcon)) {
+                        val shown = if (icon === ViewerInfoIcon && info > 0.5f) ViewerInfoFillIcon else icon
                         Box(
                             Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .then(
                                     if (icon === ViewerInfoIcon) Modifier.pointerInput(Unit) {
-                                        detectTapGestures { if (!closing && t >= 1f) setInfo(true) }
+                                        detectTapGestures { if (!closing && t >= 1f) setInfo(info < 0.5f) }
                                     } else Modifier
                                 ),
                             contentAlignment = Alignment.Center
-                        ) { Glyph(icon) }
+                        ) { Glyph(shown) }
                     }
                 }
                 GlassButton(Modifier.size(btn.dp), onClick = { /* delete comes later */ }) { Glyph(ViewerDeleteIcon) }

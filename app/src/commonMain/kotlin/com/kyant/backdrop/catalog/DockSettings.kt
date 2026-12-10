@@ -60,6 +60,21 @@ object DockSettings {
     const val DEFAULT_DOCK_DARK_LEVEL = 17
     const val DEFAULT_VIEWER_PLAY_WIDTH_PERCENT = 76
     const val DEFAULT_VIEWER_PLAY_SHIFT_DP = 2
+    const val DEFAULT_VIEWER_INFO_SPLIT = 50
+    const val DEFAULT_VIEWER_INFO_PAD_DP = 16
+    const val DEFAULT_VIEWER_INFO_GAP_DP = 14
+    const val DEFAULT_VIEWER_CAPTION_HEIGHT_DP = 52
+    const val DEFAULT_VIEWER_CAPTION_CORNER_DP = 26
+    const val DEFAULT_VIEWER_CAPTION_SIZE = 19
+    const val DEFAULT_VIEWER_INFO_CORNER_DP = 22
+    const val DEFAULT_VIEWER_INFO_PAD_X_DP = 18
+    const val DEFAULT_VIEWER_INFO_PAD_Y_DP = 14
+    const val DEFAULT_VIEWER_INFO_SIZE1 = 17
+    const val DEFAULT_VIEWER_INFO_SIZE2 = 16
+    const val DEFAULT_VIEWER_INFO_WEIGHT = 500
+    const val DEFAULT_VIEWER_INFO_BADGE_SIZE = 14
+    const val DEFAULT_VIEWER_CLEAR_ICON_DP = 24
+    const val DEFAULT_VIEWER_CHECK_ICON_DP = 24
     const val DEFAULT_VIEWER_BAR_FILL_PERCENT = 55
     const val DEFAULT_HAPTIC_DURATION_MS = 10
     const val DEFAULT_VIEWER_STRIP_FLING_PERCENT = 100
@@ -253,6 +268,21 @@ object DockSettings {
     var viewerStripFlingPercent by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_FLING_PERCENT.toFloat())
     var viewerPlayWidthPercent by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_WIDTH_PERCENT.toFloat())
     var viewerPlayShiftDp by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_SHIFT_DP.toFloat())
+    var viewerInfoSplit by mutableFloatStateOf(DEFAULT_VIEWER_INFO_SPLIT.toFloat())
+    var viewerInfoPad by mutableFloatStateOf(DEFAULT_VIEWER_INFO_PAD_DP.toFloat())
+    var viewerInfoGap by mutableFloatStateOf(DEFAULT_VIEWER_INFO_GAP_DP.toFloat())
+    var viewerCaptionHeight by mutableFloatStateOf(DEFAULT_VIEWER_CAPTION_HEIGHT_DP.toFloat())
+    var viewerCaptionCorner by mutableFloatStateOf(DEFAULT_VIEWER_CAPTION_CORNER_DP.toFloat())
+    var viewerCaptionSize by mutableFloatStateOf(DEFAULT_VIEWER_CAPTION_SIZE.toFloat())
+    var viewerInfoCorner by mutableFloatStateOf(DEFAULT_VIEWER_INFO_CORNER_DP.toFloat())
+    var viewerInfoPadX by mutableFloatStateOf(DEFAULT_VIEWER_INFO_PAD_X_DP.toFloat())
+    var viewerInfoPadY by mutableFloatStateOf(DEFAULT_VIEWER_INFO_PAD_Y_DP.toFloat())
+    var viewerInfoSize1 by mutableFloatStateOf(DEFAULT_VIEWER_INFO_SIZE1.toFloat())
+    var viewerInfoSize2 by mutableFloatStateOf(DEFAULT_VIEWER_INFO_SIZE2.toFloat())
+    var viewerInfoWeight by mutableFloatStateOf(DEFAULT_VIEWER_INFO_WEIGHT.toFloat())
+    var viewerInfoBadgeSize by mutableFloatStateOf(DEFAULT_VIEWER_INFO_BADGE_SIZE.toFloat())
+    var viewerClearIconDp by mutableFloatStateOf(DEFAULT_VIEWER_CLEAR_ICON_DP.toFloat())
+    var viewerCheckIconDp by mutableFloatStateOf(DEFAULT_VIEWER_CHECK_ICON_DP.toFloat())
     var viewerBarFillPercent by mutableFloatStateOf(DEFAULT_VIEWER_BAR_FILL_PERCENT.toFloat())
     var hapticDurationMs by mutableFloatStateOf(DEFAULT_HAPTIC_DURATION_MS.toFloat())
     var dockLightLevel by mutableFloatStateOf(DEFAULT_DOCK_LIGHT_LEVEL.toFloat())

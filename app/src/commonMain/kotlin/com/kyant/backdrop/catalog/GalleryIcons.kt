@@ -347,7 +347,7 @@ internal val ViewerClearIcon: ImageVector by lazy {
         viewportHeight = 512f
     ).apply {
         addPath(
-            pathData = addPathNodes("M130 104L256 230L382 104L408 130L282 256L408 382L382 408L256 282L130 408L104 382L230 256L104 130Z"),
+            pathData = addPathNodes("M92 393 229 256 92 119Q79 106 92 92Q105 78 119 92L256 229L393 92Q406 78 420 92Q434 105 420 119L283 256L420 393Q433 406 420 420Q406 434 393 420L256 283L119 420Q106 432 92 420Q78 407 92 393Z"),
             fill = SolidColor(Color.Black)
         )
     }.build()
@@ -363,7 +363,23 @@ internal val ViewerCheckIcon: ImageVector by lazy {
         viewportHeight = 512f
     ).apply {
         addPath(
-            pathData = addPathNodes("M92 272L126 238L208 320L386 142L420 176L208 388Z"),
+            pathData = addPathNodes("M211.5 439Q198.5 439 188.5 427L77.5 285Q71.5 278 71.5 269Q71.5 249 92.5 249Q103.5 249 110.5 260L210.5 390L402.5 84Q409.5 73 421.5 73Q440.5 73 440.5 92Q440.5 100 435.5 108L232.5 427Q225.5 439 211.5 439Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "info_circle_fill": the info icon with a solid disc. */
+internal val ViewerInfoFillIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerInfoFillIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M256.5 475Q166.5 475 102 410.5Q37.5 346 37.5 256Q37.5 166 101.5 101.5Q165.5 37 255.5 37Q344.5 37 409.5 102Q474.5 167 474.5 256Q474.5 346 410 410.5Q345.5 475 256.5 475ZM226.5 152Q226.5 163 234.5 171.5Q242.5 180 254.5 180Q266.5 180 274 172Q281.5 164 281.5 152Q281.5 140 274 132Q266.5 124 254.5 124Q242.5 124 234.5 132Q226.5 140 226.5 152ZM218.5 374H305.5Q321.5 374 321.5 359Q321.5 353 317 348.5Q312.5 344 305.5 344H279.5V235Q279.5 216 262.5 216H221.5Q206.5 216 206.5 230Q206.5 246 221.5 246H245.5V344H218.5Q211.5 344 207 348.5Q202.5 353 202.5 359Q202.5 374 218.5 374Z"),
             fill = SolidColor(Color.Black)
         )
     }.build()

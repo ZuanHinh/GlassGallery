@@ -2564,19 +2564,58 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
     var format = mime.substringAfter('/', "").uppercase()
     if (format.isEmpty() || format.startsWith("X-")) format = ext.uppercase()
     var camera: String? = null
+    var lens: String? = null
     if (!photo.isVideo) {
         try {
             context.contentResolver.openInputStream(photo.uri)?.use {
-                val ex = android.media.ExifInterface(it)
-                val make = ex.getAttribute(android.media.ExifInterface.TAG_MAKE)?.trim().orEmpty()
-                val model = ex.getAttribute(android.media.ExifInterface.TAG_MODEL)?.trim().orEmpty()
+                val ex = androidx.exifinterface.media.ExifInterface(it)
+                val make = ex.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_MAKE)?.trim().orEmpty()
+                val model = ex.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_MODEL)?.trim().orEmpty()
                 val s = if (model.isEmpty()) make
                 else if (make.isNotEmpty() && !model.startsWith(make, ignoreCase = true)) "$make $model" else model
                 if (s.isNotEmpty()) camera = s
+                val lensModel = ex.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_LENS_MODEL)?.trim().orEmpty()
+                val lensMake = ex.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_LENS_MAKE)?.trim().orEmpty()
+                lens = if (lensMake.contains("Apple", true) || make.contains("Apple", true)) appleLens(ex, lensModel)
+                else lensModel.ifEmpty { null }
             }
         } catch (e: Throwable) { }
     }
-    return ViewerDetails(dateLine, baseName, camera, format)
+    return ViewerDetails(dateLine, baseName, camera, lens, format)
+}
+
+/**
+ * An iPhone lens: which of its cameras took the picture (from the real focal length, e.g. 1.54 mm is
+ * the ultra wide of an iPhone 11), then the 35 mm equivalent and the aperture.
+ */
+private fun appleLens(ex: androidx.exifinterface.media.ExifInterface, lensModel: String): String? {
+    val mm = Regex("""(\d+(?:\.\d+)?)\s*mm""").find(lensModel)?.groupValues?.get(1)?.toDoubleOrNull()
+        ?: ex.getAttributeDouble(androidx.exifinterface.media.ExifInterface.TAG_FOCAL_LENGTH, 0.0)
+    val equiv = ex.getAttributeInt(androidx.exifinterface.media.ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM, 0)
+    val fn = ex.getAttributeDouble(androidx.exifinterface.media.ExifInterface.TAG_F_NUMBER, 0.0)
+    if (mm <= 0.0 && equiv <= 0 && lensModel.isEmpty()) return null
+    val front = lensModel.contains("front", true)
+    val ultra: Boolean
+    val tele: Boolean
+    if (equiv > 0) {
+        ultra = equiv <= 20
+        tele = equiv > 40
+    } else {
+        ultra = mm in 0.1..3.0
+        tele = mm >= 5.98 && !(mm > 6.7 && mm < 6.9)
+    }
+    val name = when {
+        front -> AppStrings.pick("Camera trước", "Front camera")
+        ultra -> AppStrings.pick("Camera cực rộng", "Ultra Wide camera")
+        tele -> AppStrings.pick("Camera chụp xa", "Telephoto camera")
+        else -> AppStrings.pick("Camera rộng", "Wide camera")
+    }
+    fun fmt(v: Double): String = "%.2f".format(java.util.Locale.ROOT, v).trimEnd('0').trimEnd('.')
+    val length = if (equiv > 0) "$equiv mm" else if (mm > 0.0) fmt(mm) + " mm" else ""
+    var aperture = if (fn > 0.0) "\u0192" + fmt(fn) else ""
+    if (AppStrings.vietnamese) aperture = aperture.replace('.', ',')
+    return listOf(name + if (length.isNotEmpty() || aperture.isNotEmpty()) " \u2013" else "", length, aperture)
+        .filter { it.isNotEmpty() }.joinToString(" ")
 }
 
 private fun viewerTime(millis: Long): String {

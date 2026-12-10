@@ -58,6 +58,7 @@ kotlin {
         val androidMain = getByName("androidMain") {
             dependencies {
                 implementation(libs.androidx.activity.compose)
+                implementation("androidx.exifinterface:exifinterface:1.3.7")
             }
         }
 

@@ -350,6 +350,111 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_PLAY_WIDTH_PERCENT, 40, 100, "%"
         ),
         SettingSpec(
+            KEY_I_SPLIT,
+            AppStrings.pick("Chiều cao bảng thông tin", "Info panel height"),
+            AppStrings.pick("cao bảng", "panel height"),
+            AppStrings.pick("Phần trăm chiều cao màn hình mà bảng thông tin chiếm khi mở (ảnh nằm ở phần còn lại phía trên).", "Share of the screen height the info panel takes when open (the picture sits in the rest above)."),
+            DockSettings.DEFAULT_VIEWER_INFO_SPLIT, 25, 80, "%"
+        ),
+        SettingSpec(
+            KEY_I_PAD,
+            AppStrings.pick("Lề bảng thông tin", "Info panel margin"),
+            AppStrings.pick("lề bảng", "margin"),
+            AppStrings.pick("Khoảng cách từ mép màn hình tới các ô trong bảng thông tin.", "Distance from the screen edge to the boxes in the info panel."),
+            DockSettings.DEFAULT_VIEWER_INFO_PAD_DP, 0, 40, "dp"
+        ),
+        SettingSpec(
+            KEY_I_GAP,
+            AppStrings.pick("Cách giữa ô chú thích và ô thông tin", "Gap between caption and details"),
+            AppStrings.pick("cách hai ô", "box gap"),
+            AppStrings.pick("Khoảng cách dọc giữa ô chú thích và ô thông tin file.", "Vertical gap between the caption box and the file details box."),
+            DockSettings.DEFAULT_VIEWER_INFO_GAP_DP, 0, 40, "dp"
+        ),
+        SettingSpec(
+            KEY_I_CAP_H,
+            AppStrings.pick("Chiều cao ô chú thích", "Caption box height"),
+            AppStrings.pick("cao chú thích", "caption height"),
+            AppStrings.pick("Chiều cao ô nhập chú thích.", "Height of the caption box."),
+            DockSettings.DEFAULT_VIEWER_CAPTION_HEIGHT_DP, 36, 90, "dp"
+        ),
+        SettingSpec(
+            KEY_I_CAP_R,
+            AppStrings.pick("Bo góc ô chú thích", "Caption box corner radius"),
+            AppStrings.pick("bo chú thích", "caption corner"),
+            AppStrings.pick("Độ bo góc của ô chú thích.", "Corner radius of the caption box."),
+            DockSettings.DEFAULT_VIEWER_CAPTION_CORNER_DP, 0, 45, "dp"
+        ),
+        SettingSpec(
+            KEY_I_CAP_SIZE,
+            AppStrings.pick("Cỡ chữ chú thích", "Caption text size"),
+            AppStrings.pick("cỡ chữ chú thích", "caption size"),
+            AppStrings.pick("Cỡ chữ trong ô chú thích.", "Text size in the caption box."),
+            DockSettings.DEFAULT_VIEWER_CAPTION_SIZE, 12, 32, "sp"
+        ),
+        SettingSpec(
+            KEY_I_CARD_R,
+            AppStrings.pick("Bo góc ô thông tin", "Details box corner radius"),
+            AppStrings.pick("bo ô thông tin", "details corner"),
+            AppStrings.pick("Độ bo góc của ô thông tin file.", "Corner radius of the file details box."),
+            DockSettings.DEFAULT_VIEWER_INFO_CORNER_DP, 0, 45, "dp"
+        ),
+        SettingSpec(
+            KEY_I_ROW_X,
+            AppStrings.pick("Lề ngang trong ô thông tin", "Details box side padding"),
+            AppStrings.pick("lề ngang ô", "side padding"),
+            AppStrings.pick("Khoảng cách chữ tới mép trái, phải trong các ô.", "Space between the text and the left / right edge of the boxes."),
+            DockSettings.DEFAULT_VIEWER_INFO_PAD_X_DP, 4, 40, "dp"
+        ),
+        SettingSpec(
+            KEY_I_ROW_Y,
+            AppStrings.pick("Lề dọc mỗi dòng thông tin", "Details row vertical padding"),
+            AppStrings.pick("lề dọc dòng", "row padding"),
+            AppStrings.pick("Khoảng cách trên và dưới của mỗi dòng trong ô thông tin.", "Space above and below each row of the details box."),
+            DockSettings.DEFAULT_VIEWER_INFO_PAD_Y_DP, 4, 30, "dp"
+        ),
+        SettingSpec(
+            KEY_I_SIZE1,
+            AppStrings.pick("Cỡ chữ dòng chính", "Main line text size"),
+            AppStrings.pick("cỡ chữ chính", "main size"),
+            AppStrings.pick("Cỡ chữ ngày giờ, tên máy ảnh, ống kính.", "Text size of the date, camera and lens lines."),
+            DockSettings.DEFAULT_VIEWER_INFO_SIZE1, 12, 28, "sp"
+        ),
+        SettingSpec(
+            KEY_I_SIZE2,
+            AppStrings.pick("Cỡ chữ dòng phụ (tên tệp)", "Secondary line size (file name)"),
+            AppStrings.pick("cỡ chữ phụ", "secondary size"),
+            AppStrings.pick("Cỡ chữ tên tệp màu xám.", "Text size of the gray file name."),
+            DockSettings.DEFAULT_VIEWER_INFO_SIZE2, 10, 26, "sp"
+        ),
+        SettingSpec(
+            KEY_I_WEIGHT,
+            AppStrings.pick("Độ dày chữ dòng chính", "Main line text weight"),
+            AppStrings.pick("dày chữ chính", "main weight"),
+            AppStrings.pick("Độ dày chữ ngày giờ, tên máy ảnh, ống kính.", "Weight of the date, camera and lens text."),
+            DockSettings.DEFAULT_VIEWER_INFO_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_I_BADGE,
+            AppStrings.pick("Cỡ chữ ô định dạng", "Format badge text size"),
+            AppStrings.pick("cỡ chữ định dạng", "badge size"),
+            AppStrings.pick("Cỡ chữ của ô bo góc ghi định dạng tệp (JPEG...).", "Text size of the rounded file format badge (JPEG...)."),
+            DockSettings.DEFAULT_VIEWER_INFO_BADGE_SIZE, 8, 24, "sp"
+        ),
+        SettingSpec(
+            KEY_I_CLEAR,
+            AppStrings.pick("Cỡ biểu tượng nút đóng (X)", "Close (X) icon size"),
+            AppStrings.pick("cỡ nút X", "X icon"),
+            AppStrings.pick("Cỡ biểu tượng X bên trong nút kính khi nhập chú thích.", "Size of the X icon inside its glass button while typing a caption."),
+            DockSettings.DEFAULT_VIEWER_CLEAR_ICON_DP, 10, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_I_CHECK,
+            AppStrings.pick("Cỡ biểu tượng nút tick", "Check icon size"),
+            AppStrings.pick("cỡ nút tick", "check icon"),
+            AppStrings.pick("Cỡ biểu tượng tick bên trong nút kính khi nhập chú thích.", "Size of the check icon inside its glass button while typing a caption."),
+            DockSettings.DEFAULT_VIEWER_CHECK_ICON_DP, 10, 48, "dp"
+        ),
+        SettingSpec(
             KEY_V_PLAY_SHIFT,
             AppStrings.pick("Lệch ngang nút phát / tạm dừng", "Play / pause icon shift"),
             AppStrings.pick("lệch nút phát", "icon shift"),
@@ -803,6 +908,11 @@ class SettingsActivity : ComponentActivity() {
                 KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB)
         ),
         SettingsGroup(
+            AppStrings.pick("Thông tin ảnh", "Photo info"),
+            AppStrings.pick("Bảng thông tin file, ô chú thích, cỡ chữ, bo góc, nút đóng và tick", "File info panel, caption box, text sizes, corners, close and check buttons"),
+            listOf(KEY_I_SPLIT, KEY_I_PAD, KEY_I_GAP, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK)
+        ),
+        SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
             AppStrings.pick("Tất cả các kiểu rung và thời lượng rung", "Every kind of vibration and its length"),
             listOf(KEY_HOLD_SHAKE, KEY_HAPTIC_STRENGTH, KEY_V_HAPTIC, KEY_V_HAPTIC_DND, KEY_V_HAPTIC_MS)
@@ -927,6 +1037,21 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_V_DOCK_DARK = "viewer_dock_dark_level"
         const val KEY_V_PLAY_W = "viewer_play_width_percent"
         const val KEY_V_PLAY_SHIFT = "viewer_play_shift_dp"
+        const val KEY_I_SPLIT = "viewer_info_split_percent"
+        const val KEY_I_PAD = "viewer_info_pad_dp"
+        const val KEY_I_GAP = "viewer_info_gap_dp"
+        const val KEY_I_CAP_H = "viewer_caption_height_dp"
+        const val KEY_I_CAP_R = "viewer_caption_corner_dp"
+        const val KEY_I_CAP_SIZE = "viewer_caption_size_sp"
+        const val KEY_I_CARD_R = "viewer_info_card_corner_dp"
+        const val KEY_I_ROW_X = "viewer_info_row_x_dp"
+        const val KEY_I_ROW_Y = "viewer_info_row_y_dp"
+        const val KEY_I_SIZE1 = "viewer_info_size1_sp"
+        const val KEY_I_SIZE2 = "viewer_info_size2_sp"
+        const val KEY_I_WEIGHT = "viewer_info_weight"
+        const val KEY_I_BADGE = "viewer_info_badge_sp"
+        const val KEY_I_CLEAR = "viewer_clear_icon_dp"
+        const val KEY_I_CHECK = "viewer_check_icon_dp"
         const val KEY_V_BAR_FILL = "viewer_bar_fill_percent"
         const val KEY_V_HAPTIC_MS = "viewer_haptic_ms"
         const val KEY_V_HAPTIC_DND = "viewer_haptic_dnd_percent"
