@@ -176,6 +176,26 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                        g?.curveSets?.forEach { (title, keys) ->
+                            val ks = keys.mapNotNull { k -> specs.firstOrNull { it.key == k } }
+                            if (ks.size == 4) {
+                                BasicText(
+                                    title,
+                                    modifier = Modifier.padding(top = 28.dp, bottom = 4.dp),
+                                    style = TextStyle(textColor, 18.sp, fontFamily = bold)
+                                )
+                                CurvePad(
+                                    specs = ks,
+                                    values = values,
+                                    onChange = onChange,
+                                    padColor = rowColor,
+                                    lineColor = textColor,
+                                    accent = accent,
+                                    textColor = textColor,
+                                    font = regular
+                                )
+                            }
+                        }
                         val groupSpecs = g?.keys.orEmpty().mapNotNull { k -> specs.firstOrNull { it.key == k } }
                         groupSpecs.forEach { spec ->
                 val current = values[spec.key] ?: spec.default

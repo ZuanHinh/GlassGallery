@@ -107,7 +107,7 @@ fun HoldMenu(backdrop: Backdrop, modifier: Modifier, hover: () -> Int) {
     val hv = hover()
     var lastTop by remember { mutableFloatStateOf(holdMenuRowTopDp(0)) }
     if (hv >= 0) lastTop = holdMenuRowTopDp(hv)
-    val pillAlpha by animateFloatAsState(if (hv >= 0) 1f else 0f, tween(120))
+    val pillAlpha by animateFloatAsState(if (hv >= 0) 1f else 0f, tween(120, easing = AnimCurves.holdPill.easing()))
     val pillTop by animateFloatAsState(lastTop, if (pillAlpha < 0.05f) snap() else spring(stiffness = 800f))
 
     Box(

@@ -81,6 +81,7 @@ import com.kyant.backdrop.catalog.AppFonts
 import com.kyant.backdrop.catalog.AppStrings
 import com.kyant.backdrop.catalog.BackdropDemoScaffold
 import com.kyant.backdrop.catalog.CollectionsTabIcon
+import com.kyant.backdrop.catalog.AnimCurves
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.backdrop.catalog.LibraryTabIcon
 import com.kyant.backdrop.catalog.PhotoGrid
@@ -199,7 +200,7 @@ private fun BottomTabsContentInner() {
 
         // At the oldest photo the title turns black on a white band (animated)
         val topTarget = if (selectedTabIndex == 0 && photoController.atTop) 1f else 0f
-        val topProgress by animateFloatAsState(topTarget, tween(300))
+        val topProgress by animateFloatAsState(topTarget, tween(300, easing = AnimCurves.headerFade.easing()))
         // Library: white over photos, the theme colour once the white/black band is shown.
         // Collections: always the theme colour (black in light mode, white in dark mode).
         val bandColor = if (isLightTheme) Color.White else Color.Black
@@ -311,7 +312,7 @@ private fun BottomTabsContentInner() {
         // 100% transparent glass, so they read as pure white there. Dark mode follows settings. Once photos scroll
         // behind them they follow the transparency from settings.
         val buttonsAtTop by animateFloatAsState(
-            if (isLightTheme && (selectedTabIndex == 1 || photoController.atTop)) 1f else 0f, tween(300)
+            if (isLightTheme && (selectedTabIndex == 1 || photoController.atTop)) 1f else 0f, tween(300, easing = AnimCurves.headerButtons.easing())
         )
         val topTransparency = DockSettings.topButtonTransparencyPercent +
             (100f - DockSettings.topButtonTransparencyPercent) * buttonsAtTop
@@ -426,11 +427,11 @@ private fun BottomTabsContentInner() {
         val photosBehind = selectedTabIndex == 0 && photosUnderDock
         val dockDark by animateFloatAsState(
             if (isLightTheme && photosBehind) 1f else 0f,
-            tween(DockSettings.colorFadeMs.toInt(), easing = FastOutSlowInEasing)
+            tween(DockSettings.colorFadeMs.toInt(), easing = AnimCurves.dockColor.easing())
         )
         val iconFade by animateFloatAsState(
             if (photosBehind) 1f else 0f,
-            tween(DockSettings.colorFadeMs.toInt(), easing = FastOutSlowInEasing)
+            tween(DockSettings.colorFadeMs.toInt(), easing = AnimCurves.dockIcon.easing())
         )
         val dockContentColor = lerp(contentColor, Color.White, dockDark)
         val dockIconFilter = ColorFilter.tint(dockContentColor)

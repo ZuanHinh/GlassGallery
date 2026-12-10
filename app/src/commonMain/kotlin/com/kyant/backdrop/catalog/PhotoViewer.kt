@@ -216,21 +216,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     LaunchedEffect(req, index, info > 0.01f) {
         if (info > 0.01f && details == null) details = req.details(index)
     }
-    val editP by animateFloatAsState(if (editing) 1f else 0f, tween(180))
+    val editP by animateFloatAsState(if (editing) 1f else 0f, tween(180, easing = AnimCurves.viewerCaption.easing()))
     val pageJob = remember(req) { arrayOfNulls<Job>(1) }
     val pageDir = remember(req) { IntArray(1) }
     var closeCell by remember(req) { mutableStateOf<FloatArray?>(null) }
-    val ease = remember(
-        DockSettings.pinchCurveX1, DockSettings.pinchCurveY1, DockSettings.pinchCurveX2, DockSettings.pinchCurveY2
-    ) {
-        CubicBezierEasing(
-            DockSettings.pinchCurveX1 / 100f, DockSettings.pinchCurveY1 / 100f,
-            DockSettings.pinchCurveX2 / 100f, DockSettings.pinchCurveY2 / 100f
-        )
-    }
     val openMs = DockSettings.viewerOpenMs.toInt().coerceAtLeast(60)
     LaunchedEffect(req) {
-        animate(0f, 1f, animationSpec = tween(openMs, easing = ease)) { v, _ -> t = v }
+        animate(0f, 1f, animationSpec = tween(openMs, easing = AnimCurves.viewerOpen.easing())) { v, _ -> t = v }
     }
 
     // Zoomed in: black page, no buttons. Tap to come back.
@@ -244,7 +236,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         val from = im
         val to = if (immersive) 1f else 0f
         val z0 = zoom; val px0 = panX; val py0 = panY
-        animate(0f, 1f, animationSpec = tween(260, easing = ease)) { v, _ ->
+        animate(0f, 1f, animationSpec = tween(260, easing = AnimCurves.viewerImmersive.easing())) { v, _ ->
             im = from + (to - from) * v
             if (!immersive) {
                 zoom = 1f + (z0 - 1f) * (1f - v)
@@ -373,7 +365,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         closing = true
         closeCell = req.cellOf(index)
         scope.launch {
-            animate(t, 0f, animationSpec = tween(openMs, easing = ease)) { v, _ -> t = v }
+            animate(t, 0f, animationSpec = tween(openMs, easing = AnimCurves.viewerClose.easing())) { v, _ -> t = v }
             controller.viewer = null
             controller.viewerIndex = -1
         }
@@ -383,7 +375,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         if (!open && editing) { draftCaption = savedCaption; focusManager.clearFocus(); editing = false }
         infoJob[0]?.cancel()
         infoJob[0] = scope.launch {
-            animate(info, if (open) 1f else 0f, animationSpec = tween(280, easing = ease)) { v, _ -> info = v }
+            animate(info, if (open) 1f else 0f, animationSpec = tween(280, easing = AnimCurves.viewerInfo.easing())) { v, _ -> info = v }
         }
     }
 
@@ -401,7 +393,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             if (!closing) {
                 val x0 = dX; val y0 = dY; val s0 = dScale; val p0 = dP
                 scope.launch {
-                    animate(1f, 0f, animationSpec = tween(220, easing = ease)) { v, _ ->
+                    animate(1f, 0f, animationSpec = tween(220, easing = AnimCurves.viewerBack.easing())) { v, _ ->
                         dX = x0 * v; dY = y0 * v; dScale = 1f + (s0 - 1f) * v; dP = p0 * v
                     }
                 }
@@ -423,7 +415,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         pageJob[0] = scope.launch {
             val from = pageOff
             val to = -dir * (w + gapPx)
-            animate(from, to, animationSpec = tween(260, easing = ease)) { v, _ -> pageOff = v }
+            animate(from, to, animationSpec = tween(260, easing = AnimCurves.viewerPage.easing())) { v, _ -> pageOff = v }
             if (dir != 0) {
                 index += dir
                 pageOff = 0f
@@ -470,7 +462,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     // Scrubbing a video
     var scrubbing by remember(req) { mutableStateOf(false) }
     var scrubFrac by remember(req) { mutableFloatStateOf(0f) }
-    val scrubP by animateFloatAsState(if (scrubbing) 1f else 0f, tween(220))
+    val scrubP by animateFloatAsState(if (scrubbing) 1f else 0f, tween(220, easing = AnimCurves.viewerScrub.easing()))
 
     val openAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
     val fadeDrag = 1f - (dP * 4f).coerceIn(0f, 1f)
@@ -680,7 +672,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     fitRect(aspectOf(index), 0f, 0f, size.width.toFloat(), size.height.toFloat(), fit)
                                     val cxs = size.width / 2f; val cys = size.height / 2f
                                     scope.launch {
-                                        animate(0f, 1f, animationSpec = tween(260, easing = ease)) { v, _ ->
+                                        animate(0f, 1f, animationSpec = tween(260, easing = AnimCurves.viewerDoubleTap.easing())) { v, _ ->
                                             val z = 1f + 1.5f * v
                                             val ox = (fit[2] * z - size.width) / 2f
                                             val oy = (fit[3] * z - size.height) / 2f

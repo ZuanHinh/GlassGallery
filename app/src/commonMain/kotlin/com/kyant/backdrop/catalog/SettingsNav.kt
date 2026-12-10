@@ -32,5 +32,7 @@ class SettingsGroup(
     val subtitle: String?,
     val keys: List<String>,
     /** x1, y1, x2, y2 keys: shown as a square pad with two draggable handles instead of sliders */
-    val curveKeys: List<String>? = null
+    val curveKeys: List<String>? = null,
+    /** Several named curve pads on one page: (title, x1 y1 x2 y2 keys) */
+    val curveSets: List<Pair<String, List<String>>> = emptyList()
 )

@@ -12,7 +12,7 @@ import androidx.core.view.WindowCompat
  */
 class SettingsActivity : ComponentActivity() {
 
-    private fun buildSpecs() = listOf(
+    private fun buildSpecs() = animCurveSpecs() + listOf(
         SettingSpec(
             KEY_DOCK_TRANSPARENCY,
             AppStrings.pick("Độ trong suốt của thanh dock", "Dock transparency"),
@@ -862,7 +862,22 @@ class SettingsActivity : ComponentActivity() {
         ),
     )
 
+    private fun animCurveSpecs(): List<SettingSpec> = AnimCurves.all.flatMap { c ->
+        listOf(
+            Triple(c.keyX1, "x1", c.x1d), Triple(c.keyY1, "y1", c.y1d),
+            Triple(c.keyX2, "x2", c.x2d), Triple(c.keyY2, "y2", c.y2d)
+        ).map { (k, n, d) ->
+            SettingSpec(k, c.title + ": " + n, n, c.title + ": " + n, d, 0, 100, "")
+        }
+    }
+
     private fun buildGroups() = listOf(
+        SettingsGroup(
+            AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
+            AppStrings.pick("Mỗi animation có một đường cong riêng: trình xem ảnh, ấn giữ, tiêu đề, dock, thanh cuộn", "Every animation has its own curve: viewer, hold, header, dock, scroll bar"),
+            emptyList(),
+            curveSets = AnimCurves.all.map { it.title to listOf(it.keyX1, it.keyY1, it.keyX2, it.keyY2) }
+        ),
         SettingsGroup(
             AppStrings.pick("Thanh dock", "Dock"),
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
