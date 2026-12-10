@@ -880,7 +880,32 @@ private fun loadThumbnailUncached(context: Context, photo: Photo, edge: Int, har
     return if (edge < fullWidthPx) null else loadThumbnailBasic(context, photo, edge)
 }
 
-private fun loadThumbnailBasic(context: Context, photo: Photo, edge: Int): Bitmap? = try {
+/** A video's first frame, scaled so its short side is [edge] (or its width, for full-width sizes). */
+private fun videoFirstFrame(context: Context, photo: Photo, edge: Int): Bitmap? {
+    val r = android.media.MediaMetadataRetriever()
+    return try {
+        r.setDataSource(context, photo.uri)
+        val frame = r.getFrameAtTime(0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            ?: r.getFrameAtTime(-1) ?: return null
+        val w = frame.width
+        val h = frame.height
+        val scale = if (edge >= fullWidthPx) edge.toFloat() / w else edge.toFloat() / min(w, h)
+        if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                frame, (w * scale).roundToInt().coerceAtLeast(1), (h * scale).roundToInt().coerceAtLeast(1), true
+            ).also { if (it !== frame) frame.recycle() }
+        } else frame
+    } catch (_: Throwable) {
+        null
+    } finally {
+        try { r.release() } catch (_: Throwable) {}
+    }
+}
+
+private fun loadThumbnailBasic(context: Context, photo: Photo, edge: Int): Bitmap? =
+    (if (photo.isVideo) videoFirstFrame(context, photo, edge) else null) ?: loadThumbnailSystem(context, photo, edge)
+
+private fun loadThumbnailSystem(context: Context, photo: Photo, edge: Int): Bitmap? = try {
     if (Build.VERSION.SDK_INT >= 29) {
         context.contentResolver.loadThumbnail(photo.uri, Size(edge, edge), null)
     } else if (photo.isVideo) {

@@ -1,6 +1,7 @@
 package com.kyant.backdrop.catalog
 
 import android.content.Context
+import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.media.MediaPlayer
 import android.net.Uri
@@ -33,6 +34,19 @@ internal class AndroidViewerVideo(private val context: Context, private val uri:
     private var prepared = false
     private var released = false
     private var wantPlay = false
+    private var view: TextureView? = null
+    private var vw = 0
+    private var vh = 0
+
+    /** The texture is stretched to its view: scale it back so the picture fills the view, cropped, never squashed. */
+    private fun applyTransform() {
+        val v = view ?: return
+        val w = v.width.toFloat()
+        val h = v.height.toFloat()
+        if (w < 1f || h < 1f || vw < 1 || vh < 1) return
+        val s = maxOf(w / vw, h / vh)
+        v.setTransform(Matrix().apply { setScale(vw * s / w, vh * s / h, w / 2f, h / 2f) })
+    }
 
     private fun startPlayer() {
         if (released || player != null) return
@@ -42,6 +56,7 @@ internal class AndroidViewerVideo(private val context: Context, private val uri:
             player = mp
             mp.setDataSource(context, uri)
             mp.setSurface(s)
+            mp.setOnVideoSizeChangedListener { _, w, h -> vw = w; vh = h; view?.post { applyTransform() } }
             mp.setOnPreparedListener {
                 prepared = true
                 dur = it.duration.toLong()
@@ -113,12 +128,14 @@ internal class AndroidViewerVideo(private val context: Context, private val uri:
         AndroidView(
             factory = { ctx ->
                 TextureView(ctx).apply {
+                    view = this
+                    addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyTransform() }
                     surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                         override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
                             surface = Surface(st)
                             startPlayer()
                         }
-                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
+                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) { applyTransform() }
                         override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean = true
                         override fun onSurfaceTextureUpdated(st: SurfaceTexture) {
                             if (prepared && !hasFrame) hasFrame = true
