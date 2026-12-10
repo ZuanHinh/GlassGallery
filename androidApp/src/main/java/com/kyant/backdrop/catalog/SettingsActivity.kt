@@ -427,6 +427,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_STRIP_CENTER, 0, 1, ""
         ),
         SettingSpec(
+            KEY_V_HAPTIC_DND,
+            AppStrings.pick("Rung khi ảnh thành kéo thả", "Haptic when the photo becomes draggable"),
+            AppStrings.pick("rung kéo thả", "drag haptic"),
+            AppStrings.pick("Một cái rung khi ảnh được nhấc ra khỏi lưới để kéo sang app khác (0 = tắt).", "One tick when the photo lifts out to be dragged to another app (0 = off)."),
+            DockSettings.DEFAULT_VIEWER_HAPTIC_DND_PERCENT, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_HOLD_MENU_BLUR,
             AppStrings.pick("Độ mờ bảng tùy chọn", "Menu blur"),
             AppStrings.pick("mờ bảng", "menu blur"),
@@ -778,13 +785,13 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
             listOf(
                 KEY_PINCH_SENSITIVITY, KEY_PINCH_DURATION, KEY_OVERSCROLL_SENSITIVITY,
-                KEY_PILL_WEIGHT, KEY_PILL_RADIUS, KEY_HAPTIC_STRENGTH, KEY_V_HAPTIC_MS
+                KEY_PILL_WEIGHT, KEY_PILL_RADIUS
             )
         ),
         SettingsGroup(
             AppStrings.pick("Ấn giữ ảnh", "Press and hold"),
             AppStrings.pick("Độ phóng to, độ tối xung quanh, rung, thời gian giữ, bo góc", "Zoom, dimming, shake, press time, corner radius"),
-            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_SHAKE, KEY_HOLD_MS, KEY_HOLD_OPEN, KEY_HOLD_CLOSE, KEY_HOLD_RADIUS,
+            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_MS, KEY_HOLD_OPEN, KEY_HOLD_CLOSE, KEY_HOLD_RADIUS,
                 KEY_HOLD_MENU_BLUR, KEY_HOLD_MENU_LIGHT, KEY_HOLD_MENU_DARK, KEY_HOLD_DRAG_RESIST, KEY_HOLD_DRAG_SPEED,
                 KEY_HOLD_MENU_HL, KEY_HOLD_MENU_ANGLE, KEY_HOLD_MENU_REFRACT, KEY_HOLD_RET_MS)
         ),
@@ -793,7 +800,12 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN,
-                KEY_V_HAPTIC, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB)
+                KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB)
+        ),
+        SettingsGroup(
+            AppStrings.pick("Rung", "Haptics"),
+            AppStrings.pick("Tất cả các kiểu rung và thời lượng rung", "Every kind of vibration and its length"),
+            listOf(KEY_HOLD_SHAKE, KEY_HAPTIC_STRENGTH, KEY_V_HAPTIC, KEY_V_HAPTIC_DND, KEY_V_HAPTIC_MS)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong ấn giữ", "Hold curve"),
@@ -917,6 +929,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_V_PLAY_SHIFT = "viewer_play_shift_dp"
         const val KEY_V_BAR_FILL = "viewer_bar_fill_percent"
         const val KEY_V_HAPTIC_MS = "viewer_haptic_ms"
+        const val KEY_V_HAPTIC_DND = "viewer_haptic_dnd_percent"
         const val KEY_V_STRIP_FLING = "viewer_strip_fling_percent"
         const val KEY_VIEWER_L2_SIZE = "viewer_l2_size_sp_v2"
         const val KEY_V_TIME_SIZE = "viewer_time_size_sp"

@@ -1493,7 +1493,19 @@ actual fun PhotoGrid(
 
     touch.onSelect = { a ->
         val ph = photos.getOrNull(holdIdx)
-        if (ph != null) holdAction(context, ph, a)
+        if (ph != null) {
+            if (a == HOLD_DUPLICATE) {
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { duplicateMedia(context, ph) }
+                    if (ok) PhotoLibraryState.refreshTick++
+                    android.widget.Toast.makeText(
+                        context,
+                        if (ok) AppStrings.pick("Đã nhân bản", "Duplicated") else AppStrings.pick("Không nhân bản được", "Could not duplicate"),
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } else holdAction(context, ph, a)
+        }
         endHold()
     }
     touch.onDismiss = { endHold() }
@@ -1548,6 +1560,7 @@ actual fun PhotoGrid(
             } else touch.dndPhase = 0
         }
         if (started) {
+            hapticTick(context, DockSettings.viewerHapticDndPercent)
             touch.offX = 0f; touch.offY = 0f
             scope.launch { animate(1f, 0f, animationSpec = tween(160)) { v, _ -> touch.dndFade = v } }
         } else {
@@ -2554,6 +2567,7 @@ private fun holdAction(context: Context, photo: Photo, action: Int) {
                 val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type = if (photo.isVideo) "video/*" else "image/*"
                     putExtra(android.content.Intent.EXTRA_STREAM, photo.uri)
+                    clipData = android.content.ClipData.newRawUri("", photo.uri)
                     addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 context.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -2563,6 +2577,54 @@ private fun holdAction(context: Context, photo: Photo, action: Int) {
     }
 }
 
+
+/** Makes an exact copy of the photo or video next to the original, named Copy_<old name>. */
+private fun duplicateMedia(context: Context, photo: Photo): Boolean {
+    return try {
+        val cr = context.contentResolver
+        val base = if (photo.isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        var name: String? = null
+        var mime: String? = null
+        var taken = 0L
+        var rel: String? = null
+        val proj = if (Build.VERSION.SDK_INT >= 29)
+            arrayOf("_display_name", "mime_type", "datetaken", "relative_path")
+        else arrayOf("_display_name", "mime_type", "datetaken")
+        cr.query(photo.uri, proj, null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                name = c.getString(0)
+                mime = c.getString(1)
+                taken = c.getLong(2)
+                if (Build.VERSION.SDK_INT >= 29) rel = c.getString(3)
+            }
+        }
+        val oldName = name ?: return false
+        val values = android.content.ContentValues().apply {
+            put("_display_name", "Copy_$oldName")
+            mime?.let { put("mime_type", it) }
+            if (taken > 0) put("datetaken", taken)
+            if (Build.VERSION.SDK_INT >= 29) {
+                rel?.let { put("relative_path", it) }
+                put("is_pending", 1)
+            }
+        }
+        val dest = cr.insert(base, values) ?: return false
+        val input = cr.openInputStream(photo.uri)
+        val output = cr.openOutputStream(dest)
+        if (input == null || output == null) {
+            input?.close(); output?.close()
+            cr.delete(dest, null, null)
+            return false
+        }
+        input.use { i -> output.use { o -> i.copyTo(o) } }
+        if (Build.VERSION.SDK_INT >= 29) {
+            cr.update(dest, android.content.ContentValues().apply { put("is_pending", 0) }, null, null)
+        }
+        true
+    } catch (_: Throwable) {
+        false
+    }
+}
 
 /** Starts Android's own drag and drop with the photo, so it can be dropped into another app. */
 private fun startPhotoDrag(

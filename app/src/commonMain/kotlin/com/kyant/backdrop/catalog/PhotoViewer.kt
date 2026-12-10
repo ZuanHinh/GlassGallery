@@ -183,6 +183,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var dScale by remember(req) { mutableFloatStateOf(1f) }
     var dP by remember(req) { mutableFloatStateOf(0f) }
     var busy by remember(req) { mutableStateOf(false) }
+    // The file information panel: 0 = closed, 1 = open
+    var info by remember(req) { mutableFloatStateOf(0f) }
+    val infoJob = remember(req) { arrayOfNulls<Job>(1) }
     val pageJob = remember(req) { arrayOfNulls<Job>(1) }
     val pageDir = remember(req) { IntArray(1) }
     var closeCell by remember(req) { mutableStateOf<FloatArray?>(null) }
@@ -266,11 +269,12 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val topPx = with(density) { topInset.toPx() + btn.dp.toPx() + 8.dp.toPx() + 16.dp.toPx() }
     val bottomPx = with(density) {
         bottomInset.toPx() + 16.dp.toPx() + btn.dp.toPx() + 10.dp.toPx() + stripH.dp.toPx() + 12.dp.toPx() +
-            (if (curItem.isVideo) 8.dp.toPx() + btn.dp.toPx() else 0f)
+            0f
     }
     val radiusPx = with(density) { DockSettings.viewerRadiusDp.dp.toPx() }
     val cornerPx = with(density) { req.cornerDp.dp.toPx() }
     val fitTmp = remember { FloatArray(4) }
+    val infoTmp = remember { FloatArray(4) }
     val bandTmp = remember { FloatArray(4) }
 
     fun aspectOf(i: Int): Float {
@@ -293,6 +297,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         out[2] = base[2] + (fitTmp[2] - base[2]) * im
         out[3] = base[3] + (fitTmp[3] - base[3]) * im
         out[4] = baseR * (1f - im)
+        if (info > 0f) {
+            // Information open: the picture sits at the very top, full width, square corners
+            fitRect(a, 0f, 0f, w, h * 0.55f, infoTmp)
+            infoTmp[1] = 0f
+            for (k in 0..3) out[k] = out[k] + (infoTmp[k] - out[k]) * info
+            out[4] = out[4] * (1f - info)
+        }
     }
 
     /** Where page i is drawn right now (x, y, w, h, corner), with open / close, drag, zoom, paging. */
@@ -335,10 +346,17 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
     }
 
+    fun setInfo(open: Boolean) {
+        infoJob[0]?.cancel()
+        infoJob[0] = scope.launch {
+            animate(info, if (open) 1f else 0f, animationSpec = tween(280, easing = ease)) { v, _ -> info = v }
+        }
+    }
+
     // Back button / back gesture
     SideEffect {
         controller.viewerBackProgress = { p, fromLeft ->
-            if (!closing && !busy) {
+            if (!closing && !busy && info < 0.01f) {
                 dScale = 1f - 0.25f * p
                 dX = (if (fromLeft) 1f else -1f) * p * with(density) { 28.dp.toPx() }
                 dY = p * with(density) { 20.dp.toPx() }
@@ -355,7 +373,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
             }
         }
-        controller.viewerBackCommit = { close() }
+        controller.viewerBackCommit = { if (info > 0.5f) setInfo(false) else close() }
     }
 
     /** Settles the pages after a sideways drag: to the next / previous photo, or back. */
@@ -422,8 +440,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
 
     val openAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
     val fadeDrag = 1f - (dP * 4f).coerceIn(0f, 1f)
-    val chromeAlpha = openAlpha * (1f - im) * fadeDrag * (1f - scrubP)
-    val barAlpha = openAlpha * (1f - im) * fadeDrag
+    val chromeAlpha = openAlpha * (1f - im) * fadeDrag * (1f - scrubP) * (1f - info)
+    val barAlpha = openAlpha * (1f - im) * fadeDrag * (1f - info)
 
     @Composable
     fun Glyph(icon: ImageVector, size: Dp = iconSize, shift: Dp = 0.dp) {
@@ -539,7 +557,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                 val ev = awaitPointerEvent()
                                 val pressed = ev.changes.count { it.pressed }
                                 if (pressed == 0) break
-                                if (pressed >= 2 && mode != 3) {
+                                if (pressed >= 2 && mode != 3 && info < 0.05f) {
                                     // A second finger: pinch. Undo what the first one was doing.
                                     pageOff = 0f
                                     dX = 0f; dY = 0f; dScale = 1f; dP = 0f
@@ -562,8 +580,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     total += delta
                                     if (total.getDistance() > slop) {
                                         mode = if (zoom > 1.02f) 3
-                                        else if (abs(total.x) > abs(total.y)) 1
-                                        else if (total.y > 0f) 2 else 4
+                                        else if (abs(total.x) > abs(total.y)) (if (info > 0.5f) 4 else 1)
+                                        else if (total.y > 0f) (if (info > 0.5f) 6 else 2)
+                                        else (if (info > 0.5f) 4 else 5)
                                         px = total.x
                                         py = total.y
                                     } else continue
@@ -590,19 +609,33 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                         applyTransform(ch.position, delta, 1f, w, h)
                                         ch.consume()
                                     }
+                                    5 -> {
+                                        info = (-py / (0.35f * h)).coerceIn(0f, 1f)
+                                        ch.consume()
+                                    }
+                                    6 -> {
+                                        info = (1f + py / (0.35f * h)).coerceIn(0f, 1f)
+                                        ch.consume()
+                                    }
                                 }
                             }
                             when (mode) {
                                 1 -> endPage(tracker.calculateVelocity().x, w)
                                 2 -> endDismiss(tracker.calculateVelocity().y)
+                                5 -> setInfo(info > 0.3f || tracker.calculateVelocity().y < -with(density) { 900.dp.toPx() })
+                                6 -> setInfo(!(info < 0.7f || tracker.calculateVelocity().y > with(density) { 900.dp.toPx() }))
                             }
                         }
                     }
                     .pointerInput(req) {
                         detectTapGestures(
-                            onTap = { if (!closing && t >= 1f && !busy) immersive = !immersive },
+                            onTap = {
+                                if (!closing && t >= 1f && !busy) {
+                                    if (info > 0.5f) setInfo(false) else immersive = !immersive
+                                }
+                            },
                             onDoubleTap = { p ->
-                                if (closing || t < 1f || busy) return@detectTapGestures
+                                if (closing || t < 1f || busy || info > 0.05f) return@detectTapGestures
                                 if (immersive) {
                                     immersive = false
                                 } else {
@@ -730,10 +763,54 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     horizontalPadding = 4.dp
                 ) {
                     for (icon in listOf(ViewerHeartIcon, ViewerInfoIcon, ViewerAdjustIcon)) {
-                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Glyph(icon) }
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .then(
+                                    if (icon === ViewerInfoIcon) Modifier.pointerInput(Unit) {
+                                        detectTapGestures { if (!closing && t >= 1f) setInfo(true) }
+                                    } else Modifier
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) { Glyph(icon) }
                     }
                 }
                 GlassButton(Modifier.size(btn.dp), onClick = { /* delete comes later */ }) { Glyph(ViewerDeleteIcon) }
+            }
+        }
+
+        // File information (blank for now), sliding up under the picture
+        if (info > 0.01f) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.45f)
+                    .graphicsLayer {
+                        translationY = (1f - info) * size.height
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                        clip = true
+                    }
+                    .drawBehind { drawRect(bgBase) }
+                    .pointerInput(Unit) {
+                        var total = 0f
+                        androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                            onDragStart = { total = 0f },
+                            onDragEnd = { if (total > 60.dp.toPx()) setInfo(false) },
+                            onDragCancel = { },
+                            onVerticalDrag = { c, dy -> total += dy; c.consume() }
+                        )
+                    }
+            ) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 10.dp)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .drawBehind { drawRoundRect(fg.copy(alpha = 0.2f), cornerRadius = CornerRadius(2.dp.toPx())) }
+                )
             }
         }
 

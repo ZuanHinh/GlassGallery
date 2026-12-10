@@ -50,6 +50,7 @@ object DockSettings {
     const val DEFAULT_DEBUG_HUD = 0
     const val DEFAULT_TOUCH_DOTS = 0
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
+    const val DEFAULT_VIEWER_HAPTIC_DND_PERCENT = 70
     const val DEFAULT_VIEWER_TIME_INSET_DP = 0
     const val DEFAULT_VIEWER_TIME_OFFSET_Y_DP = 0
     const val DEFAULT_VIEWER_BAR_THICK_DP = 4
@@ -261,6 +262,7 @@ object DockSettings {
     var viewerBarThickDp by mutableFloatStateOf(DEFAULT_VIEWER_BAR_THICK_DP.toFloat())
     var viewerBarThickScrubDp by mutableFloatStateOf(DEFAULT_VIEWER_BAR_THICK_SCRUB_DP.toFloat())
     var viewerStripCenter by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_CENTER.toFloat())
+    var viewerHapticDndPercent by mutableFloatStateOf(DEFAULT_VIEWER_HAPTIC_DND_PERCENT.toFloat())
     var viewerLineGapDp by mutableFloatStateOf(DEFAULT_VIEWER_LINE_GAP_DP.toFloat())
     var holdMenuBlurDp by mutableFloatStateOf(DEFAULT_HOLD_MENU_BLUR_V.toFloat())
     var holdMenuLightGray by mutableFloatStateOf(DEFAULT_HOLD_MENU_LIGHT_V.toFloat())
