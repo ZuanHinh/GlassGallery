@@ -90,6 +90,8 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.components.LiquidButton
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -861,13 +863,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
 }
 
 /**
- * The strip of every photo: the one in front is square, the others 3:4. Dragging moves a
- * position along the strip, and the photo at that position is always eased to the very middle.
+ * The strip of every photo, drawn straight from one position along the strip: the photo at that
+ * position is square and in the middle, the others 3:4. The finger moves the position 1:1, a
+ * flick lets it coast, and it always settles with a photo exactly in the middle.
  */
 @Composable
 private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, modifier: Modifier) {
     val h = DockSettings.viewerStripHeightDp
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = index)
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val last = (req.count - 1).coerceAtLeast(0)
@@ -875,14 +877,37 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
     val pick by rememberUpdatedState(onPick)
     var active by remember { mutableStateOf(false) }
     var virt by remember { mutableFloatStateOf(index.toFloat()) }
-    val flingJob = remember { arrayOfNulls<Job>(1) }
+    var wpx by remember { mutableFloatStateOf(0f) }
+    val job = remember { arrayOfNulls<Job>(1) }
     val lastPicked = remember { IntArray(1) { index } }
-    val slotPx = with(density) { (h * 0.75f + DockSettings.viewerStripGapDp).dp.toPx() }
-    LaunchedEffect(index) {
-        lastPicked[0] = index
-        if (!active) virt = index.toFloat()
+    val hPx = with(density) { h.dp.toPx() }
+    val gapPx = with(density) { DockSettings.viewerStripGapDp.dp.toPx() }
+    val slotPx = hPx * 0.75f + gapPx
+    val radius = with(density) { 4.dp.toPx() }
+    val cx = remember { FloatArray(32) }
+    val cw = remember { FloatArray(32) }
+    val reach = 14
+    val shapePath = remember { Path() }
+
+    /** Fills [cx] / [cw] for the photos around the position; returns the index of entry 0. */
+    fun layoutItems(): Int {
+        val k = kotlin.math.floor(virt).toInt()
+        val first = k - reach
+        val n = 2 * reach + 2
+        for (j in 0 until n) {
+            val d = abs((first + j) - virt)
+            cw[j] = hPx * (0.75f + 0.25f * max(0f, 1f - d))
+        }
+        cx[reach] = 0f
+        for (j in reach + 1 until n) cx[j] = cx[j - 1] + (cw[j - 1] + cw[j]) / 2f + gapPx
+        for (j in reach - 1 downTo 0) cx[j] = cx[j + 1] - (cw[j] + cw[j + 1]) / 2f - gapPx
+        val f = virt - k
+        val ref = cx[reach] + f * (cx[reach + 1] - cx[reach])
+        for (j in 0 until n) cx[j] = wpx / 2f + cx[j] - ref
+        return first
     }
-    /** The photo at the dragged position comes to the front (and ticks). */
+
+    /** The photo at the position comes to the front (and ticks). */
     fun follow() {
         val n = virt.roundToInt().coerceIn(0, last)
         if (n != lastPicked[0]) {
@@ -893,138 +918,141 @@ private fun Filmstrip(req: ViewerRequest, index: Int, onPick: (Int) -> Unit, mod
             }
         }
     }
-    BoxWithConstraints(modifier.height(h.dp)) {
-        val pad = ((maxWidth - h.dp) / 2f).coerceAtLeast(0.dp)
-        // Every frame: ease the front photo to the exact middle of the strip
-        LaunchedEffect(state) {
-            while (true) {
-                androidx.compose.runtime.withFrameNanos { }
-                val info = state.layoutInfo
-                if (info.visibleItemsInfo.isEmpty()) continue
-                val c = info.viewportSize.width / 2f
-                val tgt = if (active) virt.roundToInt().coerceIn(0, last) else currentIndex
-                val it = info.visibleItemsInfo.firstOrNull { x -> x.index == tgt }
-                if (it == null) {
-                    state.scrollToItem(tgt)
-                } else {
-                    val d = it.offset + it.size / 2f - c
-                    if (abs(d) > 0.5f) state.dispatchRawDelta(if (abs(d) < 2f) d else d * 0.4f)
-                }
-            }
+
+    // Another photo chosen elsewhere (swiping the big picture): slide the strip to it
+    LaunchedEffect(index) {
+        lastPicked[0] = index
+        if (!active) {
+            animate(virt, index.toFloat(), animationSpec = spring(dampingRatio = 1f, stiffness = 400f)) { x, _ -> virt = x }
         }
-        LazyRow(
-            state = state,
-            userScrollEnabled = false,
-            contentPadding = PaddingValues(horizontal = pad),
-            horizontalArrangement = Arrangement.spacedBy(DockSettings.viewerStripGapDp.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val slop = viewConfiguration.touchSlop
-                        val tracker = VelocityTracker()
-                        tracker.addPosition(down.uptimeMillis, down.position)
-                        var dragging = false
-                        var moved = 0f
-                        while (true) {
-                            val ev = awaitPointerEvent()
-                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!ch.pressed) break
-                            tracker.addPosition(ch.uptimeMillis, ch.position)
-                            val dx = ch.position.x - ch.previousPosition.x
-                            if (!dragging) {
-                                moved += dx
-                                if (abs(moved) > slop) {
-                                    dragging = true
-                                    flingJob[0]?.cancel()
-                                    active = true
-                                }
-                            }
-                            if (dragging) {
-                                var dv = -dx * DockSettings.viewerStripSensPercent / 100f / slotPx
-                                // Past either end it pulls back (rubber band)
-                                if ((virt <= 0f && dv < 0f) || (virt >= last && dv > 0f)) dv *= 0.4f
-                                else if (virt < 0f || virt > last) dv *= if ((virt < 0f) == (dv > 0f)) 1f else 0.4f
-                                virt += dv
-                                follow()
-                                ch.consume()
-                            }
-                        }
-                        if (dragging) {
-                            val v = -tracker.calculateVelocity().x * DockSettings.viewerStripSensPercent / 100f *
-                                DockSettings.viewerStripFlingPercent / 100f / slotPx
-                            flingJob[0] = scope.launch {
-                                // Coasts on: fast at first, slower and slower, then stops
-                                if (virt in 0f..last.toFloat() && abs(v) > 0.2f) {
-                                    androidx.compose.animation.core.AnimationState(virt, v).animateDecay(
-                                        androidx.compose.animation.core.exponentialDecay<Float>(
-                                            DockSettings.viewerStripFrictionPercent / 100f
-                                        )
-                                    ) {
-                                        virt = value
-                                        follow()
-                                        if (value < 0f || value > last) {
-                                            virt = value.coerceIn(-0.6f, last + 0.6f)
-                                            cancelAnimation()
-                                        }
-                                    }
-                                }
-                                // Stretched past an end: bounce back
-                                val inside = virt.coerceIn(0f, last.toFloat())
-                                if (virt != inside) {
-                                    animate(virt, inside, animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f)) { x, _ ->
-                                        virt = x
-                                        follow()
-                                    }
-                                }
-                                virt = virt.roundToInt().coerceIn(0, last).toFloat()
-                                active = false
-                            }
-                        }
-                    }
-                }
-                .graphicsLayer {
-                    val maxOver = 90.dp.toPx()
-                    val out = virt - virt.coerceIn(0f, last.toFloat())
-                    translationX = (-out * slotPx * 0.5f).coerceIn(-maxOver, maxOver)
-                }
-        ) {
-            items(req.count, key = { it }) { i ->
-                val cur = i == index
-                val w by androidx.compose.animation.core.animateDpAsState((if (cur) h else h * 0.75f).dp, tween(140))
-                LaunchedEffect(i) { req.ensureThumb(i) }
-                Box(
-                    Modifier
-                        .width(w)
-                        .height(h.dp)
-                        .graphicsLayer {
-                            shape = RoundedCornerShape(4.dp)
-                            clip = true
-                        }
-                        .drawBehind {
-                            val img = req.thumb(i)
-                            if (img == null) {
-                                drawRect(Color.Gray.copy(alpha = 0.25f))
-                            } else {
-                                val scale = max(size.width / img.width, size.height / img.height)
-                                val sw = (size.width / scale).roundToInt().coerceIn(1, img.width)
-                                val sh = (size.height / scale).roundToInt().coerceIn(1, img.height)
-                                drawImage(
-                                    img,
-                                    IntOffset((img.width - sw) / 2, (img.height - sh) / 2), IntSize(sw, sh),
-                                    IntOffset.Zero,
-                                    IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
-                                    filterQuality = FilterQuality.Low
-                                )
-                            }
-                        }
-                        .pointerInput(i) { detectTapGestures { pick(i) } }
-                )
+    }
+    // Small pictures for the photos near the middle
+    LaunchedEffect(Unit) {
+        snapshotFlow { virt.roundToInt() }.collectLatest { n ->
+            kotlinx.coroutines.delay(50)
+            coroutineScope {
+                for (i in (n - 12).coerceAtLeast(0)..(n + 12).coerceAtMost(last)) launch { req.ensureThumb(i) }
             }
         }
     }
+
+    Box(
+        modifier
+            .height(h.dp)
+            .onSizeChanged { wpx = it.width.toFloat() }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val slop = viewConfiguration.touchSlop
+                    val tracker = VelocityTracker()
+                    tracker.addPosition(down.uptimeMillis, down.position)
+                    var dragging = false
+                    var moved = 0f
+                    var upPos = down.position
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        upPos = ch.position
+                        if (!ch.pressed) break
+                        tracker.addPosition(ch.uptimeMillis, ch.position)
+                        val dx = ch.position.x - ch.previousPosition.x
+                        if (!dragging) {
+                            moved += dx
+                            if (abs(moved) > slop) {
+                                dragging = true
+                                job[0]?.cancel()
+                                active = true
+                            }
+                        }
+                        if (dragging) {
+                            var dv = -dx * DockSettings.viewerStripSensPercent / 100f / slotPx
+                            // Past either end it pulls back (rubber band)
+                            if ((virt <= 0f && dv < 0f) || (virt >= last && dv > 0f)) dv *= 0.4f
+                            virt += dv
+                            follow()
+                            ch.consume()
+                        }
+                    }
+                    if (!dragging) {
+                        // A tap on a small picture: go there
+                        if (abs(upPos.x - down.position.x) <= slop) {
+                            val first = layoutItems()
+                            var hit = -1
+                            for (j in 0 until 2 * reach + 2) {
+                                if (abs(down.position.x - cx[j]) <= cw[j] / 2f) hit = first + j
+                            }
+                            if (hit in 0..last && hit != currentIndex) {
+                                job[0]?.cancel()
+                                job[0] = scope.launch {
+                                    active = true
+                                    animate(virt, hit.toFloat(), animationSpec = spring(dampingRatio = 1f, stiffness = 400f)) { x, _ ->
+                                        virt = x
+                                        follow()
+                                    }
+                                    active = false
+                                }
+                            }
+                        }
+                    } else {
+                        val v = -tracker.calculateVelocity().x * DockSettings.viewerStripSensPercent / 100f *
+                            DockSettings.viewerStripFlingPercent / 100f / slotPx
+                        job[0] = scope.launch {
+                            // Coasts on: fast at first, slower and slower, then stops
+                            if (virt in 0f..last.toFloat() && abs(v) > 0.2f) {
+                                androidx.compose.animation.core.AnimationState(virt, v).animateDecay(
+                                    androidx.compose.animation.core.exponentialDecay<Float>(
+                                        DockSettings.viewerStripFrictionPercent / 100f
+                                    )
+                                ) {
+                                    virt = value
+                                    follow()
+                                    if (value < 0f || value > last) {
+                                        virt = value.coerceIn(-0.6f, last + 0.6f)
+                                        cancelAnimation()
+                                    }
+                                }
+                            }
+                            // Stretched past an end, or between two photos: settle with one in the middle
+                            val target = virt.roundToInt().coerceIn(0, last).toFloat()
+                            animate(virt, target, animationSpec = spring(dampingRatio = 0.8f, stiffness = 350f)) { x, _ ->
+                                virt = x
+                                follow()
+                            }
+                            active = false
+                        }
+                    }
+                }
+            }
+            .drawBehind {
+                if (wpx <= 0f) return@drawBehind
+                val first = layoutItems()
+                for (j in 0 until 2 * reach + 2) {
+                    val i = first + j
+                    if (i < 0 || i > last) continue
+                    val x0 = cx[j] - cw[j] / 2f
+                    if (x0 > size.width || x0 + cw[j] < 0f) continue
+                    val img = req.thumb(i)
+                    shapePath.reset()
+                    shapePath.addRoundRect(RoundRect(x0, 0f, x0 + cw[j], size.height, CornerRadius(radius)))
+                    clipPath(shapePath) {
+                        if (img == null) {
+                            drawRect(Color.Gray.copy(alpha = 0.25f), Offset(x0, 0f), androidx.compose.ui.geometry.Size(cw[j], size.height))
+                        } else {
+                            val scale = max(cw[j] / img.width, size.height / img.height)
+                            val sw = (cw[j] / scale).roundToInt().coerceIn(1, img.width)
+                            val sh = (size.height / scale).roundToInt().coerceIn(1, img.height)
+                            drawImage(
+                                img,
+                                IntOffset((img.width - sw) / 2, (img.height - sh) / 2), IntSize(sw, sh),
+                                IntOffset(x0.roundToInt(), 0),
+                                IntSize(cw[j].roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+                                filterQuality = FilterQuality.Low
+                            )
+                        }
+                    }
+                }
+            }
+    )
 }
 
 /** The biggest rectangle of this width / height ratio that fits the given area, centred in it. */
