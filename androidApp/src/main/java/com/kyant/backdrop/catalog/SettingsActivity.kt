@@ -777,6 +777,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_OVERSCROLL_SENSITIVITY, 20, 200, "%"
         ),
         SettingSpec(
+            KEY_SHARP10,
+            AppStrings.pick("Độ nét ảnh khi 10 ảnh/hàng", "Photo sharpness at 10 per row"),
+            AppStrings.pick("nét 10 ảnh", "sharp 10"),
+            AppStrings.pick("Độ phân giải ảnh nhỏ so với ô, tính theo %. 100% là vừa khít ô, càng cao càng nét nhưng tốn bộ nhớ hơn. Áp dụng cho ảnh mới tải: tắt hẳn app rồi mở lại để ảnh cũ nét theo.", "Thumbnail resolution compared to its cell, in %. 100% matches the cell; higher is sharper but uses more memory. Applies to newly loaded photos: close the app fully and reopen so the old ones update."),
+            DockSettings.DEFAULT_THUMB_SHARP10, 100, 400, "%"
+        ),
+        SettingSpec(
+            KEY_SHARP20,
+            AppStrings.pick("Độ nét ảnh khi 20 ảnh/hàng", "Photo sharpness at 20 per row"),
+            AppStrings.pick("nét 20 ảnh", "sharp 20"),
+            AppStrings.pick("Độ phân giải ảnh nhỏ so với ô, tính theo %. 100% là vừa khít ô, càng cao càng nét nhưng tốn bộ nhớ hơn. Áp dụng cho ảnh mới tải: tắt hẳn app rồi mở lại để ảnh cũ nét theo.", "Thumbnail resolution compared to its cell, in %. 100% matches the cell; higher is sharper but uses more memory. Applies to newly loaded photos: close the app fully and reopen so the old ones update."),
+            DockSettings.DEFAULT_THUMB_SHARP20, 100, 400, "%"
+        ),
+        SettingSpec(
             KEY_PINCH_DURATION,
             AppStrings.pick("Thời gian đổi lưới khi thu phóng", "Zoom animation duration"),
             AppStrings.pick("thời gian zoom", "zoom time"),
@@ -910,7 +924,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Lưới ảnh", "Photo grid"),
             AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
             listOf(
-                KEY_PINCH_SENSITIVITY, KEY_OVERSCROLL_SENSITIVITY,
+                KEY_PINCH_SENSITIVITY, KEY_OVERSCROLL_SENSITIVITY, KEY_SHARP10, KEY_SHARP20,
                 KEY_PILL_WEIGHT, KEY_PILL_RADIUS
             )
         ),
@@ -1122,6 +1136,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_PINCH_SENSITIVITY = "pinch_sensitivity"
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
         const val KEY_PINCH_DURATION = "pinch_duration_ms"
+        const val KEY_SHARP10 = "thumb_sharp10_pct"
+        const val KEY_SHARP20 = "thumb_sharp20_pct"
         const val KEY_PINCH_X1 = "pinch_curve_x1"
         const val KEY_PINCH_Y1 = "pinch_curve_y1"
         const val KEY_PINCH_X2 = "pinch_curve_x2"

@@ -582,8 +582,8 @@ private fun thumbEdge(level: Int) = when (level) {
     0 -> fullWidthPx
     1 -> (fullWidthPx / 3f * 1.1f).roundToInt()
     2 -> (fullWidthPx / 5f * 1.1f).roundToInt()
-    3 -> (fullWidthPx / 10f * 1.15f).roundToInt()
-    else -> (fullWidthPx / 20f * 1.2f).roundToInt()
+    3 -> (fullWidthPx / 10f * DockSettings.thumbSharp10 / 100f).roundToInt()
+    else -> (fullWidthPx / 20f * DockSettings.thumbSharp20 / 100f).roundToInt()
 }
 
 /** Corner radius (dp) of the photos: adjustable for 1/3/5 per row, none from 10 per row. */

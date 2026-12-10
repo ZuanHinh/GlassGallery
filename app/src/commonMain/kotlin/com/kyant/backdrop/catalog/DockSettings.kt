@@ -111,6 +111,8 @@ object DockSettings {
     const val DEFAULT_VIEWER_REFRACTION_PERCENT = 100
     const val DEFAULT_VIEWER_HIGHLIGHT_PERCENT = 100
     const val DEFAULT_VIEWER_OPEN_MS = 350
+    const val DEFAULT_THUMB_SHARP10 = 150
+    const val DEFAULT_THUMB_SHARP20 = 180
     const val DEFAULT_HOLD_MARGIN_DP = 36
     const val DEFAULT_HOLD_RADIUS_DP = 12
     const val DEFAULT_THUMB_BLUR_DP = 8
@@ -215,6 +217,8 @@ object DockSettings {
     var hapticStrengthPercent by mutableFloatStateOf(DEFAULT_HAPTIC_STRENGTH_PERCENT.toFloat())
     var overscrollSensitivityPercent by mutableFloatStateOf(DEFAULT_OVERSCROLL_SENSITIVITY.toFloat())
     /** How long changing the grid takes after you let go (ms), and its cubic-bezier curve (percent). */
+    var thumbSharp10 by mutableFloatStateOf(DEFAULT_THUMB_SHARP10.toFloat())
+    var thumbSharp20 by mutableFloatStateOf(DEFAULT_THUMB_SHARP20.toFloat())
     var pinchDurationMs by mutableFloatStateOf(DEFAULT_PINCH_DURATION_MS.toFloat())
     var pinchCurveX1 by mutableFloatStateOf(DEFAULT_PINCH_X1.toFloat())
     var pinchCurveY1 by mutableFloatStateOf(DEFAULT_PINCH_Y1.toFloat())

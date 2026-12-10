@@ -115,6 +115,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.pinchDurationMs = prefs.getInt(
             SettingsActivity.KEY_PINCH_DURATION, DockSettings.DEFAULT_PINCH_DURATION_MS
         ).toFloat()
+        DockSettings.thumbSharp10 = prefs.getInt(SettingsActivity.KEY_SHARP10, DockSettings.DEFAULT_THUMB_SHARP10).toFloat()
+        DockSettings.thumbSharp20 = prefs.getInt(SettingsActivity.KEY_SHARP20, DockSettings.DEFAULT_THUMB_SHARP20).toFloat()
         for (c in AnimCurves.all) {
             c.x1 = prefs.getInt(c.keyX1, c.x1d).toFloat()
             c.y1 = prefs.getInt(c.keyY1, c.y1d).toFloat()
