@@ -336,3 +336,35 @@ internal val ViewerPauseIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** "clear" (an X). */
+internal val ViewerClearIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerClearIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M130 104L256 230L382 104L408 130L282 256L408 382L382 408L256 282L130 408L104 382L230 256L104 130Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "check mark". */
+internal val ViewerCheckIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerCheckIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M92 272L126 238L208 320L386 142L420 176L208 388Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}

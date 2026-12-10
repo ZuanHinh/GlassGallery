@@ -40,6 +40,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -125,6 +129,18 @@ interface ViewerVideo {
     fun Content(modifier: Modifier)
 }
 
+/** The lines of the file-information panel. */
+class ViewerDetails(
+    /** e.g. "Lúc 04:29 Thứ Năm, ngày 9 tháng 8, 2012". */
+    val dateLine: String,
+    /** File name without the extension. */
+    val name: String,
+    /** Camera make and model, or null when the file has none. */
+    val camera: String?,
+    /** e.g. "JPEG". */
+    val format: String
+)
+
 /** What the viewer needs to open the library at one photo (filled in by the photo grid). */
 class ViewerRequest(
     val index: Int,
@@ -149,7 +165,10 @@ class ViewerRequest(
     val cellOf: (Int) -> FloatArray?,
     val video: (Int) -> ViewerVideo?,
     /** Short physical vibration, strength 0..100. */
-    val haptic: (Float) -> Unit
+    val haptic: (Float) -> Unit,
+    val details: suspend (Int) -> ViewerDetails? = { null },
+    val caption: (Int) -> String = { "" },
+    val saveCaption: (Int, String) -> Unit = { _, _ -> }
 )
 
 private fun two(n: Long) = if (n < 10) "0$n" else n.toString()
@@ -187,6 +206,15 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     // The file information panel: 0 = closed, 1 = open
     var info by remember(req) { mutableFloatStateOf(0f) }
     val infoJob = remember(req) { arrayOfNulls<Job>(1) }
+    val focusManager = LocalFocusManager.current
+    var editing by remember(req) { mutableStateOf(false) }
+    var savedCaption by remember(req, index) { mutableStateOf(req.caption(index)) }
+    var draftCaption by remember(req, index) { mutableStateOf(savedCaption) }
+    var details by remember(req, index) { mutableStateOf<ViewerDetails?>(null) }
+    LaunchedEffect(req, index, info > 0.01f) {
+        if (info > 0.01f && details == null) details = req.details(index)
+    }
+    val editP by animateFloatAsState(if (editing) 1f else 0f, tween(180))
     val pageJob = remember(req) { arrayOfNulls<Job>(1) }
     val pageDir = remember(req) { IntArray(1) }
     var closeCell by remember(req) { mutableStateOf<FloatArray?>(null) }
@@ -299,9 +327,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         out[3] = base[3] + (fitTmp[3] - base[3]) * im
         out[4] = baseR * (1f - im)
         if (info > 0f) {
-            // Information open: the picture sits at the very top, full width, square corners
-            fitRect(a, 0f, 0f, w, h * 0.55f, infoTmp)
-            infoTmp[1] = 0f
+            // Information open: the picture is centred in the upper half, square corners
+            fitRect(a, 0f, 0f, w, h * 0.5f, infoTmp)
             for (k in 0..3) out[k] = out[k] + (infoTmp[k] - out[k]) * info
             out[4] = out[4] * (1f - info)
         }
@@ -348,6 +375,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     }
 
     fun setInfo(open: Boolean) {
+        if (!open && editing) { draftCaption = savedCaption; focusManager.clearFocus(); editing = false }
         infoJob[0]?.cancel()
         infoJob[0] = scope.launch {
             animate(info, if (open) 1f else 0f, animationSpec = tween(280, easing = ease)) { v, _ -> info = v }
@@ -441,14 +469,15 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
 
     val openAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
     val fadeDrag = 1f - (dP * 4f).coerceIn(0f, 1f)
-    val chromeAlpha = openAlpha * (1f - im) * fadeDrag * (1f - scrubP) * (1f - info)
+    val chromeAlpha = openAlpha * (1f - im) * fadeDrag * (1f - scrubP)
+    val topAlpha = chromeAlpha * ((1f - info) + info * editP)
     val barAlpha = openAlpha * (1f - im) * fadeDrag * (1f - info)
 
     @Composable
-    fun Glyph(icon: ImageVector, size: Dp = iconSize, shift: Dp = 0.dp) {
+    fun Glyph(icon: ImageVector, size: Dp = iconSize, shift: Dp = 0.dp, tint: Color = fg) {
         Box(
             Modifier.offset(x = shift).size(size).paint(
-                rememberVectorPainter(icon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
+                rememberVectorPainter(icon), colorFilter = ColorFilter.tint(tint), contentScale = ContentScale.Fit
             )
         )
     }
@@ -694,17 +723,24 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
 
         // Top row: back, date / place, more
-        if (chromeAlpha > 0.01f) Row(
+        if (topAlpha > 0.01f) Row(
             Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-                .graphicsLayer { alpha = chromeAlpha },
+                .graphicsLayer { alpha = topAlpha },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassButton(Modifier.size(btn.dp), onClick = { close() }) { Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp, (-1).dp) }
+            GlassButton(
+                Modifier.size(btn.dp),
+                onClick = {
+                    if (editing) { draftCaption = savedCaption; focusManager.clearFocus() } else close()
+                }
+            ) {
+                if (editing) Glyph(ViewerClearIcon) else Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp, (-1).dp)
+            }
             GlassButton(
                 Modifier.width(DockSettings.viewerPillWidthDp.dp).height(btn.dp),
                 onClick = { },
@@ -728,7 +764,115 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     )
                 }
             }
-            GlassButton(Modifier.size(btn.dp), onClick = { /* the menu comes later */ }) { Glyph(EllipsisIcon) }
+            GlassButton(
+                Modifier.size(btn.dp),
+                onClick = {
+                    if (editing) {
+                        savedCaption = draftCaption
+                        req.saveCaption(index, draftCaption)
+                        focusManager.clearFocus()
+                    }
+                }
+            ) {
+                if (editing) Glyph(ViewerCheckIcon, tint = Color(0xFF0A84FF)) else Glyph(EllipsisIcon)
+            }
+        }
+
+        // File information: the lower half of the screen, under the picture; the buttons stay on top
+        if (info > 0.01f) {
+            val gray2 = Color(0xFF8E8E93)
+            val blue = Color(0xFF0A84FF)
+            val card = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+            fun ts(c: Color, sz: Int, w: Int) =
+                TextStyle(c, sz.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.5f)
+                    .graphicsLayer { translationY = (1f - info) * size.height }
+                    .drawBehind { drawRect(bgBase) }
+                    .pointerInput(Unit) {
+                        var total = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { total = 0f },
+                            onDragEnd = { if (total > 60.dp.toPx()) setInfo(false) },
+                            onDragCancel = { },
+                            onVerticalDrag = { c, dy -> total += dy; c.consume() }
+                        )
+                    }
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomInset + 16.dp + btn.dp + 12.dp)
+                ) {
+                    // Caption
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(26.dp.toPx())) }
+                            .padding(horizontal = 18.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (draftCaption.isEmpty()) {
+                            BasicText(AppStrings.pick("Thêm chú thích", "Add a Caption"), style = ts(gray2.copy(alpha = 0.7f), 19, 400))
+                        }
+                        BasicTextField(
+                            value = draftCaption,
+                            onValueChange = { draftCaption = it },
+                            singleLine = true,
+                            textStyle = ts(fg, 19, 400),
+                            cursorBrush = SolidColor(blue),
+                            modifier = Modifier.fillMaxWidth().onFocusChanged { editing = it.isFocused }
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    // Details
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(22.dp.toPx())) }
+                    ) {
+                        val d = details
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                BasicText(d?.dateLine ?: "", maxLines = 1, style = ts(fg, 17, 500))
+                                Spacer(Modifier.height(3.dp))
+                                BasicText(d?.name ?: "", maxLines = 1, style = ts(gray2, 16, 400))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, 17, 500))
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicText(
+                                d?.camera ?: AppStrings.pick("Không có thông tin máy ảnh", "No camera information"),
+                                maxLines = 1,
+                                style = ts(fg, 17, 500),
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (d != null && d.format.isNotEmpty()) {
+                                Spacer(Modifier.width(12.dp))
+                                Box(
+                                    Modifier
+                                        .drawBehind { drawRoundRect(gray2.copy(alpha = 0.18f), cornerRadius = CornerRadius(14.dp.toPx())) }
+                                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                                ) { BasicText(d.format, maxLines = 1, style = ts(fg, 14, 500)) }
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
+                        Spacer(Modifier.fillMaxWidth().height(64.dp))
+                    }
+                }
+            }
         }
 
         // Bottom: the strip of every photo, then share, three joined buttons, delete
@@ -740,7 +884,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 .padding(bottom = 16.dp)
                 .graphicsLayer { alpha = chromeAlpha }
         ) {
-            Filmstrip(
+            if (info < 0.5f) Filmstrip(
                 req = req,
                 index = index,
                 onPick = { i ->
@@ -749,8 +893,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         index = i
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
-            )
+                modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = (1f - info * 2f).coerceIn(0f, 1f) }
+            ) else Spacer(Modifier.fillMaxWidth().height(stripH.dp))
             Spacer(Modifier.height(10.dp))
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -778,40 +922,6 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     }
                 }
                 GlassButton(Modifier.size(btn.dp), onClick = { /* delete comes later */ }) { Glyph(ViewerDeleteIcon) }
-            }
-        }
-
-        // File information (blank for now), sliding up under the picture
-        if (info > 0.01f) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.45f)
-                    .graphicsLayer {
-                        translationY = (1f - info) * size.height
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                        clip = true
-                    }
-                    .drawBehind { drawRect(bgBase) }
-                    .pointerInput(Unit) {
-                        var total = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { total = 0f },
-                            onDragEnd = { if (total > 60.dp.toPx()) setInfo(false) },
-                            onDragCancel = { },
-                            onVerticalDrag = { c, dy -> total += dy; c.consume() }
-                        )
-                    }
-            ) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 10.dp)
-                        .width(36.dp)
-                        .height(4.dp)
-                        .drawBehind { drawRoundRect(fg.copy(alpha = 0.2f), cornerRadius = CornerRadius(2.dp.toPx())) }
-                )
             }
         }
 

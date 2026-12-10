@@ -1434,7 +1434,16 @@ actual fun PhotoGrid(
                 }
             },
             video = { i -> photos.getOrNull(i)?.let { ph -> if (ph.isVideo) AndroidViewerVideo(context, ph.uri) else null } },
-            haptic = { s -> hapticTick(context, s) }
+            haptic = { s -> hapticTick(context, s) },
+            details = { i -> photos.getOrNull(i)?.let { ph -> withContext(Dispatchers.IO) { viewerDetails(context, ph) } } },
+            caption = { i -> photos.getOrNull(i)?.let { captionPrefs(context).getString(captionKey(it), "") } ?: "" },
+            saveCaption = { i, text ->
+                photos.getOrNull(i)?.let { ph ->
+                    val e = captionPrefs(context).edit()
+                    if (text.isBlank()) e.remove(captionKey(ph)) else e.putString(captionKey(ph), text)
+                    e.apply()
+                }
+            }
         )
     }
 
@@ -2514,6 +2523,60 @@ private fun viewerDate(millis: Long): String {
         val names = java.text.DateFormatSymbols(java.util.Locale.ENGLISH).months
         if (older) "${names[m - 1]} $d $y" else "${names[m - 1]} $d"
     }
+}
+
+private fun captionPrefs(context: Context) = context.getSharedPreferences("gallery_captions", Context.MODE_PRIVATE)
+
+private fun captionKey(photo: Photo) = (if (photo.isVideo) "v" else "i") + photo.id
+
+/** The lines of the file-information panel for one photo or video. */
+private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
+    val c = Calendar.getInstance().apply { timeInMillis = photo.dateMillis }
+    val d = c.get(Calendar.DAY_OF_MONTH)
+    val m = c.get(Calendar.MONTH) + 1
+    val y = c.get(Calendar.YEAR)
+    val dateLine = if (AppStrings.vietnamese) {
+        val days = arrayOf("", "Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy")
+        "Lúc " + viewerTime(photo.dateMillis) + " " + days[c.get(Calendar.DAY_OF_WEEK)] + ", ngày $d tháng $m, $y"
+    } else {
+        val sym = java.text.DateFormatSymbols(java.util.Locale.ENGLISH)
+        val hour = c.get(Calendar.HOUR)
+        val h12 = if (hour == 0) 12 else hour
+        val ampm = if (c.get(Calendar.AM_PM) == Calendar.AM) "AM" else "PM"
+        sym.weekdays[c.get(Calendar.DAY_OF_WEEK)] + " \u2022 " + sym.shortMonths[m - 1] + " $d, $y \u2022 " +
+            h12 + ":" + "%02d".format(c.get(Calendar.MINUTE)) + " " + ampm
+    }
+    var name = ""
+    var mime = ""
+    try {
+        context.contentResolver.query(
+            photo.uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE), null, null, null
+        )?.use { cur ->
+            if (cur.moveToFirst()) {
+                name = cur.getString(0) ?: ""
+                mime = cur.getString(1) ?: ""
+            }
+        }
+    } catch (e: Throwable) { }
+    val dot = name.lastIndexOf('.')
+    val ext = if (dot > 0) name.substring(dot + 1) else ""
+    val baseName = if (dot > 0) name.substring(0, dot) else name
+    var format = mime.substringAfter('/', "").uppercase()
+    if (format.isEmpty() || format.startsWith("X-")) format = ext.uppercase()
+    var camera: String? = null
+    if (!photo.isVideo) {
+        try {
+            context.contentResolver.openInputStream(photo.uri)?.use {
+                val ex = android.media.ExifInterface(it)
+                val make = ex.getAttribute(android.media.ExifInterface.TAG_MAKE)?.trim().orEmpty()
+                val model = ex.getAttribute(android.media.ExifInterface.TAG_MODEL)?.trim().orEmpty()
+                val s = if (model.isEmpty()) make
+                else if (make.isNotEmpty() && !model.startsWith(make, ignoreCase = true)) "$make $model" else model
+                if (s.isNotEmpty()) camera = s
+            }
+        } catch (e: Throwable) { }
+    }
+    return ViewerDetails(dateLine, baseName, camera, format)
 }
 
 private fun viewerTime(millis: Long): String {
