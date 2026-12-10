@@ -1506,7 +1506,7 @@ actual fun PhotoGrid(
         holdJob[0]?.cancel()
         holdReleasing = true
         holdJob[0] = scope.launch {
-            animate(holdT, 0f, animationSpec = tween(DockSettings.holdCloseMs.toInt().coerceAtLeast(60), easing = AnimCurves.holdClose.easing())) { v, _ -> holdT = v }
+            animate(holdT, 0f, animationSpec = tween(AnimCurves.holdClose.durationMs, easing = AnimCurves.holdClose.easing())) { v, _ -> holdT = v }
             holdIdx = -1
             holdT = 0f
             holdReleasing = false
@@ -1596,7 +1596,7 @@ actual fun PhotoGrid(
         if (started) {
             hapticTick(context, DockSettings.viewerHapticDndPercent)
             touch.offX = 0f; touch.offY = 0f
-            scope.launch { animate(1f, 0f, animationSpec = tween(160, easing = AnimCurves.holdFade.easing())) { v, _ -> touch.dndFade = v } }
+            scope.launch { animate(1f, 0f, animationSpec = tween(AnimCurves.holdFade.durationMs, easing = AnimCurves.holdFade.easing())) { v, _ -> touch.dndFade = v } }
         } else {
             endHold()
             touch.onSettle()
@@ -2499,9 +2499,9 @@ private fun FastScrollThumb(scroller: FastScroller, modifier: Modifier = Modifie
         }
     }
     val alpha by androidx.compose.animation.core.animateFloatAsState(
-        if (scroller.visible) 1f else 0f, tween(220, easing = AnimCurves.scrollFade.easing())
+        if (scroller.visible) 1f else 0f, tween(AnimCurves.scrollFade.durationMs, easing = AnimCurves.scrollFade.easing())
     )
-    val width by androidx.compose.animation.core.animateDpAsState(if (dragging) 8.dp else 4.dp, tween(120, easing = AnimCurves.scrollWidth.easing()))
+    val width by androidx.compose.animation.core.animateDpAsState(if (dragging) 8.dp else 4.dp, tween(AnimCurves.scrollWidth.durationMs, easing = AnimCurves.scrollWidth.easing()))
     if (alpha <= 0.01f) return
     Box(modifier.fillMaxSize()) {
         Box(

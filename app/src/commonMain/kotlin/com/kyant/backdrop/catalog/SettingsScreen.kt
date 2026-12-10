@@ -176,28 +176,9 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        g?.curveSets?.forEach { (title, keys) ->
-                            val ks = keys.mapNotNull { k -> specs.firstOrNull { it.key == k } }
-                            if (ks.size == 4) {
-                                BasicText(
-                                    title,
-                                    modifier = Modifier.padding(top = 28.dp, bottom = 4.dp),
-                                    style = TextStyle(textColor, 18.sp, fontFamily = bold)
-                                )
-                                CurvePad(
-                                    specs = ks,
-                                    values = values,
-                                    onChange = onChange,
-                                    padColor = rowColor,
-                                    lineColor = textColor,
-                                    accent = accent,
-                                    textColor = textColor,
-                                    font = regular
-                                )
-                            }
-                        }
                         val groupSpecs = g?.keys.orEmpty().mapNotNull { k -> specs.firstOrNull { it.key == k } }
-                        groupSpecs.forEach { spec ->
+                        @Composable
+                        fun SpecItem(spec: SettingSpec) {
                 val current = values[spec.key] ?: spec.default
                 Column(Modifier.padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -255,7 +236,30 @@ fun SettingsScreen(
                         style = TextStyle(textColor, 13.sp, fontFamily = regular)
                     )
                 }
-            }
+                                    }
+                        g?.curveSets?.forEach { (title, keys) ->
+                            val ks = keys.take(4).mapNotNull { k -> specs.firstOrNull { it.key == k } }
+                            if (ks.size == 4) {
+                                BasicText(
+                                    title,
+                                    modifier = Modifier.padding(top = 28.dp, bottom = 4.dp),
+                                    style = TextStyle(textColor, 18.sp, fontFamily = bold)
+                                )
+                                CurvePad(
+                                    specs = ks,
+                                    values = values,
+                                    onChange = onChange,
+                                    padColor = rowColor,
+                                    lineColor = textColor,
+                                    accent = accent,
+                                    textColor = textColor,
+                                    font = regular
+                                )
+                                keys.getOrNull(4)?.let { mk -> specs.firstOrNull { it.key == mk }?.let { SpecItem(it) } }
+                            }
+                        }
+                        groupSpecs.forEach { spec -> SpecItem(spec) }
+
                     }
                 }
 

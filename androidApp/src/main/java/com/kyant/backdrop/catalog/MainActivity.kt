@@ -120,6 +120,14 @@ class MainActivity : ComponentActivity() {
             c.y1 = prefs.getInt(c.keyY1, c.y1d).toFloat()
             c.x2 = prefs.getInt(c.keyX2, c.x2d).toFloat()
             c.y2 = prefs.getInt(c.keyY2, c.y2d).toFloat()
+            // Durations that used to be separate settings carry over until the new one is set
+            val old = when (c.id) {
+                "viewerOpen", "viewerClose" -> prefs.getInt(SettingsActivity.KEY_VIEWER_OPEN, c.msd)
+                "holdClose" -> prefs.getInt(SettingsActivity.KEY_HOLD_CLOSE, c.msd)
+                "dockColor", "dockIcon" -> prefs.getInt(SettingsActivity.KEY_COLOR_FADE, c.msd)
+                else -> c.msd
+            }
+            c.ms = prefs.getInt(c.keyMs, old).toFloat()
         }
         DockSettings.pinchCurveX1 = prefs.getInt(SettingsActivity.KEY_PINCH_X1, DockSettings.DEFAULT_PINCH_X1).toFloat()
         DockSettings.pinchCurveY1 = prefs.getInt(SettingsActivity.KEY_PINCH_Y1, DockSettings.DEFAULT_PINCH_Y1).toFloat()

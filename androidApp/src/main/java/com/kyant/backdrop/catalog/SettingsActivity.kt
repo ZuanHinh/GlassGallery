@@ -868,7 +868,13 @@ class SettingsActivity : ComponentActivity() {
             Triple(c.keyX2, "x2", c.x2d), Triple(c.keyY2, "y2", c.y2d)
         ).map { (k, n, d) ->
             SettingSpec(k, c.title + ": " + n, n, c.title + ": " + n, d, 0, 100, "")
-        }
+        } + SettingSpec(
+            c.keyMs,
+            c.title + ": " + AppStrings.pick("thời lượng", "duration"),
+            AppStrings.pick("thời lượng", "duration"),
+            AppStrings.pick("Thời gian chạy của animation này.", "How long this animation takes."),
+            c.msd, 40, 3000, "ms"
+        )
     }
 
     private fun buildGroups() = listOf(
@@ -876,14 +882,14 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
             AppStrings.pick("Mỗi animation có một đường cong riêng: trình xem ảnh, ấn giữ, tiêu đề, dock, thanh cuộn", "Every animation has its own curve: viewer, hold, header, dock, scroll bar"),
             emptyList(),
-            curveSets = AnimCurves.all.map { it.title to listOf(it.keyX1, it.keyY1, it.keyX2, it.keyY2) }
+            curveSets = AnimCurves.all.map { it.title to listOf(it.keyX1, it.keyY1, it.keyX2, it.keyY2, it.keyMs) }
         ),
         SettingsGroup(
             AppStrings.pick("Thanh dock", "Dock"),
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
             listOf(
                 KEY_DOCK_TRANSPARENCY, KEY_V_DOCK_LIGHT, KEY_V_DOCK_DARK, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE,
-                KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_COLOR_FADE, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
+                KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
             )
         ),
         SettingsGroup(
@@ -904,22 +910,22 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Lưới ảnh", "Photo grid"),
             AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
             listOf(
-                KEY_PINCH_SENSITIVITY, KEY_PINCH_DURATION, KEY_OVERSCROLL_SENSITIVITY,
+                KEY_PINCH_SENSITIVITY, KEY_OVERSCROLL_SENSITIVITY,
                 KEY_PILL_WEIGHT, KEY_PILL_RADIUS
             )
         ),
         SettingsGroup(
             AppStrings.pick("Ấn giữ ảnh", "Press and hold"),
             AppStrings.pick("Độ phóng to, độ tối xung quanh, rung, thời gian giữ, bo góc", "Zoom, dimming, shake, press time, corner radius"),
-            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_MS, KEY_HOLD_OPEN, KEY_HOLD_CLOSE, KEY_HOLD_RADIUS,
+            listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_MS, KEY_HOLD_RADIUS,
                 KEY_HOLD_MENU_BLUR, KEY_HOLD_MENU_LIGHT, KEY_HOLD_MENU_DARK, KEY_HOLD_DRAG_RESIST, KEY_HOLD_DRAG_SPEED,
-                KEY_HOLD_MENU_HL, KEY_HOLD_MENU_ANGLE, KEY_HOLD_MENU_REFRACT, KEY_HOLD_RET_MS)
+                KEY_HOLD_MENU_HL, KEY_HOLD_MENU_ANGLE, KEY_HOLD_MENU_REFRACT)
         ),
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
-                KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT, KEY_VIEWER_OPEN,
+                KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT,
                 KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB)
         ),
         SettingsGroup(
@@ -935,19 +941,19 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Đường cong ấn giữ", "Hold curve"),
             AppStrings.pick("Kéo hai chấm để chỉnh animation phóng / thu ảnh khi ấn giữ", "Drag two dots to shape the hold open / close animation"),
-            emptyList(),
+            listOf(KEY_HOLD_OPEN),
             curveKeys = listOf(KEY_HOLD_X1, KEY_HOLD_Y1, KEY_HOLD_X2, KEY_HOLD_Y2)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong quay về", "Return curve"),
             AppStrings.pick("Kéo hai chấm để chỉnh animation ảnh bay về chỗ cũ sau kéo thả", "Drag two dots to shape the photo's flight back after drag and drop"),
-            emptyList(),
+            listOf(KEY_HOLD_RET_MS),
             curveKeys = listOf(KEY_HOLD_RET_X1, KEY_HOLD_RET_Y1, KEY_HOLD_RET_X2, KEY_HOLD_RET_Y2)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong zoom", "Zoom curve"),
             AppStrings.pick("Kéo hai chấm để chỉnh animation đổi lưới", "Drag two dots to shape the grid animation"),
-            emptyList(),
+            listOf(KEY_PINCH_DURATION),
             curveKeys = listOf(KEY_PINCH_X1, KEY_PINCH_Y1, KEY_PINCH_X2, KEY_PINCH_Y2)
         ),
         SettingsGroup(
