@@ -62,6 +62,7 @@ object DockSettings {
     const val DEFAULT_VIEWER_PLAY_SHIFT_DP = 2
     const val DEFAULT_VIEWER_MID_GAP = 20
     const val DEFAULT_VIEWER_MID_W = 0
+    const val DEFAULT_VIEWER_PREVIEW_PX = 1280
     const val DEFAULT_VIEWER_MID_H = 0
     const val DEFAULT_VIEWER_INFO_SPLIT = 50
     const val DEFAULT_VIEWER_INFO_PAD_DP = 16
@@ -87,7 +88,7 @@ object DockSettings {
     const val DEFAULT_VIEWER_STRIP_SENS_PERCENT = 100
     const val DEFAULT_VIEWER_STRIP_FRICTION_PERCENT = 100
     const val DEFAULT_VIEWER_HAPTIC_PERCENT = 50
-    const val DEFAULT_VIEWER_STRIP_HEIGHT_DP = 48
+    const val DEFAULT_VIEWER_STRIP_HEIGHT_DP = 32
     const val DEFAULT_VIEWER_STRIP_GAP_DP = 2
     const val DEFAULT_VIEWER_SWIPE_PERCENT = 25
     const val DEFAULT_VIEWER_DISMISS_DP = 120
@@ -104,7 +105,7 @@ object DockSettings {
     const val DEFAULT_VIEWER_L1_SIZE_V = 15
     const val DEFAULT_VIEWER_L2_WEIGHT_V = 500
     const val DEFAULT_VIEWER_L2_SIZE_V = 16
-    const val DEFAULT_VIEWER_BUTTON_DP = 44
+    const val DEFAULT_VIEWER_BUTTON_DP = 47
     const val DEFAULT_VIEWER_BACK_DP = 31
     const val DEFAULT_VIEWER_LIGHT_GRAY = 100
     const val DEFAULT_VIEWER_DARK_GRAY = 0
@@ -116,11 +117,11 @@ object DockSettings {
     const val DEFAULT_VIEWER_HIGHLIGHT_PERCENT = 100
     const val DEFAULT_VIEWER_OPEN_MS = 350
     const val DEFAULT_THUMB_SHARP10 = 200
-    const val DEFAULT_VIEWER_ICON_SHARE = 21
-    const val DEFAULT_VIEWER_ICON_HEART = 21
-    const val DEFAULT_VIEWER_ICON_INFO = 21
-    const val DEFAULT_VIEWER_ICON_ADJUST = 21
-    const val DEFAULT_VIEWER_ICON_DELETE = 21
+    const val DEFAULT_VIEWER_ICON_SHARE = 23
+    const val DEFAULT_VIEWER_ICON_HEART = 23
+    const val DEFAULT_VIEWER_ICON_INFO = 23
+    const val DEFAULT_VIEWER_ICON_ADJUST = 23
+    const val DEFAULT_VIEWER_ICON_DELETE = 23
     const val DEFAULT_VIEWER_ICON_MORE = 21
     const val DEFAULT_VIEWER_ICON_PLAY = 21
     const val DEFAULT_VIEWER_STAT_SIZE = 14
@@ -296,6 +297,7 @@ object DockSettings {
     var viewerStripFlingPercent by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_FLING_PERCENT.toFloat())
     var viewerPlayWidthPercent by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_WIDTH_PERCENT.toFloat())
     var viewerMidGap by mutableFloatStateOf(DEFAULT_VIEWER_MID_GAP.toFloat())
+    var viewerPreviewPx by mutableFloatStateOf(DEFAULT_VIEWER_PREVIEW_PX.toFloat())
     var viewerMidW by mutableFloatStateOf(DEFAULT_VIEWER_MID_W.toFloat())
     var viewerMidH by mutableFloatStateOf(DEFAULT_VIEWER_MID_H.toFloat())
     var viewerPlayShiftDp by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_SHIFT_DP.toFloat())

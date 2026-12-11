@@ -617,6 +617,7 @@ private fun backgroundPool(threads: Int, priority: Int) = Executors.newFixedThre
 // only slightly below normal; the 40 px job is the one that runs at background priority)
 private val decodeDispatcher = backgroundPool(3, 2)
 // Full-size decodes of the viewer: one at a time, and a queued one is dropped if its photo was left
+private val previewDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 private val fullDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 private val tinyDispatcher = backgroundPool(1, android.os.Process.THREAD_PRIORITY_BACKGROUND)
 
@@ -1469,6 +1470,7 @@ actual fun PhotoGrid(
             details = { i -> photos.getOrNull(i)?.let { ph -> withContext(Dispatchers.IO) { viewerDetails(context, ph) } } },
             caption = { i -> photos.getOrNull(i)?.let { captionPrefs(context).getString(captionKey(it), "") } ?: "" },
             mapImage = { la, lo, w, h -> withContext(Dispatchers.IO) { fetchMapImage(context, la, lo, w, h) } },
+            preview = { i -> photos.getOrNull(i)?.let { ph -> withContext(previewDispatcher) { ensureActive(); loadFullImage(context, ph, DockSettings.viewerPreviewPx.toInt()) } } },
             megapixels = { i -> photos.getOrNull(i)?.let { it.width.toLong() * it.height / 1_000_000f } ?: 0f },
             saveCaption = { i, text ->
                 photos.getOrNull(i)?.let { ph ->
@@ -2612,7 +2614,8 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
     val dot = name.lastIndexOf('.')
     val ext = if (dot > 0) name.substring(dot + 1) else ""
     val baseName = if (dot > 0) name.substring(0, dot) else name
-    val screenshot = folder.contains("screenshot", ignoreCase = true) || folder.contains("screen record", ignoreCase = true)
+    val screenshot = folder.contains("screenshot", ignoreCase = true) || folder.contains("screen record", ignoreCase = true) ||
+        (photo.isVideo && baseName.startsWith("screenrecord", ignoreCase = true))
 
     fun sizeText(): String {
         if (bytes <= 0L) return ""
@@ -2848,7 +2851,7 @@ private fun photoPlace(context: Context, photo: Photo): String? = try {
 
 
 /** The picture at (nearly) its full resolution, at most 4096 px on the long side. */
-private fun loadFullImage(context: Context, photo: Photo): ImageBitmap? = try {
+private fun loadFullImage(context: Context, photo: Photo, maxEdge: Int = 4096): ImageBitmap? = try {
     if (photo.isVideo) throw IllegalStateException()
     if (Build.VERSION.SDK_INT < 28) throw IllegalStateException()
     val src = ImageDecoder.createSource(context.contentResolver, photo.uri)
@@ -2856,8 +2859,8 @@ private fun loadFullImage(context: Context, photo: Photo): ImageBitmap? = try {
         // Hardware bitmap: uploaded to the GPU here, not on the UI thread when first drawn
         dec.allocator = ImageDecoder.ALLOCATOR_HARDWARE
         val m = max(info.size.width, info.size.height)
-        if (m > 4096) {
-            val k = 4096f / m
+        if (m > maxEdge) {
+            val k = maxEdge.toFloat() / m
             dec.setTargetSize(
                 (info.size.width * k).roundToInt().coerceAtLeast(1),
                 (info.size.height * k).roundToInt().coerceAtLeast(1)

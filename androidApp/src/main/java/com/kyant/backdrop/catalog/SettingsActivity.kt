@@ -469,6 +469,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_MID_GAP, 0, 60, "dp"
         ),
         SettingSpec(
+            KEY_V_PREVIEW,
+            AppStrings.pick("Độ phân giải ảnh xem trước", "Preview resolution"),
+            AppStrings.pick("phân giải xem trước", "preview resolution"),
+            AppStrings.pick("Cạnh dài (px) của ảnh trung gian hiện trong trình xem trước khi ảnh đầy đủ tải xong (khoảng 0,15 giây sau). Cao hơn thì nét hơn nhưng tải chậm hơn.", "Long side (px) of the in-between picture shown in the viewer before the full one has loaded (about 0.15 s later). Higher is sharper but slower."),
+            DockSettings.DEFAULT_VIEWER_PREVIEW_PX, 256, 4096, "px"
+        ),
+        SettingSpec(
             KEY_V_MID_W,
             AppStrings.pick("Độ dài thanh kính cụm giữa", "Middle glass bar length"),
             AppStrings.pick("dài cụm giữa", "middle length"),
@@ -1036,9 +1043,9 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
-            listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
+            listOf(KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT,
-                KEY_V_MID_GAP, KEY_V_MID_W, KEY_V_MID_H, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_SHARE, KEY_V_ICON_HEART, KEY_V_ICON_INFO, KEY_V_ICON_ADJUST, KEY_V_ICON_DELETE, KEY_V_ICON_MORE, KEY_V_ICON_PLAY)
+                KEY_V_PREVIEW, KEY_V_MID_W, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_PLAY)
         ),
         SettingsGroup(
             AppStrings.pick("Thông tin ảnh", "Photo info"),
@@ -1172,6 +1179,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_V_PLAY_SHIFT = "viewer_play_shift_dp"
         const val KEY_V_MID_GAP = "viewer_mid_gap_dp"
         const val KEY_V_MID_W = "viewer_mid_w_dp"
+        const val KEY_V_PREVIEW = "viewer_preview_px"
         const val KEY_V_MID_H = "viewer_mid_h_dp"
         const val KEY_I_SPLIT = "viewer_info_split_percent"
         const val KEY_I_PAD = "viewer_info_pad_dp"

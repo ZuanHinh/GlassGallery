@@ -118,12 +118,12 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerStatSize = prefs.getInt(SettingsActivity.KEY_I_STAT_SIZE, DockSettings.DEFAULT_VIEWER_STAT_SIZE).toFloat()
         DockSettings.viewerStatWeight = prefs.getInt(SettingsActivity.KEY_I_STAT_W, DockSettings.DEFAULT_VIEWER_STAT_WEIGHT).toFloat()
         DockSettings.viewerPanelCorner = prefs.getInt(SettingsActivity.KEY_I_PANEL_R, DockSettings.DEFAULT_VIEWER_PANEL_CORNER).toFloat()
-        DockSettings.viewerIconShare = prefs.getInt(SettingsActivity.KEY_V_ICON_SHARE, DockSettings.DEFAULT_VIEWER_ICON_SHARE).toFloat()
-        DockSettings.viewerIconHeart = prefs.getInt(SettingsActivity.KEY_V_ICON_HEART, DockSettings.DEFAULT_VIEWER_ICON_HEART).toFloat()
-        DockSettings.viewerIconInfo = prefs.getInt(SettingsActivity.KEY_V_ICON_INFO, DockSettings.DEFAULT_VIEWER_ICON_INFO).toFloat()
-        DockSettings.viewerIconAdjust = prefs.getInt(SettingsActivity.KEY_V_ICON_ADJUST, DockSettings.DEFAULT_VIEWER_ICON_ADJUST).toFloat()
-        DockSettings.viewerIconDelete = prefs.getInt(SettingsActivity.KEY_V_ICON_DELETE, DockSettings.DEFAULT_VIEWER_ICON_DELETE).toFloat()
-        DockSettings.viewerIconMore = prefs.getInt(SettingsActivity.KEY_V_ICON_MORE, DockSettings.DEFAULT_VIEWER_ICON_MORE).toFloat()
+        DockSettings.viewerIconShare = DockSettings.DEFAULT_VIEWER_ICON_SHARE.toFloat()
+        DockSettings.viewerIconHeart = DockSettings.DEFAULT_VIEWER_ICON_HEART.toFloat()
+        DockSettings.viewerIconInfo = DockSettings.DEFAULT_VIEWER_ICON_INFO.toFloat()
+        DockSettings.viewerIconAdjust = DockSettings.DEFAULT_VIEWER_ICON_ADJUST.toFloat()
+        DockSettings.viewerIconDelete = DockSettings.DEFAULT_VIEWER_ICON_DELETE.toFloat()
+        DockSettings.viewerIconMore = DockSettings.DEFAULT_VIEWER_ICON_MORE.toFloat()
         DockSettings.viewerIconPlay = prefs.getInt(SettingsActivity.KEY_V_ICON_PLAY, DockSettings.DEFAULT_VIEWER_ICON_PLAY).toFloat()
         DockSettings.thumbSharp10 = prefs.getInt(SettingsActivity.KEY_SHARP10, DockSettings.DEFAULT_THUMB_SHARP10).toFloat()
         DockSettings.thumbSharp20 = prefs.getInt(SettingsActivity.KEY_SHARP20, DockSettings.DEFAULT_THUMB_SHARP20).toFloat()
@@ -157,9 +157,7 @@ class MainActivity : ComponentActivity() {
         DockSettings.holdShakePercent = prefs.getInt(
             SettingsActivity.KEY_HOLD_SHAKE, DockSettings.DEFAULT_HOLD_SHAKE_PERCENT
         ).toFloat()
-        DockSettings.viewerButtonDp = prefs.getInt(
-            SettingsActivity.KEY_VIEWER_BUTTON, DockSettings.DEFAULT_VIEWER_BUTTON_DP
-        ).toFloat()
+        DockSettings.viewerButtonDp = DockSettings.DEFAULT_VIEWER_BUTTON_DP.toFloat()
         DockSettings.viewerPillWidthDp = prefs.getInt(
             SettingsActivity.KEY_VIEWER_PILL, DockSettings.DEFAULT_VIEWER_PILL_WIDTH_DP
         ).toFloat()
@@ -199,8 +197,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerLine2Weight = prefs.getInt(SettingsActivity.KEY_VIEWER_L2_WEIGHT, DockSettings.DEFAULT_VIEWER_L2_WEIGHT_V).toFloat()
         DockSettings.debugHud = prefs.getInt(SettingsActivity.KEY_DEBUG_HUD, DockSettings.DEFAULT_DEBUG_HUD).toFloat()
         DockSettings.viewerHapticPercent = prefs.getInt(SettingsActivity.KEY_V_HAPTIC, DockSettings.DEFAULT_VIEWER_HAPTIC_PERCENT).toFloat()
-        DockSettings.viewerStripHeightDp = prefs.getInt(SettingsActivity.KEY_V_STRIP_H, DockSettings.DEFAULT_VIEWER_STRIP_HEIGHT_DP).toFloat()
-        DockSettings.viewerStripGapDp = prefs.getInt(SettingsActivity.KEY_V_STRIP_GAP, DockSettings.DEFAULT_VIEWER_STRIP_GAP_DP).toFloat()
+        DockSettings.viewerStripHeightDp = DockSettings.DEFAULT_VIEWER_STRIP_HEIGHT_DP.toFloat()
+        DockSettings.viewerStripGapDp = DockSettings.DEFAULT_VIEWER_STRIP_GAP_DP.toFloat()
         DockSettings.viewerSwipePercent = prefs.getInt(SettingsActivity.KEY_V_SWIPE, DockSettings.DEFAULT_VIEWER_SWIPE_PERCENT).toFloat()
         DockSettings.viewerDismissDp = prefs.getInt(SettingsActivity.KEY_V_DISMISS, DockSettings.DEFAULT_VIEWER_DISMISS_DP).toFloat()
         DockSettings.viewerScrubHalfDp = prefs.getInt(SettingsActivity.KEY_V_SCRUB_HALF, DockSettings.DEFAULT_VIEWER_SCRUB_HALF_DP).toFloat()
@@ -213,8 +211,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerLine2Size = prefs.getInt(SettingsActivity.KEY_VIEWER_L2_SIZE, DockSettings.DEFAULT_VIEWER_L2_SIZE_V).toFloat()
         DockSettings.viewerPlayWidthPercent = prefs.getInt(SettingsActivity.KEY_V_PLAY_W, DockSettings.DEFAULT_VIEWER_PLAY_WIDTH_PERCENT).toFloat()
         DockSettings.viewerMidGap = prefs.getInt(SettingsActivity.KEY_V_MID_GAP, DockSettings.DEFAULT_VIEWER_MID_GAP).toFloat()
+        DockSettings.viewerPreviewPx = prefs.getInt(SettingsActivity.KEY_V_PREVIEW, DockSettings.DEFAULT_VIEWER_PREVIEW_PX).toFloat()
         DockSettings.viewerMidW = prefs.getInt(SettingsActivity.KEY_V_MID_W, DockSettings.DEFAULT_VIEWER_MID_W).toFloat()
-        DockSettings.viewerMidH = prefs.getInt(SettingsActivity.KEY_V_MID_H, DockSettings.DEFAULT_VIEWER_MID_H).toFloat()
+        DockSettings.viewerMidH = DockSettings.DEFAULT_VIEWER_MID_H.toFloat()
         DockSettings.viewerPlayShiftDp = prefs.getInt(SettingsActivity.KEY_V_PLAY_SHIFT, DockSettings.DEFAULT_VIEWER_PLAY_SHIFT_DP).toFloat()
         DockSettings.viewerInfoSplit = prefs.getInt(SettingsActivity.KEY_I_SPLIT, DockSettings.DEFAULT_VIEWER_INFO_SPLIT).toFloat()
         DockSettings.viewerInfoPad = prefs.getInt(SettingsActivity.KEY_I_PAD, DockSettings.DEFAULT_VIEWER_INFO_PAD_DP).toFloat()

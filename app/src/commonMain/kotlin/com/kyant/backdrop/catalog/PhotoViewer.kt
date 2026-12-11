@@ -175,6 +175,8 @@ class ViewerRequest(
     val ensureThumb: suspend (Int) -> Unit,
     /** The picture at full resolution. */
     val full: suspend (Int) -> ImageBitmap?,
+    /** A clear mid-size picture, shown while the full one is still loading. */
+    val preview: suspend (Int) -> ImageBitmap? = { null },
     /** Where it was taken (from EXIF), or null. */
     val place: suspend (Int) -> String?,
     /** The grid cell of a photo while it is on screen, else null (x, y, w, h in px). */
@@ -278,20 +280,25 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
 
     // Per-photo data
     val fulls = remember(req) { mutableStateMapOf<Int, ImageBitmap>() }
+    val previews = remember(req) { mutableStateMapOf<Int, ImageBitmap>() }
+    fun bestImg(i: Int): ImageBitmap? = fulls[i] ?: previews[i] ?: req.image(i)
     var place by remember(req) { mutableStateOf<String?>(null) }
     val players = remember(req) { HashMap<Int, ViewerVideo>() }
     var settled by remember(req) { mutableIntStateOf(req.index) }
     LaunchedEffect(index) {
-        if (settled != index) { kotlinx.coroutines.delay(300); settled = index }
+        if (settled != index) { kotlinx.coroutines.delay(200); settled = index }
     }
     // The full-size picture is only fetched once browsing has stopped; a fast swipe past many
     // (RAW) photos never starts their heavy decodes
     LaunchedEffect(settled) {
+        if (!fulls.containsKey(settled) && !previews.containsKey(settled)) req.preview(settled)?.let { previews[settled] = it }
+        kotlinx.coroutines.delay(150)
         if (!fulls.containsKey(settled)) req.full(settled)?.let { fulls[settled] = it }
     }
     LaunchedEffect(index) {
         controller.viewerIndex = index
         for (k in fulls.keys.toList()) if (abs(k - index) > 1) fulls.remove(k)
+        for (k in previews.keys.toList()) if (abs(k - index) > 1) previews.remove(k)
         for (k in players.keys.toList()) if (k != index) players.remove(k)?.release()
         launch { req.ensureThumb(index) }
         place = null
@@ -300,7 +307,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     DisposableEffect(req) { onDispose { for (v in players.values) v.release(); players.clear() } }
     val curItem = req.item(index)
     val video: ViewerVideo? =
-        if (curItem.isVideo && settled == index) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
+        if (curItem.isVideo && settled == index && t >= 1f) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
 
     // The still picture stays under the video until its first frame is really on screen
     var videoReady by remember(req, index) { mutableStateOf(false) }
@@ -341,11 +348,30 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val infoTmp = remember { FloatArray(4) }
     val bandTmp = remember { FloatArray(4) }
 
-    fun aspectOf(i: Int): Float {
-        val img = fulls[i] ?: req.image(i)
+    fun rawAspect(i: Int): Float {
+        val img = bestImg(i)
         val a = if (img != null && img.height > 0) img.width.toFloat() / img.height else req.item(i).aspect
         return a.coerceIn(0.05f, 20f)
     }
+    // When a sharper picture turns out to have a slightly different shape than the grid's thumbnail
+    // (RAW files), the frame eases to it instead of jumping
+    val aspectShown = remember(req) { mutableStateMapOf<Int, Float>() }
+    val aspectJobs = remember(req) { HashMap<Int, kotlinx.coroutines.Job>() }
+    LaunchedEffect(index, fulls.size, previews.size) {
+        for (i in index - 1..index + 1) {
+            if (i < 0 || i >= req.count) continue
+            val target = rawAspect(i)
+            val cur = aspectShown[i]
+            if (cur == null) aspectShown[i] = target
+            else if (abs(cur - target) > 0.003f) {
+                aspectJobs[i]?.cancel()
+                aspectJobs[i] = launch {
+                    androidx.compose.animation.core.animate(cur, target, animationSpec = androidx.compose.animation.core.tween(220)) { v, _ -> aspectShown[i] = v }
+                }
+            }
+        }
+    }
+    fun aspectOf(i: Int): Float = aspectShown[i] ?: rawAspect(i)
 
     /** Where a picture rests (x, y, w, h, corner), before any drag, zoom or page offset. */
     fun restRect(a: Float, w: Float, h: Float, out: FloatArray) {
@@ -749,7 +775,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             if (i < 0 || i >= req.count) continue
                             if (i != index && t < 1f) continue
                             if (i == index && videoShown) continue
-                            val img = fulls[i] ?: req.image(i) ?: continue
+                            val img = bestImg(i) ?: continue
                             pageRect(i, sw0, sh0, pageTmp)
                             val x = pageTmp[0]; val y = pageTmp[1]; val w = pageTmp[2]; val h = pageTmp[3]; val r = pageTmp[4]
                             if (w < 1f || h < 1f || x > sw0 || x + w < 0f) continue
@@ -1165,13 +1191,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             Spacer(Modifier.height(10.dp))
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(DockSettings.viewerMidGap.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = if (DockSettings.viewerMidW > 0f) Arrangement.SpaceBetween else Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon, DockSettings.viewerIconShare.dp) }
                 GlassButton(
                     (if (DockSettings.viewerMidW > 0f) Modifier.width(DockSettings.viewerMidW.dp) else Modifier.weight(1f))
-                        .height(if (DockSettings.viewerMidH > 0f) DockSettings.viewerMidH.dp else btn.dp),
+                        .height(btn.dp),
                     onClick = { },
                     horizontalPadding = 4.dp
                 ) {
