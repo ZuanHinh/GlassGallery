@@ -811,7 +811,7 @@ private fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: B
     if (edge >= fullWidthPx) return loadThumbnailUncached(context, photo, edge, hardware)
     // Small sizes are kept on disk: next time (and after a restart) they come back from a
     // tiny file in about a millisecond, with no decoding of the original at all
-    val file = java.io.File(thumbDir(context), "${photo.id}_$edge")
+    val file = java.io.File(thumbDir(context), "${photo.id}_${edge}_s2")
     if (file.exists()) {
         android.graphics.BitmapFactory.decodeFile(file.path)?.let { return it }
     }
@@ -907,7 +907,11 @@ private fun loadThumbnailBasic(context: Context, photo: Photo, edge: Int): Bitma
 
 private fun loadThumbnailSystem(context: Context, photo: Photo, edge: Int): Bitmap? = try {
     if (Build.VERSION.SDK_INT >= 29) {
-        context.contentResolver.loadThumbnail(photo.uri, Size(edge, edge), null)
+        // The system fits the picture INSIDE the size asked for (its long side gets the size), so
+        // ask for more along the long side to give the short side the full [edge]
+        val ar = photo.aspect.let { if (it >= 1f) it else 1f / it }.coerceIn(1f, 2.5f)
+        val side = (edge * ar).roundToInt()
+        context.contentResolver.loadThumbnail(photo.uri, Size(side, side), null)
     } else if (photo.isVideo) {
         @Suppress("DEPRECATION")
         MediaStore.Video.Thumbnails.getThumbnail(
