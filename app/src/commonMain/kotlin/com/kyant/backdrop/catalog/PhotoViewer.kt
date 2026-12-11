@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
@@ -229,16 +230,6 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var editing by remember(req) { mutableStateOf(false) }
     var savedCaption by remember(req, index) { mutableStateOf(req.caption(index)) }
     var draftCaption by remember(req, index) { mutableStateOf(savedCaption) }
-    var details by remember(req, index) { mutableStateOf<ViewerDetails?>(null) }
-    LaunchedEffect(req, index, info > 0.01f) {
-        if (info > 0.01f && details == null) details = req.details(index)
-    }
-    var mapBmp by remember(req, index) { mutableStateOf<ImageBitmap?>(null) }
-    val mapLat = details?.lat
-    val mapLon = details?.lon
-    LaunchedEffect(req, index, mapLat, mapLon) {
-        if (mapLat != null && mapLon != null) mapBmp = req.mapImage(mapLat, mapLon, 640, 320)
-    }
     val editP by animateFloatAsState(if (editing) 1f else 0f, tween(AnimCurves.viewerCaption.durationMs, easing = AnimCurves.viewerCaption.easing()))
     val pageJob = remember(req) { arrayOfNulls<Job>(1) }
     val pageDir = remember(req) { IntArray(1) }
@@ -345,9 +336,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         if (info > 0f) {
             // Information open: the picture fills the screen width, centred in the part above the
             // panel (what falls under the panel is hidden), square corners
-            val ph = w / a
-            infoTmp[0] = 0f; infoTmp[2] = w; infoTmp[3] = ph
-            infoTmp[1] = h * (1f - DockSettings.viewerInfoSplit / 100f) / 2f - ph / 2f
+            // (it fills all of that part, below the status bar, and the picture is cropped to fit)
+            val sTop = with(density) { topInset.toPx() }
+            val panelTop = h * (1f - DockSettings.viewerInfoSplit / 100f)
+            infoTmp[0] = 0f; infoTmp[2] = w
+            infoTmp[1] = sTop; infoTmp[3] = (panelTop - sTop).coerceAtLeast(1f)
             for (k in 0..3) out[k] = out[k] + (infoTmp[k] - out[k]) * info
             out[4] = out[4] * (1f - info)
         }
@@ -637,7 +630,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     total += delta
                                     if (total.getDistance() > slop) {
                                         mode = if (zoom > 1.02f) 3
-                                        else if (abs(total.x) > abs(total.y)) (if (info > 0.5f) 4 else 1)
+                                        else if (abs(total.x) > abs(total.y)) 1
                                         else if (total.y > 0f) (if (info > 0.5f) 6 else 2)
                                         else (if (info > 0.5f) 4 else 5)
                                         px = total.x
@@ -719,11 +712,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     .drawBehind {
                         val sw0 = size.width
                         val sh0 = size.height
-                        val videoShown = video != null && video.hasFrame
                         for (i in index - 1..index + 1) {
                             if (i < 0 || i >= req.count) continue
                             if (i != index && t < 1f) continue
-                            if (i == index && videoShown) continue
                             val img = fulls[i] ?: req.image(i) ?: continue
                             pageRect(i, sw0, sh0, pageTmp)
                             val x = pageTmp[0]; val y = pageTmp[1]; val w = pageTmp[2]; val h = pageTmp[3]; val r = pageTmp[4]
@@ -770,7 +761,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             }
             GlassButton(
                 Modifier.width(DockSettings.viewerPillWidthDp.dp).height(btn.dp),
-                onClick = { },
+                onClick = { if (!closing && t >= 1f && !editing) setInfo(true) },
                 horizontalPadding = 12.dp
             ) {
                 val size1 = DockSettings.viewerLine1Size.sp
@@ -802,7 +793,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 },
                 tint = if (editing) Color(0xFF0A84FF).copy(alpha = 0.9f) else null
             ) {
-                if (editing) Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) else Glyph(EllipsisIcon)
+                if (editing) Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) else Glyph(EllipsisIcon, DockSettings.viewerIconMore.dp)
             }
         }
 
@@ -819,15 +810,76 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             val size2 = DockSettings.viewerInfoSize2.toInt()
             val weight1 = DockSettings.viewerInfoWeight.toInt()
             val cardR = DockSettings.viewerInfoCorner.dp
-            val d = details
             val line = Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) }
+            val panelR = DockSettings.viewerPanelCorner.dp
+            @Composable
+            fun InfoPage(i: Int) {
+            val cur = i == index
+            val d by produceState<ViewerDetails?>(null, req, i) { value = req.details(i) }
+            val dLat = d?.lat
+            val dLon = d?.lon
+            val mapBmp by produceState<ImageBitmap?>(null, req, i, dLat, dLon) {
+                value = if (dLat != null && dLon != null) req.mapImage(dLat, dLon, 640, 320) else null
+            }
+            val capText = if (cur) draftCaption else req.caption(i)
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .fillMaxHeight(DockSettings.viewerInfoSplit / 100f)
-                    .graphicsLayer { translationY = (1f - info) * size.height }
+                    .graphicsLayer {
+                        translationX = (i - index) * (size.width + gapPx) + pageOff
+                        translationY = (1f - info) * size.height
+                    }
+                    .clip(RoundedCornerShape(topStart = panelR, topEnd = panelR))
                     .drawBehind { drawRect(bgBase) }
+                    .pointerInput(req) {
+                        // Swiping sideways over the panel moves the photos and the panels together
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            if (closing || t < 1f || busy) return@awaitEachGesture
+                            val w = size.width.toFloat()
+                            pageJob[0]?.let { job ->
+                                if (job.isActive) {
+                                    job.cancel()
+                                    val dd = pageDir[0]
+                                    if (dd != 0) {
+                                        index += dd
+                                        pageOff += dd * (w + gapPx)
+                                    }
+                                    pageDir[0] = 0
+                                }
+                            }
+                            val pageBase = pageOff
+                            val slop = viewConfiguration.touchSlop
+                            val tracker = VelocityTracker()
+                            tracker.addPosition(down.uptimeMillis, down.position)
+                            var mode = 0
+                            var total = Offset.Zero
+                            var px = 0f
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                if (ev.changes.count { it.pressed } == 0) break
+                                val ch = ev.changes.firstOrNull { it.pressed } ?: continue
+                                tracker.addPosition(ch.uptimeMillis, ch.position)
+                                val delta = ch.position - ch.previousPosition
+                                if (mode == 0) {
+                                    total += delta
+                                    if (total.getDistance() > slop) {
+                                        mode = if (abs(total.x) > abs(total.y) * 1.2f) 1 else 4
+                                        px = total.x
+                                    } else continue
+                                } else px += delta.x
+                                if (mode == 1) {
+                                    val target = pageBase + px
+                                    val atEdge = (index == 0 && target > 0f) || (index == req.count - 1 && target < 0f)
+                                    pageOff = if (atEdge) target * 0.35f else target
+                                    ch.consume()
+                                }
+                            }
+                            if (mode == 1) endPage(tracker.calculateVelocity().x, w)
+                        }
+                    }
             ) {
                 Column(
                     Modifier
@@ -844,16 +896,17 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             .padding(horizontal = padX),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        if (draftCaption.isEmpty()) {
+                        if (capText.isEmpty()) {
                             BasicText(AppStrings.pick("Thêm chú thích", "Add a Caption"), style = ts(gray2.copy(alpha = 0.7f), DockSettings.viewerCaptionSize.toInt(), 400))
                         }
                         BasicTextField(
-                            value = draftCaption,
-                            onValueChange = { draftCaption = it },
+                            value = capText,
+                            onValueChange = { if (cur) draftCaption = it },
+                            readOnly = !cur,
                             singleLine = true,
                             textStyle = ts(fg, DockSettings.viewerCaptionSize.toInt(), 400),
                             cursorBrush = SolidColor(blue),
-                            modifier = Modifier.fillMaxWidth().onFocusChanged { editing = it.isFocused }
+                            modifier = Modifier.fillMaxWidth().onFocusChanged { if (cur) editing = it.isFocused }
                         )
                     }
                     Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
@@ -946,7 +999,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                             )
                                             Spacer(Modifier.width(3.dp))
                                         }
-                                        BasicText(st.text, maxLines = 1, style = ts(gray2, size2, 500))
+                                        BasicText(st.text, maxLines = 1, softWrap = false, style = ts(gray2, DockSettings.viewerStatSize.toInt(), DockSettings.viewerStatWeight.toInt()))
                                     }
                                 }
                             }
@@ -1005,7 +1058,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                                 close()
                                             }
                                             drawPath(tri, Color.White)
-                                            val im = req.image(index)
+                                            val im = req.image(i)
                                             val inset = 3.dp.toPx()
                                             val inner = sq - 2f * inset
                                             if (im != null) {
@@ -1039,6 +1092,10 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     }
                 }
             }
+            }
+            for (pi in (index - 1)..(index + 1)) {
+                if (pi in 0 until req.count) androidx.compose.runtime.key(pi) { InfoPage(pi) }
+            }
         }
 
         // Bottom: the strip of every photo, then share, three joined buttons, delete
@@ -1067,7 +1124,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon) }
+                GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon, DockSettings.viewerIconShare.dp) }
                 GlassButton(
                     Modifier.width((btn * 3.1f).dp).height(btn.dp),
                     onClick = { },
@@ -1085,10 +1142,19 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     } else Modifier
                                 ),
                             contentAlignment = Alignment.Center
-                        ) { Glyph(shown) }
+                        ) {
+                            Glyph(
+                                shown,
+                                when (icon) {
+                                    ViewerHeartIcon -> DockSettings.viewerIconHeart.dp
+                                    ViewerInfoIcon -> DockSettings.viewerIconInfo.dp
+                                    else -> DockSettings.viewerIconAdjust.dp
+                                }
+                            )
+                        }
                     }
                 }
-                GlassButton(Modifier.size(btn.dp), onClick = { /* delete comes later */ }) { Glyph(ViewerDeleteIcon) }
+                GlassButton(Modifier.size(btn.dp), onClick = { /* delete comes later */ }) { Glyph(ViewerDeleteIcon, DockSettings.viewerIconDelete.dp) }
             }
         }
 
@@ -1125,7 +1191,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (scrubP < 0.98f) Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon, shift = DockSettings.viewerPlayShiftDp.dp)
+                        if (scrubP < 0.98f) Glyph(if (video.playing) ViewerPauseIcon else ViewerPlayIcon, DockSettings.viewerIconPlay.dp, shift = DockSettings.viewerPlayShiftDp.dp)
                     }
                     val halfPx = with(density) { DockSettings.viewerScrubHalfDp.dp.toPx() }
                     val minFactor = DockSettings.viewerScrubMinPercent / 100f

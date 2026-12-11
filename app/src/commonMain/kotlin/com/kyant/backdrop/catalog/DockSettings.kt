@@ -112,6 +112,16 @@ object DockSettings {
     const val DEFAULT_VIEWER_HIGHLIGHT_PERCENT = 100
     const val DEFAULT_VIEWER_OPEN_MS = 350
     const val DEFAULT_THUMB_SHARP10 = 200
+    const val DEFAULT_VIEWER_ICON_SHARE = 21
+    const val DEFAULT_VIEWER_ICON_HEART = 21
+    const val DEFAULT_VIEWER_ICON_INFO = 21
+    const val DEFAULT_VIEWER_ICON_ADJUST = 21
+    const val DEFAULT_VIEWER_ICON_DELETE = 21
+    const val DEFAULT_VIEWER_ICON_MORE = 21
+    const val DEFAULT_VIEWER_ICON_PLAY = 21
+    const val DEFAULT_VIEWER_STAT_SIZE = 14
+    const val DEFAULT_VIEWER_STAT_WEIGHT = 500
+    const val DEFAULT_VIEWER_PANEL_CORNER = 0
     const val DEFAULT_THUMB_SHARP20 = 200
     const val DEFAULT_HOLD_MARGIN_DP = 36
     const val DEFAULT_HOLD_RADIUS_DP = 12
@@ -217,6 +227,16 @@ object DockSettings {
     var hapticStrengthPercent by mutableFloatStateOf(DEFAULT_HAPTIC_STRENGTH_PERCENT.toFloat())
     var overscrollSensitivityPercent by mutableFloatStateOf(DEFAULT_OVERSCROLL_SENSITIVITY.toFloat())
     /** How long changing the grid takes after you let go (ms), and its cubic-bezier curve (percent). */
+    var viewerStatSize by mutableFloatStateOf(DEFAULT_VIEWER_STAT_SIZE.toFloat())
+    var viewerStatWeight by mutableFloatStateOf(DEFAULT_VIEWER_STAT_WEIGHT.toFloat())
+    var viewerPanelCorner by mutableFloatStateOf(DEFAULT_VIEWER_PANEL_CORNER.toFloat())
+    var viewerIconShare by mutableFloatStateOf(DEFAULT_VIEWER_ICON_SHARE.toFloat())
+    var viewerIconHeart by mutableFloatStateOf(DEFAULT_VIEWER_ICON_HEART.toFloat())
+    var viewerIconInfo by mutableFloatStateOf(DEFAULT_VIEWER_ICON_INFO.toFloat())
+    var viewerIconAdjust by mutableFloatStateOf(DEFAULT_VIEWER_ICON_ADJUST.toFloat())
+    var viewerIconDelete by mutableFloatStateOf(DEFAULT_VIEWER_ICON_DELETE.toFloat())
+    var viewerIconMore by mutableFloatStateOf(DEFAULT_VIEWER_ICON_MORE.toFloat())
+    var viewerIconPlay by mutableFloatStateOf(DEFAULT_VIEWER_ICON_PLAY.toFloat())
     var thumbSharp10 by mutableFloatStateOf(DEFAULT_THUMB_SHARP10.toFloat())
     var thumbSharp20 by mutableFloatStateOf(DEFAULT_THUMB_SHARP20.toFloat())
     var pinchDurationMs by mutableFloatStateOf(DEFAULT_PINCH_DURATION_MS.toFloat())

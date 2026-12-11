@@ -43,12 +43,11 @@ object AnimCurves {
     val holdClose = AnimCurve("holdClose", AppStrings.pick("Thu ảnh khi thả ấn giữ", "Closing the press-and-hold preview"), 20, 90, 20, 100, DockSettings.DEFAULT_HOLD_CLOSE_V)
     val holdFade = AnimCurve("holdFade", AppStrings.pick("Ảnh mờ dần sau kéo thả", "Photo fading after drag and drop"), 40, 0, 20, 100, 160)
     val holdPill = AnimCurve("holdPill", AppStrings.pick("Viên chọn trong menu ấn giữ", "Highlight in the hold menu"), 40, 0, 20, 100, 120)
-    val headerFade = AnimCurve("headerFade", AppStrings.pick("Tiêu đề đổi màu ở ảnh cũ nhất", "Title turning dark at the oldest photo"), 40, 0, 20, 100, 300)
     val headerButtons = AnimCurve("headerButtons", AppStrings.pick("Hai nút cạnh tiêu đề đổi màu", "Header buttons changing colour"), 40, 0, 20, 100, 300)
     val dockColor = AnimCurve("dockColor", AppStrings.pick("Đổi màu nền thanh dock", "Dock background colour change"), 40, 0, 20, 100, DockSettings.DEFAULT_COLOR_FADE_MS)
     val dockIcon = AnimCurve("dockIcon", AppStrings.pick("Đổi màu biểu tượng thanh dock", "Dock icon colour change"), 40, 0, 20, 100, DockSettings.DEFAULT_COLOR_FADE_MS)
     val scrollFade = AnimCurve("scrollFade", AppStrings.pick("Thanh cuộn hiện / ẩn", "Scroll bar fading"), 40, 0, 20, 100, 220)
     val scrollWidth = AnimCurve("scrollWidth", AppStrings.pick("Thanh cuộn dày ra khi giữ", "Scroll bar widening when held"), 40, 0, 20, 100, 120)
 
-    val all: List<AnimCurve> = listOf(viewerOpen, viewerClose, viewerImmersive, viewerPage, viewerInfo, viewerBack, viewerDoubleTap, viewerCaption, viewerScrub, holdClose, holdFade, holdPill, headerFade, headerButtons, dockColor, dockIcon, scrollFade, scrollWidth)
+    val all: List<AnimCurve> = listOf(viewerOpen, viewerClose, viewerImmersive, viewerPage, viewerInfo, viewerBack, viewerDoubleTap, viewerCaption, viewerScrub, holdClose, holdFade, holdPill, headerButtons, dockColor, dockIcon, scrollFade, scrollWidth)
 }

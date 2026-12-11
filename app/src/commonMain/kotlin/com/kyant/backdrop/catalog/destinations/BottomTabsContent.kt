@@ -200,7 +200,7 @@ private fun BottomTabsContentInner() {
 
         // At the oldest photo the title turns black on a white band (animated)
         val topTarget = if (selectedTabIndex == 0 && photoController.atTop) 1f else 0f
-        val topProgress by animateFloatAsState(topTarget, tween(AnimCurves.headerFade.durationMs, easing = AnimCurves.headerFade.easing()))
+        val topProgress by animateFloatAsState(topTarget, tween(250))
         // Library: white over photos, the theme colour once the white/black band is shown.
         // Collections: always the theme colour (black in light mode, white in dark mode).
         val bandColor = if (isLightTheme) Color.White else Color.Black

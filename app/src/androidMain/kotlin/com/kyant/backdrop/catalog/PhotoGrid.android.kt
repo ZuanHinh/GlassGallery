@@ -1983,7 +1983,7 @@ private fun StickyMonthPills(
         fontSynthesis = FontSynthesis.None
     )
 
-    Box(Modifier.fillMaxSize().padding(top = top).clipToBounds()) {
+    Box(Modifier.fillMaxSize().padding(top = top)) {
         for (k in runs.indices) {
             val run = runs[k]
             val nextStart = if (k + 1 < runs.size) runs[k + 1].start else Int.MAX_VALUE
@@ -2009,7 +2009,9 @@ private fun StickyMonthPills(
                             // Pushed up by the next month's pill
                             val nextY = centred(nextStart)
                             if (nextY != null) y = min(y, max(topPx, nextY) - placeable.height)
-                            placeable.place(0, y - topPx)
+                            // Pushed up by the next month: it fades out whole instead of being cut flat
+                            val fade = (1f - (topPx - y).coerceAtLeast(0) / placeable.height.toFloat()).coerceIn(0f, 1f)
+                            placeable.placeWithLayer(0, y - topPx) { alpha = fade }
                         }
                     }
                     .background(
@@ -2630,7 +2632,7 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
     val stats = ArrayList<ViewerStat>()
     var lat: Double? = null
     var lon: Double? = null
-    val dash = "\u2014"
+    val dash = "\u2013"
 
     if (photo.isVideo) {
         var w = 0
@@ -2755,6 +2757,8 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
                 }
             }
         } catch (e: Throwable) { }
+        // Whatever the file does not say stays a dash, so the table keeps its shape
+        if (stats.isEmpty()) repeat(5) { stats.add(ViewerStat(dash)) }
     }
     if (camera == null && screenshot) {
         camera = if (photo.isVideo) AppStrings.pick("Ghi màn hình", "Screen Recording")

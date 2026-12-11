@@ -115,6 +115,16 @@ class MainActivity : ComponentActivity() {
         DockSettings.pinchDurationMs = prefs.getInt(
             SettingsActivity.KEY_PINCH_DURATION, DockSettings.DEFAULT_PINCH_DURATION_MS
         ).toFloat()
+        DockSettings.viewerStatSize = prefs.getInt(SettingsActivity.KEY_I_STAT_SIZE, DockSettings.DEFAULT_VIEWER_STAT_SIZE).toFloat()
+        DockSettings.viewerStatWeight = prefs.getInt(SettingsActivity.KEY_I_STAT_W, DockSettings.DEFAULT_VIEWER_STAT_WEIGHT).toFloat()
+        DockSettings.viewerPanelCorner = prefs.getInt(SettingsActivity.KEY_I_PANEL_R, DockSettings.DEFAULT_VIEWER_PANEL_CORNER).toFloat()
+        DockSettings.viewerIconShare = prefs.getInt(SettingsActivity.KEY_V_ICON_SHARE, DockSettings.DEFAULT_VIEWER_ICON_SHARE).toFloat()
+        DockSettings.viewerIconHeart = prefs.getInt(SettingsActivity.KEY_V_ICON_HEART, DockSettings.DEFAULT_VIEWER_ICON_HEART).toFloat()
+        DockSettings.viewerIconInfo = prefs.getInt(SettingsActivity.KEY_V_ICON_INFO, DockSettings.DEFAULT_VIEWER_ICON_INFO).toFloat()
+        DockSettings.viewerIconAdjust = prefs.getInt(SettingsActivity.KEY_V_ICON_ADJUST, DockSettings.DEFAULT_VIEWER_ICON_ADJUST).toFloat()
+        DockSettings.viewerIconDelete = prefs.getInt(SettingsActivity.KEY_V_ICON_DELETE, DockSettings.DEFAULT_VIEWER_ICON_DELETE).toFloat()
+        DockSettings.viewerIconMore = prefs.getInt(SettingsActivity.KEY_V_ICON_MORE, DockSettings.DEFAULT_VIEWER_ICON_MORE).toFloat()
+        DockSettings.viewerIconPlay = prefs.getInt(SettingsActivity.KEY_V_ICON_PLAY, DockSettings.DEFAULT_VIEWER_ICON_PLAY).toFloat()
         DockSettings.thumbSharp10 = prefs.getInt(SettingsActivity.KEY_SHARP10, DockSettings.DEFAULT_THUMB_SHARP10).toFloat()
         DockSettings.thumbSharp20 = prefs.getInt(SettingsActivity.KEY_SHARP20, DockSettings.DEFAULT_THUMB_SHARP20).toFloat()
         for (c in AnimCurves.all) {

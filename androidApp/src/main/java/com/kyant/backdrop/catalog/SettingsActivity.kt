@@ -777,6 +777,76 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_OVERSCROLL_SENSITIVITY, 20, 200, "%"
         ),
         SettingSpec(
+            KEY_I_STAT_SIZE,
+            AppStrings.pick("Cỡ chữ hàng thông số (ISO, ev, ƒ...)", "Stats row text size (ISO, ev, ƒ...)"),
+            AppStrings.pick("cỡ chữ thông số", "stats size"),
+            AppStrings.pick("Cỡ chữ của hàng cuối trong bảng thông tin: ISO, tiêu cự, ev, khẩu độ, màn chập hoặc FPS và thời lượng.", "Text size of the last row of the info panel: ISO, focal length, ev, aperture, shutter, or FPS and length."),
+            DockSettings.DEFAULT_VIEWER_STAT_SIZE, 8, 26, "sp"
+        ),
+        SettingSpec(
+            KEY_I_STAT_W,
+            AppStrings.pick("Độ dày chữ hàng thông số", "Stats row text weight"),
+            AppStrings.pick("dày chữ thông số", "stats weight"),
+            AppStrings.pick("Độ dày chữ của hàng thông số.", "Weight of the stats row text."),
+            DockSettings.DEFAULT_VIEWER_STAT_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_I_PANEL_R,
+            AppStrings.pick("Bo góc cả bảng thông tin", "Info panel corner radius"),
+            AppStrings.pick("bo bảng", "panel corner"),
+            AppStrings.pick("Bo hai góc trên của cả bảng thông tin (không phải từng ô bên trong).", "Rounds the top two corners of the whole info panel (not the boxes inside)."),
+            DockSettings.DEFAULT_VIEWER_PANEL_CORNER, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_V_ICON_SHARE,
+            AppStrings.pick("Cỡ biểu tượng nút chia sẻ", "Share icon size"),
+            AppStrings.pick("cỡ nút chia sẻ", "share icon size"),
+            AppStrings.pick("Cỡ biểu tượng bên trong viên kính, chỉ trong trình xem ảnh.", "Size of the icon inside its glass, in the photo viewer only."),
+            DockSettings.DEFAULT_VIEWER_ICON_SHARE, 10, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_V_ICON_HEART,
+            AppStrings.pick("Cỡ biểu tượng trái tim", "Heart icon size"),
+            AppStrings.pick("cỡ trái tim", "heart icon size"),
+            AppStrings.pick("Cỡ biểu tượng bên trong viên kính, chỉ trong trình xem ảnh.", "Size of the icon inside its glass, in the photo viewer only."),
+            DockSettings.DEFAULT_VIEWER_ICON_HEART, 10, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_V_ICON_INFO,
+            AppStrings.pick("Cỡ biểu tượng thông tin (i)", "Info (i) icon size"),
+            AppStrings.pick("cỡ thông tin (i)", "info (i) icon size"),
+            AppStrings.pick("Cỡ biểu tượng bên trong viên kính, chỉ trong trình xem ảnh.", "Size of the icon inside its glass, in the photo viewer only."),
+            DockSettings.DEFAULT_VIEWER_ICON_INFO, 10, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_V_ICON_ADJUST,
+            AppStrings.pick("Cỡ biểu tượng điều chỉnh", "Adjust icon size"),
+            AppStrings.pick("cỡ điều chỉnh", "adjust icon size"),
+            AppStrings.pick("Cỡ biểu tượng bên trong viên kính, chỉ trong trình xem ảnh.", "Size of the icon inside its glass, in the photo viewer only."),
+            DockSettings.DEFAULT_VIEWER_ICON_ADJUST, 10, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_V_ICON_DELETE,
+            AppStrings.pick("Cỡ biểu tượng thùng rác", "Trash icon size"),
+            AppStrings.pick("cỡ thùng rác", "trash icon size"),
+            AppStrings.pick("Cỡ biểu tượng bên trong viên kính, chỉ trong trình xem ảnh.", "Size of the icon inside its glass, in the photo viewer only."),
+            DockSettings.DEFAULT_VIEWER_ICON_DELETE, 10, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_V_ICON_MORE,
+            AppStrings.pick("Cỡ biểu tượng ba chấm", "More (...) icon size"),
+            AppStrings.pick("cỡ ba chấm", "more (...) icon size"),
+            AppStrings.pick("Cỡ biểu tượng bên trong viên kính, chỉ trong trình xem ảnh.", "Size of the icon inside its glass, in the photo viewer only."),
+            DockSettings.DEFAULT_VIEWER_ICON_MORE, 10, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_V_ICON_PLAY,
+            AppStrings.pick("Cỡ biểu tượng phát / tạm dừng", "Play / pause icon size"),
+            AppStrings.pick("cỡ phát / tạm dừng", "play / pause icon size"),
+            AppStrings.pick("Cỡ biểu tượng bên trong viên kính, chỉ trong trình xem ảnh.", "Size of the icon inside its glass, in the photo viewer only."),
+            DockSettings.DEFAULT_VIEWER_ICON_PLAY, 10, 48, "dp"
+        ),
+        SettingSpec(
             KEY_SHARP10,
             AppStrings.pick("Độ nét ảnh khi 10 ảnh/hàng", "Photo sharpness at 10 per row"),
             AppStrings.pick("nét 10 ảnh", "sharp 10"),
@@ -940,12 +1010,12 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT,
-                KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB)
+                KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_SHARE, KEY_V_ICON_HEART, KEY_V_ICON_INFO, KEY_V_ICON_ADJUST, KEY_V_ICON_DELETE, KEY_V_ICON_MORE, KEY_V_ICON_PLAY)
         ),
         SettingsGroup(
             AppStrings.pick("Thông tin ảnh", "Photo info"),
             AppStrings.pick("Bảng thông tin file, ô chú thích, cỡ chữ, bo góc, nút đóng và tick", "File info panel, caption box, text sizes, corners, close and check buttons"),
-            listOf(KEY_I_SPLIT, KEY_I_PAD, KEY_I_GAP, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK)
+            listOf(KEY_I_SPLIT, KEY_I_PAD, KEY_I_GAP, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1137,6 +1207,16 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_OVERSCROLL_SENSITIVITY = "overscroll_sensitivity"
         const val KEY_PINCH_DURATION = "pinch_duration_ms"
         const val KEY_SHARP10 = "thumb_sharp10_pct"
+        const val KEY_V_ICON_SHARE = "viewer_icon_share_dp"
+        const val KEY_V_ICON_HEART = "viewer_icon_heart_dp"
+        const val KEY_V_ICON_INFO = "viewer_icon_info_dp"
+        const val KEY_V_ICON_ADJUST = "viewer_icon_adjust_dp"
+        const val KEY_V_ICON_DELETE = "viewer_icon_delete_dp"
+        const val KEY_V_ICON_MORE = "viewer_icon_more_dp"
+        const val KEY_V_ICON_PLAY = "viewer_icon_play_dp"
+        const val KEY_I_STAT_SIZE = "viewer_stat_size_sp"
+        const val KEY_I_STAT_W = "viewer_stat_weight"
+        const val KEY_I_PANEL_R = "viewer_panel_corner_dp"
         const val KEY_SHARP20 = "thumb_sharp20_pct"
         const val KEY_PINCH_X1 = "pinch_curve_x1"
         const val KEY_PINCH_Y1 = "pinch_curve_y1"
