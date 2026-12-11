@@ -1165,12 +1165,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             Spacer(Modifier.height(10.dp))
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(DockSettings.viewerMidGap.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon, DockSettings.viewerIconShare.dp) }
                 GlassButton(
-                    Modifier.weight(1f).height(btn.dp),
+                    (if (DockSettings.viewerMidW > 0f) Modifier.width(DockSettings.viewerMidW.dp) else Modifier.weight(1f))
+                        .height(if (DockSettings.viewerMidH > 0f) DockSettings.viewerMidH.dp else btn.dp),
                     onClick = { },
                     horizontalPadding = 4.dp
                 ) {

@@ -60,6 +60,9 @@ object DockSettings {
     const val DEFAULT_DOCK_DARK_LEVEL = 17
     const val DEFAULT_VIEWER_PLAY_WIDTH_PERCENT = 76
     const val DEFAULT_VIEWER_PLAY_SHIFT_DP = 2
+    const val DEFAULT_VIEWER_MID_GAP = 20
+    const val DEFAULT_VIEWER_MID_W = 0
+    const val DEFAULT_VIEWER_MID_H = 0
     const val DEFAULT_VIEWER_INFO_SPLIT = 50
     const val DEFAULT_VIEWER_INFO_PAD_DP = 16
     const val DEFAULT_VIEWER_INFO_GAP_DP = 14
@@ -292,6 +295,9 @@ object DockSettings {
     var viewerTimeWeight by mutableFloatStateOf(DEFAULT_VIEWER_TIME_WEIGHT.toFloat())
     var viewerStripFlingPercent by mutableFloatStateOf(DEFAULT_VIEWER_STRIP_FLING_PERCENT.toFloat())
     var viewerPlayWidthPercent by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_WIDTH_PERCENT.toFloat())
+    var viewerMidGap by mutableFloatStateOf(DEFAULT_VIEWER_MID_GAP.toFloat())
+    var viewerMidW by mutableFloatStateOf(DEFAULT_VIEWER_MID_W.toFloat())
+    var viewerMidH by mutableFloatStateOf(DEFAULT_VIEWER_MID_H.toFloat())
     var viewerPlayShiftDp by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_SHIFT_DP.toFloat())
     var viewerInfoSplit by mutableFloatStateOf(DEFAULT_VIEWER_INFO_SPLIT.toFloat())
     var viewerInfoPad by mutableFloatStateOf(DEFAULT_VIEWER_INFO_PAD_DP.toFloat())

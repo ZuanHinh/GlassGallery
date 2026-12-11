@@ -51,6 +51,7 @@ import com.kyant.backdrop.catalog.components.LiquidButtonPair
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -176,6 +177,7 @@ private fun BottomTabsContentInner() {
     BackdropDemoScaffold { backdrop ->
         var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
         val photoController = remember { PhotoGridController() }
+        var searchOpen by rememberSaveable { mutableStateOf(false) }
 
         // The content is recorded too, so the glass dock and the header blur can see it
         val contentBackdrop = rememberLayerBackdrop()
@@ -503,7 +505,7 @@ private fun BottomTabsContentInner() {
         // Search button: a Transparent Liquid Button next to the dock
         val searchPainter = rememberVectorPainter(SearchIcon)
         LiquidButton(
-            onClick = { /* the search screen comes later */ },
+            onClick = { searchOpen = true },
             backdrop = glassBackdrop,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -527,6 +529,8 @@ private fun BottomTabsContentInner() {
                     .paint(searchPainter, colorFilter = dockIconFilter, contentScale = ContentScale.Fit)
             )
         }
+
+        com.kyant.backdrop.catalog.SearchPage(searchOpen) { searchOpen = false }
 
         photoController.holdOverlay?.invoke(glassBackdrop)
 

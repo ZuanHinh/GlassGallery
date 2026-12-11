@@ -462,6 +462,27 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_CHECK_ICON_DP, 10, 48, "dp"
         ),
         SettingSpec(
+            KEY_V_MID_GAP,
+            AppStrings.pick("Khoảng cách các nút dưới", "Bottom buttons spacing"),
+            AppStrings.pick("cách nút dưới", "button spacing"),
+            AppStrings.pick("Khoảng cách giữa ba nút bên dưới trình xem ảnh (chia sẻ, cụm giữa, xóa). Luôn đều nhau.", "Space between the three bottom buttons (share, middle group, delete). Always equal."),
+            DockSettings.DEFAULT_VIEWER_MID_GAP, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_V_MID_W,
+            AppStrings.pick("Độ dài thanh kính cụm giữa", "Middle glass bar length"),
+            AppStrings.pick("dài cụm giữa", "middle length"),
+            AppStrings.pick("Độ dài thanh kính chứa tim, thông tin, điều chỉnh. 0 là tự giãn lấp chỗ còn lại.", "Length of the glass bar holding heart, info, adjust. 0 stretches to fill the rest."),
+            DockSettings.DEFAULT_VIEWER_MID_W, 0, 400, "dp"
+        ),
+        SettingSpec(
+            KEY_V_MID_H,
+            AppStrings.pick("Kích cỡ (cao) thanh kính cụm giữa", "Middle glass bar height"),
+            AppStrings.pick("cao cụm giữa", "middle height"),
+            AppStrings.pick("Chiều cao thanh kính cụm giữa. 0 là bằng cỡ nút kính.", "Height of the middle glass bar. 0 is the same as the glass button size."),
+            DockSettings.DEFAULT_VIEWER_MID_H, 0, 120, "dp"
+        ),
+        SettingSpec(
             KEY_V_PLAY_SHIFT,
             AppStrings.pick("Lệch ngang nút phát / tạm dừng", "Play / pause icon shift"),
             AppStrings.pick("lệch nút phát", "icon shift"),
@@ -1017,7 +1038,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_BUTTON, KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT,
-                KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_SHARE, KEY_V_ICON_HEART, KEY_V_ICON_INFO, KEY_V_ICON_ADJUST, KEY_V_ICON_DELETE, KEY_V_ICON_MORE, KEY_V_ICON_PLAY)
+                KEY_V_MID_GAP, KEY_V_MID_W, KEY_V_MID_H, KEY_V_STRIP_H, KEY_V_STRIP_GAP, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_SHARE, KEY_V_ICON_HEART, KEY_V_ICON_INFO, KEY_V_ICON_ADJUST, KEY_V_ICON_DELETE, KEY_V_ICON_MORE, KEY_V_ICON_PLAY)
         ),
         SettingsGroup(
             AppStrings.pick("Thông tin ảnh", "Photo info"),
@@ -1149,6 +1170,9 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_V_DOCK_DARK = "viewer_dock_dark_level"
         const val KEY_V_PLAY_W = "viewer_play_width_percent"
         const val KEY_V_PLAY_SHIFT = "viewer_play_shift_dp"
+        const val KEY_V_MID_GAP = "viewer_mid_gap_dp"
+        const val KEY_V_MID_W = "viewer_mid_w_dp"
+        const val KEY_V_MID_H = "viewer_mid_h_dp"
         const val KEY_I_SPLIT = "viewer_info_split_percent"
         const val KEY_I_PAD = "viewer_info_pad_dp"
         const val KEY_I_GAP = "viewer_info_gap_dp"

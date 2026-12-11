@@ -2705,7 +2705,7 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
             short >= 220 -> "240p"
             else -> ""
         }
-        resolution = listOf(label, if (w > 0 && h > 0) "$w x $h" else "", sizeText())
+        resolution = listOf(label, if (w > 0 && h > 0) "$w \u00D7 $h" else "", sizeText())
             .filter { it.isNotEmpty() }.joinToString(" \u2022 ")
         val secs = (durMs / 1000L).toInt()
         val clock = if (secs >= 3600) "%d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60)
@@ -2719,7 +2719,7 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
         if (w > 0 && h > 0) {
             val mp = w.toLong() * h / 1_000_000.0
             val mpText = if (mp < 10.0 && mp < 1.0) num(mp, 1) else Math.round(mp).coerceAtLeast(1).toString()
-            resolution = listOf("$mpText MP", "$w x $h", sizeText()).filter { it.isNotEmpty() }.joinToString(" \u2022 ")
+            resolution = listOf("$mpText MP", "$w \u00D7 $h", sizeText()).filter { it.isNotEmpty() }.joinToString(" \u2022 ")
         } else resolution = sizeText()
         try {
             context.contentResolver.openInputStream(photo.uri)?.use {
