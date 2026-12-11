@@ -1466,6 +1466,8 @@ actual fun PhotoGrid(
             haptic = { s -> hapticTick(context, s) },
             details = { i -> photos.getOrNull(i)?.let { ph -> withContext(Dispatchers.IO) { viewerDetails(context, ph) } } },
             caption = { i -> photos.getOrNull(i)?.let { captionPrefs(context).getString(captionKey(it), "") } ?: "" },
+            mapImage = { la, lo, w, h -> withContext(Dispatchers.IO) { fetchMapImage(context, la, lo, w, h) } },
+            megapixels = { i -> photos.getOrNull(i)?.let { it.width.toLong() * it.height / 1_000_000f } ?: 0f },
             saveCaption = { i, text ->
                 photos.getOrNull(i)?.let { ph ->
                     val e = captionPrefs(context).edit()
@@ -2560,11 +2562,18 @@ private fun captionKey(photo: Photo) = (if (photo.isVideo) "v" else "i") + photo
 
 /** The lines of the file-information panel for one photo or video. */
 private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
+    val vi = AppStrings.vietnamese
+    fun dec(s: String) = if (vi) s.replace('.', ',') else s
+    fun num(v: Double, digits: Int): String {
+        var s = "%.${digits}f".format(java.util.Locale.ROOT, v)
+        if (s.contains('.')) s = s.trimEnd('0').trimEnd('.')
+        return dec(s)
+    }
     val c = Calendar.getInstance().apply { timeInMillis = photo.dateMillis }
     val d = c.get(Calendar.DAY_OF_MONTH)
     val m = c.get(Calendar.MONTH) + 1
     val y = c.get(Calendar.YEAR)
-    val dateLine = if (AppStrings.vietnamese) {
+    val dateLine = if (vi) {
         val days = arrayOf("", "Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy")
         "Lúc " + viewerTime(photo.dateMillis) + " " + days[c.get(Calendar.DAY_OF_WEEK)] + ", ngày $d tháng $m, $y"
     } else {
@@ -2575,26 +2584,139 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
         sym.weekdays[c.get(Calendar.DAY_OF_WEEK)] + " \u2022 " + sym.shortMonths[m - 1] + " $d, $y \u2022 " +
             h12 + ":" + "%02d".format(c.get(Calendar.MINUTE)) + " " + ampm
     }
+    // The file's row in the media store
     var name = ""
     var mime = ""
+    var bytes = 0L
+    var folder = ""
     try {
-        context.contentResolver.query(
-            photo.uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE), null, null, null
-        )?.use { cur ->
+        val cols = ArrayList<String>()
+        cols.add(MediaStore.MediaColumns.DISPLAY_NAME)
+        cols.add(MediaStore.MediaColumns.MIME_TYPE)
+        cols.add(MediaStore.MediaColumns.SIZE)
+        if (Build.VERSION.SDK_INT >= 29) cols.add(MediaStore.MediaColumns.RELATIVE_PATH)
+        else cols.add(MediaStore.MediaColumns.DATA)
+        context.contentResolver.query(photo.uri, cols.toTypedArray(), null, null, null)?.use { cur ->
             if (cur.moveToFirst()) {
                 name = cur.getString(0) ?: ""
                 mime = cur.getString(1) ?: ""
+                bytes = cur.getLong(2)
+                folder = cur.getString(3) ?: ""
             }
         }
     } catch (e: Throwable) { }
     val dot = name.lastIndexOf('.')
     val ext = if (dot > 0) name.substring(dot + 1) else ""
     val baseName = if (dot > 0) name.substring(0, dot) else name
+    val screenshot = folder.contains("screenshot", ignoreCase = true) || folder.contains("screen record", ignoreCase = true)
+
+    fun sizeText(): String {
+        if (bytes <= 0L) return ""
+        val kb = bytes / 1024.0
+        val mb = kb / 1024.0
+        val gb = mb / 1024.0
+        return when {
+            gb >= 1.0 -> num(gb, 1) + " GB"
+            mb >= 1.0 -> num(mb, 1) + " MB"
+            else -> num(kb, 0) + " KB"
+        }
+    }
+
     var format = mime.substringAfter('/', "").uppercase()
     if (format.isEmpty() || format.startsWith("X-")) format = ext.uppercase()
     var camera: String? = null
     var lens: String? = null
-    if (!photo.isVideo) {
+    var resolution = ""
+    val stats = ArrayList<ViewerStat>()
+    var lat: Double? = null
+    var lon: Double? = null
+    val dash = "\u2014"
+
+    if (photo.isVideo) {
+        var w = 0
+        var h = 0
+        var fps = 0.0
+        var durMs = 0L
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            r.setDataSource(context, photo.uri)
+            w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val rot = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            if (rot == 90 || rot == 270) { val x = w; w = h; h = x }
+            durMs = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val frames = if (Build.VERSION.SDK_INT >= 28)
+                r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toLongOrNull() ?: 0L
+            else 0L
+            fps = if (frames > 0L && durMs > 0L) frames * 1000.0 / durMs
+            else if (Build.VERSION.SDK_INT >= 23)
+                r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)?.toDoubleOrNull() ?: 0.0
+            else 0.0
+            r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_LOCATION)?.let { loc ->
+                val mm = Regex("""([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)""").find(loc)
+                if (mm != null) {
+                    lat = mm.groupValues[1].toDoubleOrNull()
+                    lon = mm.groupValues[2].toDoubleOrNull()
+                }
+            }
+        } catch (e: Throwable) {
+        } finally {
+            try { r.release() } catch (e: Throwable) { }
+        }
+        // The codec of the video track (HEVC, H.264, ...)
+        try {
+            val ex = android.media.MediaExtractor()
+            try {
+                ex.setDataSource(context, photo.uri, null)
+                for (k in 0 until ex.trackCount) {
+                    val mt = ex.getTrackFormat(k).getString(android.media.MediaFormat.KEY_MIME) ?: continue
+                    if (mt.startsWith("video/")) {
+                        format = when (mt) {
+                            "video/hevc" -> "HEVC"
+                            "video/avc" -> "H.264"
+                            "video/av01" -> "AV1"
+                            "video/x-vnd.on2.vp9" -> "VP9"
+                            "video/x-vnd.on2.vp8" -> "VP8"
+                            "video/mp4v-es" -> "MPEG-4"
+                            "video/3gpp" -> "H.263"
+                            else -> mt.substringAfter('/').uppercase()
+                        }
+                        break
+                    }
+                }
+            } finally {
+                ex.release()
+            }
+        } catch (e: Throwable) { }
+        val short = minOf(w, h)
+        val label = when {
+            short <= 0 -> ""
+            short >= 4000 -> "8K"
+            short >= 2000 -> "4K"
+            short >= 1340 -> "1440p"
+            short >= 1000 -> "1080p"
+            short >= 670 -> "720p"
+            short >= 440 -> "480p"
+            short >= 330 -> "360p"
+            short >= 220 -> "240p"
+            else -> ""
+        }
+        resolution = listOf(label, if (w > 0 && h > 0) "$w x $h" else "", sizeText())
+            .filter { it.isNotEmpty() }.joinToString(" \u2022 ")
+        val secs = (durMs / 1000L).toInt()
+        val clock = if (secs >= 3600) "%d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60)
+        else "%02d:%02d".format(secs / 60, secs % 60)
+        stats.add(ViewerStat(if (fps > 0.0) num(fps, 2) + " FPS" else dash))
+        stats.add(ViewerStat(clock))
+    } else {
+        val sideways = photo.orientation == 90 || photo.orientation == 270
+        val w = if (sideways) photo.height else photo.width
+        val h = if (sideways) photo.width else photo.height
+        if (w > 0 && h > 0) {
+            val mp = w.toLong() * h / 1_000_000.0
+            val mpText = if (mp < 10.0 && mp < 1.0) num(mp, 1) else Math.round(mp).coerceAtLeast(1).toString()
+            resolution = listOf("$mpText MP", "$w x $h", sizeText()).filter { it.isNotEmpty() }.joinToString(" \u2022 ")
+        } else resolution = sizeText()
         try {
             context.contentResolver.openInputStream(photo.uri)?.use {
                 val ex = androidx.exifinterface.media.ExifInterface(it)
@@ -2607,10 +2729,63 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
                 val lensMake = ex.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_LENS_MAKE)?.trim().orEmpty()
                 lens = if (lensMake.contains("Apple", true) || make.contains("Apple", true)) appleLens(ex, lensModel)
                 else lensModel.ifEmpty { null }
+                ex.latLong?.let { ll -> lat = ll[0]; lon = ll[1] }
+                // ISO, focal length, exposure compensation, aperture, shutter
+                val iso = ex.getAttributeInt(androidx.exifinterface.media.ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0)
+                val equiv = ex.getAttributeInt(androidx.exifinterface.media.ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM, 0)
+                val focal = ex.getAttributeDouble(androidx.exifinterface.media.ExifInterface.TAG_FOCAL_LENGTH, 0.0)
+                val hasEv = ex.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_EXPOSURE_BIAS_VALUE) != null
+                val ev = ex.getAttributeDouble(androidx.exifinterface.media.ExifInterface.TAG_EXPOSURE_BIAS_VALUE, 0.0)
+                val fn = ex.getAttributeDouble(androidx.exifinterface.media.ExifInterface.TAG_F_NUMBER, 0.0)
+                val shutter = ex.getAttributeDouble(androidx.exifinterface.media.ExifInterface.TAG_EXPOSURE_TIME, 0.0)
+                if (iso > 0 || equiv > 0 || focal > 0.0 || hasEv || fn > 0.0 || shutter > 0.0) {
+                    stats.add(ViewerStat(if (iso > 0) "ISO $iso" else dash))
+                    stats.add(ViewerStat(if (equiv > 0) "$equiv mm" else if (focal > 0.0) num(focal, 1) + " mm" else dash))
+                    stats.add(ViewerStat(
+                        if (!hasEv) dash
+                        else if (Math.abs(ev) < 0.005) "0 ev"
+                        else (if (ev > 0) "+" else "") + num(ev, 2) + " ev"
+                    ))
+                    stats.add(ViewerStat(if (fn > 0.0) "\u0192" + num(fn, 2) else dash))
+                    stats.add(
+                        if (shutter <= 0.0) ViewerStat(dash)
+                        else if (shutter < 0.4) ViewerStat("1/" + Math.round(1.0 / shutter) + " s")
+                        else ViewerStat(num(shutter, 1) + " s", moon = shutter >= 1.0)
+                    )
+                }
             }
         } catch (e: Throwable) { }
     }
-    return ViewerDetails(dateLine, baseName, camera, lens, format)
+    if (camera == null && screenshot) {
+        camera = if (photo.isVideo) AppStrings.pick("Ghi màn hình", "Screen Recording")
+        else AppStrings.pick("Ảnh màn hình", "Screenshot")
+    }
+    return ViewerDetails(dateLine, baseName, camera, lens, format, photo.isVideo, resolution, stats, lat, lon)
+}
+
+/** A Google static map around a place, or null (no key, no network, ...). */
+private fun fetchMapImage(context: Context, lat: Double, lon: Double, w: Int, h: Int): ImageBitmap? {
+    val id = context.resources.getIdentifier("google_maps_key", "string", context.packageName)
+    if (id == 0) return null
+    val key = context.getString(id).trim()
+    if (key.isEmpty() || key.startsWith("YOUR", ignoreCase = true)) return null
+    return try {
+        val url = java.net.URL(
+            "https://maps.googleapis.com/maps/api/staticmap?center=$lat,$lon&zoom=15&size=${w}x$h&scale=2" +
+                "&maptype=roadmap&language=" + (if (AppStrings.vietnamese) "vi" else "en") + "&key=$key"
+        )
+        val conn = url.openConnection() as java.net.HttpURLConnection
+        conn.connectTimeout = 8000
+        conn.readTimeout = 8000
+        try {
+            if (conn.responseCode != 200) null
+            else conn.inputStream.use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        } finally {
+            conn.disconnect()
+        }
+    } catch (e: Throwable) {
+        null
+    }
 }
 
 /**
@@ -2643,7 +2818,7 @@ private fun appleLens(ex: androidx.exifinterface.media.ExifInterface, lensModel:
     val length = if (equiv > 0) "$equiv mm" else if (mm > 0.0) fmt(mm) + " mm" else ""
     var aperture = if (fn > 0.0) "\u0192" + fmt(fn) else ""
     if (AppStrings.vietnamese) aperture = aperture.replace('.', ',')
-    return listOf(name + if (length.isNotEmpty() || aperture.isNotEmpty()) " \u2013" else "", length, aperture)
+    return listOf(name + if (length.isNotEmpty() || aperture.isNotEmpty()) " \u2014" else "", length, aperture)
         .filter { it.isNotEmpty() }.joinToString(" ")
 }
 

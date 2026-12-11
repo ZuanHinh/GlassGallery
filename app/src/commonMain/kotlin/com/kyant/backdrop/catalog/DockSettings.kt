@@ -111,8 +111,8 @@ object DockSettings {
     const val DEFAULT_VIEWER_REFRACTION_PERCENT = 100
     const val DEFAULT_VIEWER_HIGHLIGHT_PERCENT = 100
     const val DEFAULT_VIEWER_OPEN_MS = 350
-    const val DEFAULT_THUMB_SHARP10 = 150
-    const val DEFAULT_THUMB_SHARP20 = 180
+    const val DEFAULT_THUMB_SHARP10 = 200
+    const val DEFAULT_THUMB_SHARP20 = 200
     const val DEFAULT_HOLD_MARGIN_DP = 36
     const val DEFAULT_HOLD_RADIUS_DP = 12
     const val DEFAULT_THUMB_BLUR_DP = 8

@@ -40,6 +40,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
@@ -139,9 +143,18 @@ class ViewerDetails(
     val camera: String?,
     /** Lens line, or null when the file has none. */
     val lens: String?,
-    /** e.g. "JPEG". */
-    val format: String
+    /** e.g. "JPEG", or the codec of a video ("HEVC"). */
+    val format: String,
+    val isVideo: Boolean,
+    /** e.g. "4K • 2160 x 3840 • 46,5 MB". */
+    val resolutionLine: String,
+    /** The cells of the last row: the video's FPS and length, or a photo's ISO, focal length, ... */
+    val stats: List<ViewerStat>,
+    val lat: Double?,
+    val lon: Double?
 )
+
+class ViewerStat(val text: String, val moon: Boolean = false)
 
 /** What the viewer needs to open the library at one photo (filled in by the photo grid). */
 class ViewerRequest(
@@ -170,7 +183,11 @@ class ViewerRequest(
     val haptic: (Float) -> Unit,
     val details: suspend (Int) -> ViewerDetails? = { null },
     val caption: (Int) -> String = { "" },
-    val saveCaption: (Int, String) -> Unit = { _, _ -> }
+    val saveCaption: (Int, String) -> Unit = { _, _ -> },
+    /** A map picture of a place (lat, lon, width px, height px), or null when none can be had. */
+    val mapImage: suspend (Double, Double, Int, Int) -> ImageBitmap? = { _, _, _, _ -> null },
+    /** Size of photo i in megapixels (0 when unknown); the more there are, the further it zooms. */
+    val megapixels: (Int) -> Float = { 0f }
 )
 
 private fun two(n: Long) = if (n < 10) "0$n" else n.toString()
@@ -215,6 +232,12 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var details by remember(req, index) { mutableStateOf<ViewerDetails?>(null) }
     LaunchedEffect(req, index, info > 0.01f) {
         if (info > 0.01f && details == null) details = req.details(index)
+    }
+    var mapBmp by remember(req, index) { mutableStateOf<ImageBitmap?>(null) }
+    val mapLat = details?.lat
+    val mapLon = details?.lon
+    LaunchedEffect(req, index, mapLat, mapLon) {
+        if (mapLat != null && mapLon != null) mapBmp = req.mapImage(mapLat, mapLon, 640, 320)
     }
     val editP by animateFloatAsState(if (editing) 1f else 0f, tween(AnimCurves.viewerCaption.durationMs, easing = AnimCurves.viewerCaption.easing()))
     val pageJob = remember(req) { arrayOfNulls<Job>(1) }
@@ -446,7 +469,14 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         val fit = FloatArray(4)
         fitRect(a, 0f, 0f, w, h, fit)
         val z0 = zoom
-        val z1 = (z0 * zm).coerceIn(1f, 8f)
+        val mp = req.megapixels(index)
+        // 8x at least; big photos zoom further: 5x at 10 MP, 20x at 100 MP
+        val maxZoom = maxOf(8f, when {
+            mp <= 2f -> 3f
+            mp <= 10f -> 3f + (mp - 2f) * 0.25f
+            else -> 5f + (mp - 10f) * (15f / 90f)
+        }).coerceAtMost(30f)
+        val z1 = (z0 * zm).coerceIn(1f, maxZoom)
         val cxs = w / 2f; val cys = h / 2f
         val nx = c.x + pan.x - cxs - (c.x - cxs - panX) * z1 / z0
         val ny = c.y + pan.y - cys - (c.y - cys - panY) * z1 / z0
@@ -783,6 +813,14 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             val card = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
             fun ts(c: Color, sz: Int, w: Int) =
                 TextStyle(c, sz.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
+            val padX = DockSettings.viewerInfoPadX.dp
+            val padY = DockSettings.viewerInfoPadY.dp
+            val size1 = DockSettings.viewerInfoSize1.toInt()
+            val size2 = DockSettings.viewerInfoSize2.toInt()
+            val weight1 = DockSettings.viewerInfoWeight.toInt()
+            val cardR = DockSettings.viewerInfoCorner.dp
+            val d = details
+            val line = Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) }
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
@@ -790,19 +828,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     .fillMaxHeight(DockSettings.viewerInfoSplit / 100f)
                     .graphicsLayer { translationY = (1f - info) * size.height }
                     .drawBehind { drawRect(bgBase) }
-                    .pointerInput(Unit) {
-                        var total = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { total = 0f },
-                            onDragEnd = { if (total > 60.dp.toPx()) setInfo(false) },
-                            onDragCancel = { },
-                            onVerticalDrag = { c, dy -> total += dy; c.consume() }
-                        )
-                    }
             ) {
                 Column(
                     Modifier
                         .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
                         .padding(start = DockSettings.viewerInfoPad.dp, end = DockSettings.viewerInfoPad.dp, top = DockSettings.viewerInfoPad.dp, bottom = bottomInset + 16.dp + btn.dp + 12.dp)
                 ) {
                     // Caption
@@ -811,7 +841,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             .fillMaxWidth()
                             .height(DockSettings.viewerCaptionHeight.dp)
                             .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(DockSettings.viewerCaptionCorner.dp.toPx())) }
-                            .padding(horizontal = DockSettings.viewerInfoPadX.dp),
+                            .padding(horizontal = padX),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         if (draftCaption.isEmpty()) {
@@ -831,55 +861,181 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(DockSettings.viewerInfoCorner.dp.toPx())) }
+                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(cardR.toPx())) }
                     ) {
-                        val d = details
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = DockSettings.viewerInfoPadX.dp, vertical = DockSettings.viewerInfoPadY.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                BasicText(d?.dateLine ?: "", maxLines = 1, style = ts(fg, DockSettings.viewerInfoSize1.toInt(), DockSettings.viewerInfoWeight.toInt()))
+                                BasicText(d?.dateLine ?: "", style = ts(fg, size1, weight1))
                                 Spacer(Modifier.height(3.dp))
-                                BasicText(d?.name ?: "", maxLines = 1, style = ts(gray2, DockSettings.viewerInfoSize2.toInt(), 400))
+                                BasicText(d?.name ?: "", maxLines = 1, style = ts(gray2, size2, 400))
                             }
                             Spacer(Modifier.width(12.dp))
-                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, DockSettings.viewerInfoSize1.toInt(), 500))
+                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, size1, 500))
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
+                        Box(line)
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = DockSettings.viewerInfoPadX.dp, vertical = DockSettings.viewerInfoPadY.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             BasicText(
                                 d?.camera ?: AppStrings.pick("Không có thông tin máy ảnh", "No camera information"),
                                 maxLines = 1,
-                                style = ts(fg, DockSettings.viewerInfoSize1.toInt(), DockSettings.viewerInfoWeight.toInt()),
+                                style = ts(fg, size1, weight1),
                                 modifier = Modifier.weight(1f)
                             )
                             if (d != null && d.format.isNotEmpty()) {
-                                Spacer(Modifier.width(12.dp))
+                                Spacer(Modifier.width(10.dp))
                                 Box(
                                     Modifier
                                         .drawBehind { drawRoundRect(gray2.copy(alpha = 0.18f), cornerRadius = CornerRadius(14.dp.toPx())) }
                                         .padding(horizontal = 12.dp, vertical = 5.dp)
                                 ) { BasicText(d.format, maxLines = 1, style = ts(fg, DockSettings.viewerInfoBadgeSize.toInt(), 500)) }
                             }
+                            if (d != null && d.isVideo) {
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    Modifier
+                                        .drawBehind { drawRoundRect(gray2.copy(alpha = 0.18f), cornerRadius = CornerRadius(14.dp.toPx())) }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Box(
+                                        Modifier.size(width = 22.dp, height = 16.dp).paint(
+                                            rememberVectorPainter(ViewerVideoBadgeIcon),
+                                            colorFilter = ColorFilter.tint(fg),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    )
+                                }
+                            }
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = DockSettings.viewerInfoPadX.dp, vertical = DockSettings.viewerInfoPadY.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        Box(line)
+                        Column(Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY)) {
                             BasicText(
                                 d?.lens ?: AppStrings.pick("Không có thông tin ống kính", "No lens information"),
                                 maxLines = 1,
-                                style = ts(fg, DockSettings.viewerInfoSize1.toInt(), DockSettings.viewerInfoWeight.toInt()),
-                                modifier = Modifier.weight(1f)
+                                style = ts(gray2, size1, weight1)
                             )
+                            if (d != null && d.resolutionLine.isNotEmpty()) {
+                                Spacer(Modifier.height(3.dp))
+                                BasicText(d.resolutionLine, maxLines = 1, style = ts(gray2, size1, weight1))
+                            }
                         }
-                        Box(Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
-                        Spacer(Modifier.fillMaxWidth().height(64.dp))
+                        if (d != null && d.stats.isNotEmpty()) {
+                            Box(line)
+                            Row(
+                                Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = padY),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                d.stats.forEachIndexed { k, st ->
+                                    if (k > 0) Box(Modifier.width(1.dp).height(22.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
+                                    Row(
+                                        Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (st.moon) {
+                                            Box(
+                                                Modifier.size(15.dp).paint(
+                                                    rememberVectorPainter(ViewerMoonStarsIcon),
+                                                    colorFilter = ColorFilter.tint(gray2),
+                                                    contentScale = ContentScale.Fit
+                                                )
+                                            )
+                                            Spacer(Modifier.width(3.dp))
+                                        }
+                                        BasicText(st.text, maxLines = 1, style = ts(gray2, size2, 500))
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    // Where it was taken
+                    if (d?.lat != null && d.lon != null) {
+                        Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(cardR))
+                                .drawBehind { drawRect(card) }
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(210.dp)
+                                    .drawBehind {
+                                        val m = mapBmp
+                                        if (m == null) drawRect(Color(0xFFDCE8D2))
+                                        else {
+                                            val sc = max(size.width / m.width, size.height / m.height)
+                                            val sw = (size.width / sc).roundToInt().coerceIn(1, m.width)
+                                            val sh = (size.height / sc).roundToInt().coerceIn(1, m.height)
+                                            drawImage(
+                                                m,
+                                                IntOffset((m.width - sw) / 2, (m.height - sh) / 2), IntSize(sw, sh),
+                                                IntOffset.Zero, IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                                                filterQuality = FilterQuality.Medium
+                                            )
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (mapBmp == null) {
+                                    BasicText(
+                                        "%.4f, %.4f".format(d.lat, d.lon),
+                                        modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+                                        style = ts(Color(0xFF5C6B52), 13, 500)
+                                    )
+                                }
+                                // The photo as a pin
+                                Box(
+                                    Modifier
+                                        .offset(y = (-34).dp)
+                                        .size(width = 56.dp, height = 68.dp)
+                                        .drawBehind {
+                                            val sq = 56.dp.toPx()
+                                            drawRoundRect(Color.White, size = androidx.compose.ui.geometry.Size(sq, sq), cornerRadius = CornerRadius(10.dp.toPx()))
+                                            val tri = Path().apply {
+                                                moveTo(sq / 2f - 8.dp.toPx(), sq - 1f)
+                                                lineTo(sq / 2f + 8.dp.toPx(), sq - 1f)
+                                                lineTo(sq / 2f, sq + 10.dp.toPx())
+                                                close()
+                                            }
+                                            drawPath(tri, Color.White)
+                                            val im = req.image(index)
+                                            val inset = 3.dp.toPx()
+                                            val inner = sq - 2f * inset
+                                            if (im != null) {
+                                                val clipP = Path().apply {
+                                                    addRoundRect(RoundRect(inset, inset, inset + inner, inset + inner, CornerRadius(8.dp.toPx())))
+                                                }
+                                                clipPath(clipP) {
+                                                    val sc = max(inner / im.width, inner / im.height)
+                                                    val sw = (inner / sc).roundToInt().coerceIn(1, im.width)
+                                                    val sh = (inner / sc).roundToInt().coerceIn(1, im.height)
+                                                    drawImage(
+                                                        im,
+                                                        IntOffset((im.width - sw) / 2, (im.height - sh) / 2), IntSize(sw, sh),
+                                                        IntOffset(inset.roundToInt(), inset.roundToInt()),
+                                                        IntSize(inner.roundToInt(), inner.roundToInt()),
+                                                        filterQuality = FilterQuality.Medium
+                                                    )
+                                                }
+                                            }
+                                        }
+                                )
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(AppStrings.pick("Vị trí ảnh", "Photo location"), style = ts(blue, size1, 500), modifier = Modifier.weight(1f))
+                                BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, size1, 500))
+                            }
+                        }
                     }
                 }
             }

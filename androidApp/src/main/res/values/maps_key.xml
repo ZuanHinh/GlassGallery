@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google Maps Static API key, for the map in the photo information. Leave empty for no map picture. -->
+    <string name="google_maps_key" translatable="false"></string>
+</resources>
