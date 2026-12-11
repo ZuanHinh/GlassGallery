@@ -227,6 +227,7 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerInfoWeight = prefs.getInt(SettingsActivity.KEY_I_WEIGHT, DockSettings.DEFAULT_VIEWER_INFO_WEIGHT).toFloat()
         DockSettings.viewerInfoBadgeSize = prefs.getInt(SettingsActivity.KEY_I_BADGE, DockSettings.DEFAULT_VIEWER_INFO_BADGE_SIZE).toFloat()
         DockSettings.viewerClearIconDp = prefs.getInt(SettingsActivity.KEY_I_CLEAR, DockSettings.DEFAULT_VIEWER_CLEAR_ICON_DP).toFloat()
+        DockSettings.viewerFillTransparency = prefs.getInt(SettingsActivity.KEY_I_FILL_T, DockSettings.DEFAULT_VIEWER_FILL_TRANSPARENCY).toFloat()
         DockSettings.viewerCheckIconDp = prefs.getInt(SettingsActivity.KEY_I_CHECK, DockSettings.DEFAULT_VIEWER_CHECK_ICON_DP).toFloat()
         DockSettings.viewerBarFillPercent = prefs.getInt(SettingsActivity.KEY_V_BAR_FILL, DockSettings.DEFAULT_VIEWER_BAR_FILL_PERCENT).toFloat()
         DockSettings.hapticDurationMs = prefs.getInt(SettingsActivity.KEY_V_HAPTIC_MS, DockSettings.DEFAULT_HAPTIC_DURATION_MS).toFloat()

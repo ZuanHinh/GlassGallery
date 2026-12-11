@@ -448,6 +448,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_CLEAR_ICON_DP, 10, 48, "dp"
         ),
         SettingSpec(
+            KEY_I_FILL_T,
+            AppStrings.pick("Độ trong suốt nút fill màu", "Filled button transparency"),
+            AppStrings.pick("trong suốt nút fill", "fill transparency"),
+            AppStrings.pick("Độ trong suốt của nút kính có màu (nút tick xanh dương khi nhập chú thích). 0 là đặc, 100 là trong suốt hẳn.", "Transparency of the coloured glass button (the blue tick while typing a caption). 0 is solid, 100 fully clear."),
+            DockSettings.DEFAULT_VIEWER_FILL_TRANSPARENCY, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_I_CHECK,
             AppStrings.pick("Cỡ biểu tượng nút tick", "Check icon size"),
             AppStrings.pick("cỡ nút tick", "check icon"),
@@ -1015,7 +1022,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Thông tin ảnh", "Photo info"),
             AppStrings.pick("Bảng thông tin file, ô chú thích, cỡ chữ, bo góc, nút đóng và tick", "File info panel, caption box, text sizes, corners, close and check buttons"),
-            listOf(KEY_I_SPLIT, KEY_I_PAD, KEY_I_GAP, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
+            listOf(KEY_I_SPLIT, KEY_I_PAD, KEY_I_GAP, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK, KEY_I_FILL_T, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1157,6 +1164,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_I_BADGE = "viewer_info_badge_sp"
         const val KEY_I_CLEAR = "viewer_clear_icon_dp"
         const val KEY_I_CHECK = "viewer_check_icon_dp"
+        const val KEY_I_FILL_T = "viewer_fill_transparency"
         const val KEY_V_BAR_FILL = "viewer_bar_fill_percent"
         const val KEY_V_HAPTIC_MS = "viewer_haptic_ms"
         const val KEY_V_HAPTIC_DND = "viewer_haptic_dnd_percent"

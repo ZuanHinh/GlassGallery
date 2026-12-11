@@ -416,6 +416,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
 
     fun setInfo(open: Boolean) {
         if (!open && editing) { draftCaption = savedCaption; focusManager.clearFocus(); editing = false }
+        if (!open && immersive) immersive = false
         infoJob[0]?.cancel()
         infoJob[0] = scope.launch {
             animate(info, if (open) 1f else 0f, animationSpec = tween(AnimCurves.viewerInfo.durationMs, easing = AnimCurves.viewerInfo.easing())) { v, _ -> info = v }
@@ -517,7 +518,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val openAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
     val fadeDrag = 1f - (dP * 4f).coerceIn(0f, 1f)
     val chromeAlpha = openAlpha * (1f - im) * fadeDrag * (1f - scrubP)
-    val topAlpha = chromeAlpha * ((1f - info) + info * editP)
+    val bareAlpha = openAlpha * fadeDrag * (1f - scrubP)
+    // Full screen hides the buttons, but opening the info brings the bottom ones back, and the
+    // top ones while a caption is being typed
+    val topAlpha = bareAlpha * ((1f - im) * (1f - info) + info * editP)
+    val bottomAlpha = bareAlpha * (1f - im * (1f - info))
     val barAlpha = openAlpha * (1f - im) * fadeDrag * (1f - info)
 
     @Composable
@@ -830,7 +835,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         focusManager.clearFocus()
                     }
                 },
-                tint = if (editing) Color(0xFF0A84FF).copy(alpha = 0.9f) else null
+                tint = if (editing) Color(0xFF0A84FF).copy(alpha = (1f - DockSettings.viewerFillTransparency / 100f).coerceIn(0f, 1f)) else null
             ) {
                 if (editing) Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) else Glyph(EllipsisIcon, DockSettings.viewerIconMore.dp)
             }
@@ -909,7 +914,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                 BasicText(d?.name ?: "", maxLines = 1, style = ts(gray2, size2, 400))
                             }
                             Spacer(Modifier.width(12.dp))
-                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, size1, 500))
+                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, size1, weight1), modifier = Modifier.align(Alignment.Top))
                         }
                         Box(line)
                         Row(
@@ -1138,13 +1143,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
 
         // Bottom: the strip of every photo, then share, three joined buttons, delete
-        if (chromeAlpha > 0.01f) Column(
+        if (bottomAlpha > 0.01f) Column(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
-                .graphicsLayer { alpha = chromeAlpha }
+                .graphicsLayer { alpha = bottomAlpha }
         ) {
             if (info < 0.5f) Filmstrip(
                 req = req,
@@ -1159,13 +1164,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             ) else Spacer(Modifier.fillMaxWidth().height(stripH.dp))
             Spacer(Modifier.height(10.dp))
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon, DockSettings.viewerIconShare.dp) }
                 GlassButton(
-                    Modifier.width((btn * 3.1f).dp).height(btn.dp),
+                    Modifier.weight(1f).height(btn.dp),
                     onClick = { },
                     horizontalPadding = 4.dp
                 ) {

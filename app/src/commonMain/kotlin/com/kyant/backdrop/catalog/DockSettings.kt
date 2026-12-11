@@ -75,6 +75,7 @@ object DockSettings {
     const val DEFAULT_VIEWER_INFO_BADGE_SIZE = 14
     const val DEFAULT_VIEWER_CLEAR_ICON_DP = 24
     const val DEFAULT_VIEWER_CHECK_ICON_DP = 24
+    const val DEFAULT_VIEWER_FILL_TRANSPARENCY = 10
     const val DEFAULT_VIEWER_BAR_FILL_PERCENT = 55
     const val DEFAULT_HAPTIC_DURATION_MS = 10
     const val DEFAULT_VIEWER_STRIP_FLING_PERCENT = 100
@@ -307,6 +308,7 @@ object DockSettings {
     var viewerInfoBadgeSize by mutableFloatStateOf(DEFAULT_VIEWER_INFO_BADGE_SIZE.toFloat())
     var viewerClearIconDp by mutableFloatStateOf(DEFAULT_VIEWER_CLEAR_ICON_DP.toFloat())
     var viewerCheckIconDp by mutableFloatStateOf(DEFAULT_VIEWER_CHECK_ICON_DP.toFloat())
+    var viewerFillTransparency by mutableFloatStateOf(DEFAULT_VIEWER_FILL_TRANSPARENCY.toFloat())
     var viewerBarFillPercent by mutableFloatStateOf(DEFAULT_VIEWER_BAR_FILL_PERCENT.toFloat())
     var hapticDurationMs by mutableFloatStateOf(DEFAULT_HAPTIC_DURATION_MS.toFloat())
     var dockLightLevel by mutableFloatStateOf(DEFAULT_DOCK_LIGHT_LEVEL.toFloat())
