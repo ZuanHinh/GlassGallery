@@ -227,6 +227,24 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var info by remember(req) { mutableFloatStateOf(0f) }
     val infoJob = remember(req) { arrayOfNulls<Job>(1) }
     val focusManager = LocalFocusManager.current
+    val detailsCache = remember(req) { mutableStateMapOf<Int, ViewerDetails>() }
+    val mapCache = remember(req) { mutableStateMapOf<Int, ImageBitmap>() }
+    // The info of the photos around this one is ready before it is swiped in
+    LaunchedEffect(req, index, info > 0.01f) {
+        if (info > 0.01f) {
+            for (k in index - 2..index + 2) {
+                if (k < 0 || k >= req.count) continue
+                launch {
+                    val dd = detailsCache[k] ?: req.details(k)?.also { detailsCache[k] = it }
+                    val la = dd?.lat
+                    val lo = dd?.lon
+                    if (la != null && lo != null && k !in mapCache && abs(k - index) <= 1) {
+                        req.mapImage(la, lo, 640, 320)?.let { mapCache[k] = it }
+                    }
+                }
+            }
+        }
+    }
     var editing by remember(req) { mutableStateOf(false) }
     var savedCaption by remember(req, index) { mutableStateOf(req.caption(index)) }
     var draftCaption by remember(req, index) { mutableStateOf(savedCaption) }
@@ -740,6 +758,16 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             )
         }
 
+        // The status bar: solid black or white while the viewer is open, see-through only on the way out or full screen
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .height(topInset)
+                .graphicsLayer { alpha = (t * (1f - im) * (1f - dP)).coerceIn(0f, 1f) }
+                .drawBehind { drawRect(bgBase) }
+        )
+
         // Top row: back, date / place, more
         if (topAlpha > 0.01f) Row(
             Modifier
@@ -815,71 +843,15 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             @Composable
             fun InfoPage(i: Int) {
             val cur = i == index
-            val d: ViewerDetails? = produceState<ViewerDetails?>(null, req, i) { value = req.details(i) }.value
-            val dLat = d?.lat
-            val dLon = d?.lon
-            val mapBmp by produceState<ImageBitmap?>(null, req, i, dLat, dLon) {
-                value = if (dLat != null && dLon != null) req.mapImage(dLat, dLon, 640, 320) else null
-            }
+            val d: ViewerDetails? = detailsCache[i]
+            val mapBmp: ImageBitmap? = mapCache[i]
             val capText = if (cur) draftCaption else req.caption(i)
             Box(
                 Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .fillMaxHeight(DockSettings.viewerInfoSplit / 100f)
-                    .graphicsLayer {
-                        translationX = (i - index) * (size.width + gapPx) + pageOff
-                        translationY = (1f - info) * size.height
-                    }
+                    .fillMaxSize()
+                    .graphicsLayer { translationX = (i - index) * (size.width + gapPx) + pageOff }
                     .clip(RoundedCornerShape(topStart = panelR, topEnd = panelR))
                     .drawBehind { drawRect(bgBase) }
-                    .pointerInput(req) {
-                        // Swiping sideways over the panel moves the photos and the panels together
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            if (closing || t < 1f || busy) return@awaitEachGesture
-                            val w = size.width.toFloat()
-                            pageJob[0]?.let { job ->
-                                if (job.isActive) {
-                                    job.cancel()
-                                    val dd = pageDir[0]
-                                    if (dd != 0) {
-                                        index += dd
-                                        pageOff += dd * (w + gapPx)
-                                    }
-                                    pageDir[0] = 0
-                                }
-                            }
-                            val pageBase = pageOff
-                            val slop = viewConfiguration.touchSlop
-                            val tracker = VelocityTracker()
-                            tracker.addPosition(down.uptimeMillis, down.position)
-                            var mode = 0
-                            var total = Offset.Zero
-                            var px = 0f
-                            while (true) {
-                                val ev = awaitPointerEvent()
-                                if (ev.changes.count { it.pressed } == 0) break
-                                val ch = ev.changes.firstOrNull { it.pressed } ?: continue
-                                tracker.addPosition(ch.uptimeMillis, ch.position)
-                                val delta = ch.position - ch.previousPosition
-                                if (mode == 0) {
-                                    total += delta
-                                    if (total.getDistance() > slop) {
-                                        mode = if (abs(total.x) > abs(total.y) * 1.2f) 1 else 4
-                                        px = total.x
-                                    } else continue
-                                } else px += delta.x
-                                if (mode == 1) {
-                                    val target = pageBase + px
-                                    val atEdge = (index == 0 && target > 0f) || (index == req.count - 1 && target < 0f)
-                                    pageOff = if (atEdge) target * 0.35f else target
-                                    ch.consume()
-                                }
-                            }
-                            if (mode == 1) endPage(tracker.calculateVelocity().x, w)
-                        }
-                    }
             ) {
                 Column(
                     Modifier
@@ -1093,8 +1065,64 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
             }
             }
-            for (pi in (index - 1)..(index + 1)) {
-                if (pi in 0 until req.count) androidx.compose.runtime.key(pi) { InfoPage(pi) }
+            // This frame does not move sideways, so a finger dragging over it is measured steadily
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .fillMaxHeight(DockSettings.viewerInfoSplit / 100f)
+                    .graphicsLayer { translationY = (1f - info) * size.height }
+                    .pointerInput(req) {
+                        // Swiping sideways over the panel moves the photos and the panels together
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            if (closing || t < 1f || busy) return@awaitEachGesture
+                            val w = size.width.toFloat()
+                            pageJob[0]?.let { job ->
+                                if (job.isActive) {
+                                    job.cancel()
+                                    val dd = pageDir[0]
+                                    if (dd != 0) {
+                                        index += dd
+                                        pageOff += dd * (w + gapPx)
+                                    }
+                                    pageDir[0] = 0
+                                }
+                            }
+                            val pageBase = pageOff
+                            val slop = viewConfiguration.touchSlop
+                            val tracker = VelocityTracker()
+                            tracker.addPosition(down.uptimeMillis, down.position)
+                            var mode = 0
+                            var total = Offset.Zero
+                            var px = 0f
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                if (ev.changes.count { it.pressed } == 0) break
+                                val ch = ev.changes.firstOrNull { it.pressed } ?: continue
+                                tracker.addPosition(ch.uptimeMillis, ch.position)
+                                val delta = ch.position - ch.previousPosition
+                                if (mode == 0) {
+                                    total += delta
+                                    if (total.getDistance() > slop) {
+                                        mode = if (abs(total.x) > abs(total.y) * 1.2f) 1 else 4
+                                        px = total.x
+                                    } else continue
+                                } else px += delta.x
+                                if (mode == 1) {
+                                    val target = pageBase + px
+                                    val atEdge = (index == 0 && target > 0f) || (index == req.count - 1 && target < 0f)
+                                    pageOff = if (atEdge) target * 0.35f else target
+                                    ch.consume()
+                                }
+                            }
+                            if (mode == 1) endPage(tracker.calculateVelocity().x, w)
+                        }
+                    }
+            ) {
+                for (pi in (index - 1)..(index + 1)) {
+                    if (pi in 0 until req.count) androidx.compose.runtime.key(pi) { InfoPage(pi) }
+                }
             }
         }
 
