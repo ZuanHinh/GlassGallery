@@ -282,16 +282,18 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val players = remember(req) { HashMap<Int, ViewerVideo>() }
     var settled by remember(req) { mutableIntStateOf(req.index) }
     LaunchedEffect(index) {
-        if (settled != index) { kotlinx.coroutines.delay(200); settled = index }
+        if (settled != index) { kotlinx.coroutines.delay(300); settled = index }
+    }
+    // The full-size picture is only fetched once browsing has stopped; a fast swipe past many
+    // (RAW) photos never starts their heavy decodes
+    LaunchedEffect(settled) {
+        if (!fulls.containsKey(settled)) req.full(settled)?.let { fulls[settled] = it }
     }
     LaunchedEffect(index) {
         controller.viewerIndex = index
         for (k in fulls.keys.toList()) if (abs(k - index) > 1) fulls.remove(k)
         for (k in players.keys.toList()) if (k != index) players.remove(k)?.release()
         launch { req.ensureThumb(index) }
-        // Browsing fast: wait until the photo stays before loading it in full
-        if (index != req.index) kotlinx.coroutines.delay(150)
-        if (!fulls.containsKey(index)) launch { req.full(index)?.let { fulls[index] = it } }
         place = null
         place = req.place(index)
     }
@@ -299,6 +301,14 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val curItem = req.item(index)
     val video: ViewerVideo? =
         if (curItem.isVideo && settled == index) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
+
+    // The still picture stays under the video until its first frame is really on screen
+    var videoReady by remember(req, index) { mutableStateOf(false) }
+    val hasF = video?.hasFrame == true
+    LaunchedEffect(video, hasF) {
+        if (hasF) { kotlinx.coroutines.delay(120); videoReady = true } else videoReady = false
+    }
+    val videoShown = video != null && videoReady
 
     // A little vibration each time another photo comes to the front
 
@@ -733,6 +743,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         for (i in index - 1..index + 1) {
                             if (i < 0 || i >= req.count) continue
                             if (i != index && t < 1f) continue
+                            if (i == index && videoShown) continue
                             val img = fulls[i] ?: req.image(i) ?: continue
                             pageRect(i, sw0, sh0, pageTmp)
                             val x = pageTmp[0]; val y = pageTmp[1]; val w = pageTmp[2]; val h = pageTmp[3]; val r = pageTmp[4]
@@ -774,7 +785,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                .padding(start = 20.dp, end = 20.dp, top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp)
                 .graphicsLayer { alpha = topAlpha },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically

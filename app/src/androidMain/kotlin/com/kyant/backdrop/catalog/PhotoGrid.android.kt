@@ -616,6 +616,8 @@ private fun backgroundPool(threads: Int, priority: Int) = Executors.newFixedThre
 // (the true "background" priority starves the decoders of CPU, so visible photos are
 // only slightly below normal; the 40 px job is the one that runs at background priority)
 private val decodeDispatcher = backgroundPool(3, 2)
+// Full-size decodes of the viewer: one at a time, and a queued one is dropped if its photo was left
+private val fullDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 private val tinyDispatcher = backgroundPool(1, android.os.Process.THREAD_PRIORITY_BACKGROUND)
 
 /** Time of the last touch: the background tiny-thumbnail job waits while the hand is busy. */
@@ -1455,7 +1457,7 @@ actual fun PhotoGrid(
                     }
                 }
             },
-            full = { i -> photos.getOrNull(i)?.let { ph -> withContext(Dispatchers.IO) { loadFullImage(context, ph) } } },
+            full = { i -> photos.getOrNull(i)?.let { ph -> withContext(fullDispatcher) { ensureActive(); loadFullImage(context, ph) } } },
             place = { i -> photos.getOrNull(i)?.let { ph -> if (ph.isVideo) null else withContext(Dispatchers.IO) { photoPlace(context, ph) } } },
             cellOf = { i ->
                 gridStates[controller.levelIndex].layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }?.let {
@@ -2010,7 +2012,7 @@ private fun StickyMonthPills(
                             val nextY = centred(nextStart)
                             if (nextY != null) y = min(y, max(topPx, nextY) - placeable.height)
                             // Pushed up by the next month: it fades out whole instead of being cut flat
-                            val fade = (1f - (topPx - y).coerceAtLeast(0) / placeable.height.toFloat()).coerceIn(0f, 1f)
+                            val fade = (1f - (topPx - y).coerceAtLeast(0) * 3f / placeable.height.toFloat()).coerceIn(0f, 1f)
                             placeable.placeWithLayer(0, y - topPx) { alpha = fade }
                         }
                     }
@@ -2851,6 +2853,8 @@ private fun loadFullImage(context: Context, photo: Photo): ImageBitmap? = try {
     if (Build.VERSION.SDK_INT < 28) throw IllegalStateException()
     val src = ImageDecoder.createSource(context.contentResolver, photo.uri)
     ImageDecoder.decodeBitmap(src) { dec, info, _ ->
+        // Hardware bitmap: uploaded to the GPU here, not on the UI thread when first drawn
+        dec.allocator = ImageDecoder.ALLOCATOR_HARDWARE
         val m = max(info.size.width, info.size.height)
         if (m > 4096) {
             val k = 4096f / m
