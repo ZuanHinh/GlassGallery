@@ -815,7 +815,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             @Composable
             fun InfoPage(i: Int) {
             val cur = i == index
-            val d by produceState<ViewerDetails?>(null, req, i) { value = req.details(i) }
+            val d: ViewerDetails? = produceState<ViewerDetails?>(null, req, i) { value = req.details(i) }.value
             val dLat = d?.lat
             val dLon = d?.lon
             val mapBmp by produceState<ImageBitmap?>(null, req, i, dLat, dLon) {
