@@ -1471,6 +1471,11 @@ actual fun PhotoGrid(
             caption = { i -> photos.getOrNull(i)?.let { captionPrefs(context).getString(captionKey(it), "") } ?: "" },
             mapImage = { la, lo, w, h -> withContext(Dispatchers.IO) { fetchMapImage(context, la, lo, w, h) } },
             preview = { i -> photos.getOrNull(i)?.let { ph -> withContext(previewDispatcher) { ensureActive(); loadFullImage(context, ph, DockSettings.viewerPreviewPx.toInt()) } } },
+            ocr = { i, pos -> photos.getOrNull(i)?.let { ph -> runOcr(context, ph, pos) } },
+            copyText = { s ->
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("text", s))
+            },
             megapixels = { i -> photos.getOrNull(i)?.let { it.width.toLong() * it.height / 1_000_000f } ?: 0f },
             saveCaption = { i, text ->
                 photos.getOrNull(i)?.let { ph ->

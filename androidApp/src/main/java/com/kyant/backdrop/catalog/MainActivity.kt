@@ -212,6 +212,7 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerPlayWidthPercent = prefs.getInt(SettingsActivity.KEY_V_PLAY_W, DockSettings.DEFAULT_VIEWER_PLAY_WIDTH_PERCENT).toFloat()
         DockSettings.viewerMidGap = prefs.getInt(SettingsActivity.KEY_V_MID_GAP, DockSettings.DEFAULT_VIEWER_MID_GAP).toFloat()
         DockSettings.viewerPreviewPx = prefs.getInt(SettingsActivity.KEY_V_PREVIEW, DockSettings.DEFAULT_VIEWER_PREVIEW_PX).toFloat()
+        DockSettings.viewerIconOcr = prefs.getInt(SettingsActivity.KEY_V_ICON_OCR, DockSettings.DEFAULT_VIEWER_ICON_OCR).toFloat()
         DockSettings.viewerMidW = prefs.getInt(SettingsActivity.KEY_V_MID_W, DockSettings.DEFAULT_VIEWER_MID_W).toFloat()
         DockSettings.viewerMidH = DockSettings.DEFAULT_VIEWER_MID_H.toFloat()
         DockSettings.viewerPlayShiftDp = prefs.getInt(SettingsActivity.KEY_V_PLAY_SHIFT, DockSettings.DEFAULT_VIEWER_PLAY_SHIFT_DP).toFloat()

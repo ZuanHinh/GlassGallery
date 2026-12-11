@@ -190,8 +190,42 @@ class ViewerRequest(
     /** A map picture of a place (lat, lon, width px, height px), or null when none can be had. */
     val mapImage: suspend (Double, Double, Int, Int) -> ImageBitmap? = { _, _, _, _ -> null },
     /** Size of photo i in megapixels (0 when unknown); the more there are, the further it zooms. */
-    val megapixels: (Int) -> Float = { 0f }
+    val megapixels: (Int) -> Float = { 0f },
+    /** The words in photo i (for a video, in the frame at the given position in ms), or null. */
+    val ocr: suspend (Int, Long) -> List<OcrWord>? = { _, _ -> null },
+    /** Puts text on the clipboard. */
+    val copyText: (String) -> Unit = {}
 )
+
+/** One recognised word; the box is a fraction (0..1) of the picture. [line] numbers its line of text. */
+class OcrWord(val text: String, val l: Float, val t: Float, val r: Float, val b: Float, val line: Int)
+
+private fun ocrLineBoxes(words: List<OcrWord>): List<FloatArray> {
+    val out = LinkedHashMap<Int, FloatArray>()
+    for (w in words) {
+        val b = out[w.line]
+        if (b == null) out[w.line] = floatArrayOf(w.l, w.t, w.r, w.b)
+        else { b[0] = minOf(b[0], w.l); b[1] = minOf(b[1], w.t); b[2] = maxOf(b[2], w.r); b[3] = maxOf(b[3], w.b) }
+    }
+    return out.values.toList()
+}
+
+private fun isCjkChar(c: Char): Boolean =
+    c.code in 0x3040..0x30FF || c.code in 0x3400..0x9FFF || c.code in 0xAC00..0xD7AF || c.code in 0xFF00..0xFFEF
+
+private fun joinOcr(words: List<OcrWord>, lo: Int, hi: Int): String {
+    val sb = StringBuilder()
+    for (i in lo..hi) {
+        val w = words[i]
+        if (i > lo) {
+            val p = words[i - 1]
+            if (p.line != w.line) sb.append('\n')
+            else if (!(isCjkChar(p.text.last()) || isCjkChar(w.text.first()))) sb.append(' ')
+        }
+        sb.append(w.text)
+    }
+    return sb.toString()
+}
 
 private fun two(n: Long) = if (n < 10) "0$n" else n.toString()
 
@@ -589,13 +623,48 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val pageTmp = remember { FloatArray(5) }
     val videoTmp = remember { FloatArray(5) }
 
+    // Text recognition: read the picture 1.5 s after the last touch; a button then lets the words be picked
+    val ocrWords = remember(req) { mutableStateMapOf<Int, List<OcrWord>>() }
+    val ocrPos = remember(req) { HashMap<Int, Long>() }
+    var ocrOn by remember(req) { mutableStateOf(false) }
+    var selA by remember(req) { mutableIntStateOf(-1) }
+    var selB by remember(req) { mutableIntStateOf(-1) }
+    var selecting by remember(req) { mutableStateOf(false) }
+    var copied by remember(req) { mutableStateOf(false) }
+    var touchTick by remember(req) { mutableIntStateOf(0) }
+    var bottomH by remember(req) { mutableIntStateOf(0) }
+    val ocrTmp = remember { FloatArray(5) }
+    val vPlaying = video?.playing == true
+    LaunchedEffect(index, touchTick, settled, vPlaying, info > 0.5f) {
+        if (settled != index || closing || t < 1f || vPlaying || info > 0.5f || zoom > 1.05f) return@LaunchedEffect
+        val isVid = curItem.isVideo
+        val pos = if (isVid) (video?.positionMs ?: 0L) else 0L
+        if (ocrWords.containsKey(index) && (!isVid || abs((ocrPos[index] ?: -100000L) - pos) < 400L)) return@LaunchedEffect
+        kotlinx.coroutines.delay(1500)
+        val r = req.ocr(index, pos)
+        ocrWords[index] = r ?: emptyList()
+        ocrPos[index] = pos
+    }
+    LaunchedEffect(index, vPlaying) {
+        ocrOn = false; selA = -1; selB = -1; selecting = false
+        for (k in ocrWords.keys.toList()) if (abs(k - index) > 2) ocrWords.remove(k)
+    }
+    LaunchedEffect(im > 0.5f, info > 0.5f) { if (im > 0.5f || info > 0.5f) { ocrOn = false; selA = -1; selB = -1 } }
+    val ocrWordsNow = ocrWords[index]
+    val hasText = !ocrWordsNow.isNullOrEmpty() && !vPlaying
+    val ocrAlpha by androidx.compose.animation.core.animateFloatAsState(if (hasText) 1f else 0f, tween(220))
+
     Box(
         Modifier
             .fillMaxSize()
             // Nothing underneath may be touched while the viewer is open
             .pointerInput(Unit) {
                 awaitPointerEventScope {
-                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        touchTick++
+                        ev.changes.forEach { it.consume() }
+                    }
                 }
             }
     ) {
@@ -798,6 +867,103 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         }
                     }
             )
+            // The text: everything else is dimmed, and words can be picked by pressing and dragging
+            val words = ocrWordsNow
+            if (ocrOn && !words.isNullOrEmpty()) {
+                val lineBoxes = remember(words) { ocrLineBoxes(words) }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawBehind {
+                            pageRect(index, size.width, size.height, ocrTmp)
+                            val x = ocrTmp[0]; val y = ocrTmp[1]; val w = ocrTmp[2]; val h = ocrTmp[3]
+                            val pad = 3.dp.toPx()
+                            drawRect(Color.Black.copy(alpha = 0.62f), Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
+                            for (b in lineBoxes) drawRoundRect(
+                                Color.Black,
+                                Offset(x + b[0] * w - pad, y + b[1] * h - pad),
+                                androidx.compose.ui.geometry.Size((b[2] - b[0]) * w + 2 * pad, (b[3] - b[1]) * h + 2 * pad),
+                                CornerRadius(5.dp.toPx()),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.Clear
+                            )
+                            if (selA >= 0) {
+                                val lo = minOf(selA, selB).coerceIn(0, words.size - 1)
+                                val hi = maxOf(selA, selB).coerceIn(0, words.size - 1)
+                                for (i in lo..hi) {
+                                    val wd = words[i]
+                                    drawRoundRect(
+                                        Color(0xFF0A84FF).copy(alpha = 0.40f),
+                                        Offset(x + wd.l * w - 1.5.dp.toPx(), y + wd.t * h - 1.5.dp.toPx()),
+                                        androidx.compose.ui.geometry.Size((wd.r - wd.l) * w + 3.dp.toPx(), (wd.b - wd.t) * h + 3.dp.toPx()),
+                                        CornerRadius(3.dp.toPx())
+                                    )
+                                }
+                            }
+                        }
+                        .pointerInput(words) {
+                            fun hit(p: Offset): Int {
+                                pageRect(index, size.width.toFloat(), size.height.toFloat(), ocrTmp)
+                                val x = ocrTmp[0]; val y = ocrTmp[1]; val w = ocrTmp[2]; val h = ocrTmp[3]
+                                val tol = 16.dp.toPx()
+                                var best = -1
+                                var bd = Float.MAX_VALUE
+                                for (i in words.indices) {
+                                    val wd = words[i]
+                                    val dx = max(max(x + wd.l * w - p.x, p.x - (x + wd.r * w)), 0f)
+                                    val dy = max(max(y + wd.t * h - p.y, p.y - (y + wd.b * h)), 0f)
+                                    val d = kotlin.math.sqrt(dx * dx + dy * dy)
+                                    if (d <= tol && d < bd) { bd = d; best = i }
+                                }
+                                return best
+                            }
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val slop = viewConfiguration.touchSlop
+                                var moved = false
+                                val res: Boolean? = withTimeoutOrNull<Boolean>(viewConfiguration.longPressTimeoutMillis) {
+                                    while (true) {
+                                        val ev = awaitPointerEvent()
+                                        val c = ev.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
+                                        if (!c.pressed) return@withTimeoutOrNull false
+                                        if ((c.position - down.position).getDistance() > slop) { moved = true; return@withTimeoutOrNull false }
+                                    }
+                                    @Suppress("UNREACHABLE_CODE") false
+                                }
+                                if (res == null) {
+                                    // Pressed and held: start picking at the word under the finger
+                                    val a = hit(down.position)
+                                    if (a >= 0) {
+                                        selA = a; selB = a; copied = false; selecting = true
+                                        req.haptic(DockSettings.viewerHapticPercent)
+                                        while (true) {
+                                            val ev = awaitPointerEvent()
+                                            val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                            c.consume()
+                                            if (!c.pressed) break
+                                            val j = hit(c.position)
+                                            if (j >= 0) selB = j
+                                        }
+                                        selecting = false
+                                    } else {
+                                        while (true) {
+                                            val ev = awaitPointerEvent()
+                                            val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                            c.consume()
+                                            if (!c.pressed) break
+                                        }
+                                    }
+                                } else if (moved) {
+                                    // A swipe: leave the picking mode so the photos can be moved again
+                                    ocrOn = false; selA = -1; selB = -1
+                                } else {
+                                    // A tap clears what was picked
+                                    selA = -1; selB = -1
+                                }
+                            }
+                        }
+                )
+            }
         }
 
         // The status bar: solid black or white while the viewer is open, see-through only on the way out or full screen
@@ -809,6 +975,66 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 .graphicsLayer { alpha = (t * (1f - im) * (1f - dP)).coerceIn(0f, 1f) }
                 .drawBehind { drawRect(bgBase) }
         )
+
+        // The text-recognition button, 15 dp inside the picture's bottom-right corner
+        if (hasText && bareAlpha * (1f - im) * (1f - info) * ocrAlpha > 0.01f) {
+            GlassButton(
+                Modifier
+                    .offset {
+                        pageRect(index, box.width.toFloat(), box.height.toFloat(), ocrTmp)
+                        val m = 15.dp.toPx()
+                        val right = minOf(ocrTmp[0] + ocrTmp[2], box.width.toFloat())
+                        val bottom = minOf(ocrTmp[1] + ocrTmp[3], box.height - bottomH.toFloat() - 8.dp.toPx())
+                        IntOffset((right - m - btn.dp.toPx()).roundToInt(), (bottom - m - btn.dp.toPx()).roundToInt())
+                    }
+                    .size(btn.dp)
+                    .graphicsLayer { alpha = bareAlpha * (1f - im) * (1f - info) * ocrAlpha },
+                onClick = {
+                    ocrOn = !ocrOn
+                    if (!ocrOn) { selA = -1; selB = -1 }
+                },
+                tint = if (ocrOn) Color(0xFF0A84FF).copy(alpha = (1f - DockSettings.viewerFillTransparency / 100f).coerceIn(0f, 1f)) else null
+            ) { Glyph(ViewerTextScanIcon, DockSettings.viewerIconOcr.dp, tint = if (ocrOn) Color.White else fg) }
+        }
+        // Copy what was picked
+        val selWords = ocrWordsNow
+        if (ocrOn && selWords != null && selA >= 0 && !selecting && selA < selWords.size && selB < selWords.size) {
+            val lo = minOf(selA, selB); val hi = maxOf(selA, selB)
+            GlassButton(
+                Modifier
+                    .offset {
+                        pageRect(index, box.width.toFloat(), box.height.toFloat(), ocrTmp)
+                        val x = ocrTmp[0]; val y = ocrTmp[1]; val w = ocrTmp[2]; val h = ocrTmp[3]
+                        var l = Float.MAX_VALUE; var tp = Float.MAX_VALUE; var r = 0f; var bt = 0f
+                        for (i in lo..hi) {
+                            val wd = selWords[i]
+                            l = minOf(l, x + wd.l * w); tp = minOf(tp, y + wd.t * h)
+                            r = maxOf(r, x + wd.r * w); bt = maxOf(bt, y + wd.b * h)
+                        }
+                        val pw = 110.dp.toPx(); val ph = 38.dp.toPx(); val gap = 10.dp.toPx()
+                        val px = ((l + r) / 2f - pw / 2f).coerceIn(8.dp.toPx(), box.width - pw - 8.dp.toPx())
+                        val above = tp - ph - gap
+                        val py = if (above > topInset.toPx() + 8.dp.toPx()) above else bt + gap
+                        IntOffset(px.roundToInt(), py.roundToInt())
+                    }
+                    .width(110.dp).height(38.dp),
+                onClick = {
+                    if (!copied) {
+                        req.copyText(joinOcr(selWords, lo, hi))
+                        req.haptic(DockSettings.viewerHapticPercent)
+                        copied = true
+                        scope.launch { kotlinx.coroutines.delay(900); selA = -1; selB = -1; copied = false }
+                    }
+                },
+                horizontalPadding = 8.dp
+            ) {
+                BasicText(
+                    if (copied) AppStrings.pick("Đã sao chép", "Copied") else AppStrings.pick("Sao chép", "Copy"),
+                    maxLines = 1,
+                    style = TextStyle(fg, 15.sp, fontFamily = AppFonts.family(500), fontSynthesis = FontSynthesis.None)
+                )
+            }
+        }
 
         // Top row: back, date / place, more
         if (topAlpha > 0.01f) Row(
@@ -1173,6 +1399,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
+                .onSizeChanged { bottomH = it.height }
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
                 .graphicsLayer { alpha = bottomAlpha }
