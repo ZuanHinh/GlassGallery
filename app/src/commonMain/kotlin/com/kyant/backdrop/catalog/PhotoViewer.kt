@@ -1529,7 +1529,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             pageRect(index, box.width.toFloat(), box.height.toFloat(), ocrTmp)
                             ShareSheetState.show(
                                 req.count, index,
-                                { k -> if (k in 0 until req.count) req.item(k).let { ShareItem(bestImg(k), it.isVideo, it.aspect) } else null },
+                                { k -> if (k in 0 until req.count) req.item(k).let { ShareItem(bestImg(k), it.isVideo, aspectOf(k)) } else null },
                                 floatArrayOf(ocrTmp[0] + boxOrigin[0], ocrTmp[1] + boxOrigin[1], ocrTmp[2], ocrTmp[3], ocrTmp[4])
                             )
                             val d = req.details(cur)
