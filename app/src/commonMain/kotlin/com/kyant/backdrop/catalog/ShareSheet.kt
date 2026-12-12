@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,6 +76,8 @@ object ShareSheetState {
     var start by mutableIntStateOf(0)
     /** The carousel position, in photos (a fraction while it is moving). */
     var pos by mutableFloatStateOf(0f)
+    /** How far the sheet is up (0..1), for the page behind it. */
+    var progress by mutableFloatStateOf(0f)
     var provider: (Int) -> ShareItem? = { null }
     var picked: Set<Int> by mutableStateOf(emptySet())
     var hasLocation by mutableStateOf(false)
@@ -142,6 +145,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
         if (open) 1f else 0f,
         tween(cv.durationMs, easing = cv.easing())
     )
+    SideEffect { ShareSheetState.progress = p }
     if (p <= 0.001f && drag != 0f) drag = 0f
 
     val sheetBg = if (light) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)

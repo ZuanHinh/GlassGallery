@@ -452,14 +452,20 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             // Information open: the picture fills the screen width, centred in the part above the
             // panel (what falls under the panel is hidden), square corners
             // (it fills all of that part, below the status bar, and the picture is cropped to fit)
-            val sTop = with(density) { topInset.toPx() }
             val panelTop = h * (1f - DockSettings.viewerInfoSplit / 100f)
             infoTmp[0] = 0f; infoTmp[2] = w
-            infoTmp[1] = sTop; infoTmp[3] = (panelTop - sTop).coerceAtLeast(1f)
+            // The status bar is hidden then, so the picture reaches the very top
+            infoTmp[1] = 0f; infoTmp[3] = panelTop.coerceAtLeast(1f)
             for (k in 0..3) out[k] = out[k] + (infoTmp[k] - out[k]) * info
             out[4] = out[4] * (1f - info)
         }
     }
+
+    // While the share sheet takes the picture, the picture here steps aside
+    fun shareHide(): Float =
+        if (ShareSheetState.from == null) 1f
+        else if (ShareSheetState.open) (if (ShareSheetState.progress > 0.001f) 0f else 1f)
+        else 1f - ShareSheetState.progress
 
     /** Where page i is drawn right now (x, y, w, h, corner), with open / close, drag, zoom, paging. */
     fun pageRect(i: Int, w: Float, h: Float, out: FloatArray) {
@@ -761,7 +767,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             // The playing video (the still picture takes over again when it is not on show)
             if (video != null) {
                 androidx.compose.runtime.key(index) { video.Content(
-                    Modifier.layout { m, c ->
+                    Modifier.graphicsLayer { alpha = shareHide() }.layout { m, c ->
                         pageRect(index, c.maxWidth.toFloat(), c.maxHeight.toFloat(), videoTmp)
                         val w = videoTmp[2].roundToInt().coerceAtLeast(1)
                         val h = videoTmp[3].roundToInt().coerceAtLeast(1)
@@ -925,6 +931,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             if (i < 0 || i >= req.count) continue
                             if (i != index && t < 1f) continue
                             if (i == index && videoShown) continue
+                            val ha = if (i == index) shareHide() else 1f
+                            if (ha <= 0.01f) continue
                             val img = bestImg(i) ?: continue
                             pageRect(i, sw0, sh0, pageTmp)
                             val x = pageTmp[0]; val y = pageTmp[1]; val w = pageTmp[2]; val h = pageTmp[3]; val r = pageTmp[4]
@@ -939,11 +947,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                 val path = Path().apply { addRoundRect(RoundRect(x, y, x + w, y + h, CornerRadius(r))) }
                                 clipPath(path) {
                                     if (img.hasAlpha) drawRect(bg, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
-                                    drawImage(img, src, IntSize(sw, sh), dst, dstSize, filterQuality = FilterQuality.Medium)
+                                    drawImage(img, src, IntSize(sw, sh), dst, dstSize, alpha = ha, filterQuality = FilterQuality.Medium)
                                 }
                             } else {
                                 if (img.hasAlpha) drawRect(bg, Offset(x, y), androidx.compose.ui.geometry.Size(w, h))
-                                drawImage(img, src, IntSize(sw, sh), dst, dstSize, filterQuality = FilterQuality.Medium)
+                                drawImage(img, src, IntSize(sw, sh), dst, dstSize, alpha = ha, filterQuality = FilterQuality.Medium)
                             }
                         }
                     }
@@ -1505,14 +1513,20 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             ) {
                 GlassButton(Modifier.size(btn.dp), onClick = {
                     if (!closing && t >= 1f) {
-                        pageRect(index, box.width.toFloat(), box.height.toFloat(), ocrTmp)
-                        ShareSheetState.show(
-                            req.count, index,
-                            { k -> if (k in 0 until req.count) req.item(k).let { ShareItem(bestImg(k), it.isVideo, it.aspect) } else null },
-                            floatArrayOf(ocrTmp[0], ocrTmp[1], ocrTmp[2], ocrTmp[3], ocrTmp[4])
-                        )
                         val cur = index
                         scope.launch {
+                            // Information open: it closes first, then the sheet comes up
+                            if (info > 0.05f) {
+                                setInfo(false)
+                                kotlinx.coroutines.delay(AnimCurves.viewerInfo.durationMs.toLong() + 40L)
+                            }
+                            if (closing || index != cur) return@launch
+                            pageRect(index, box.width.toFloat(), box.height.toFloat(), ocrTmp)
+                            ShareSheetState.show(
+                                req.count, index,
+                                { k -> if (k in 0 until req.count) req.item(k).let { ShareItem(bestImg(k), it.isVideo, it.aspect) } else null },
+                                floatArrayOf(ocrTmp[0], ocrTmp[1], ocrTmp[2], ocrTmp[3], ocrTmp[4])
+                            )
                             val d = req.details(cur)
                             if (ShareSheetState.open) {
                                 ShareSheetState.hasLocation = d?.lat != null && d.lon != null
