@@ -6,6 +6,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -46,6 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -61,15 +64,17 @@ import com.kyant.backdrop.catalog.components.LiquidButton
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-class ShareItem(val image: ImageBitmap?, val isVideo: Boolean)
+class ShareItem(val image: ImageBitmap?, val isVideo: Boolean, val aspect: Float)
 
 /** What the share sheet shows and whether it is up. */
 object ShareSheetState {
     var open by mutableStateOf(false)
-    /** The picture before, the picture itself and the one after it (whichever exist). */
-    var items: List<ShareItem> by mutableStateOf(emptyList())
-    /** Which of [items] was shared; it starts picked. */
-    var center by mutableIntStateOf(0)
+    var count by mutableIntStateOf(0)
+    /** The photo that was shared; it starts picked. */
+    var start by mutableIntStateOf(0)
+    /** The carousel position, in photos (a fraction while it is moving). */
+    var pos by mutableFloatStateOf(0f)
+    var provider: (Int) -> ShareItem? = { null }
     var picked: Set<Int> by mutableStateOf(emptySet())
     var hasLocation by mutableStateOf(false)
     /** "0:14" for a video, else null. */
@@ -77,10 +82,12 @@ object ShareSheetState {
     /** Where the picture was on screen (x, y, w, h, corner radius, all px); null = it just appears. */
     var from: FloatArray? by mutableStateOf(null)
 
-    fun show(items: List<ShareItem>, center: Int, from: FloatArray? = null) {
-        this.items = items
-        this.center = center
-        this.picked = setOf(center)
+    fun show(count: Int, start: Int, provider: (Int) -> ShareItem?, from: FloatArray? = null) {
+        this.count = count
+        this.start = start
+        this.pos = start.toFloat()
+        this.provider = provider
+        this.picked = setOf(start)
         this.hasLocation = false
         this.duration = null
         this.from = from
@@ -124,6 +131,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
     var drag by remember { mutableFloatStateOf(0f) }
     var sheetH by remember { mutableFloatStateOf(1f) }
     var root by remember { mutableStateOf(IntSize.Zero) }
+    val posJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     val p by animateFloatAsState(
         if (open) 1f else 0f,
         tween(AnimCurves.shareSheet.durationMs, easing = AnimCurves.shareSheet.easing())
@@ -151,7 +159,8 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
             val pad = DockSettings.sharePad.dp
             val closeSize = DockSettings.shareClose.dp
             val sr = DockSettings.shareSheetCorner
-            val items = ShareSheetState.items
+            val count = ShareSheetState.count
+            val provider = ShareSheetState.provider
             val picked = ShareSheetState.picked
             val dragY = drag * p
 
@@ -159,6 +168,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
+                    .padding(top = DockSettings.shareTop.dp)
                     .onSizeChanged { sheetH = it.height.toFloat().coerceAtLeast(1f) }
                     .graphicsLayer { translationY = (1f - p) * size.height + dragY }
                     .clip(RoundedCornerShape(topStart = sr.dp, topEnd = sr.dp))
@@ -179,7 +189,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     Box(Modifier.fillMaxSize().background(sheetBg))
                 }
                 // Title block: the first picked photo, how many are picked, and the Options button
-                val pickedItems = picked.sorted().mapNotNull { items.getOrNull(it) }
+                val pickedItems = picked.sorted().mapNotNull { provider(it) }
                 val firstPicked = pickedItems.firstOrNull()
                 Row(
                     Modifier
@@ -196,7 +206,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     val allVideo = n > 0 && pickedItems.all { it.isVideo }
                     val allPhoto = n > 0 && pickedItems.none { it.isVideo }
                     val title = when {
-                        n == 0 -> AppStrings.pick("Chưa chọn", "None Selected")
+                        n == 0 -> AppStrings.pick("Chưa chọn mục nào", "No Items Selected")
                         allVideo -> AppStrings.pick("Đã chọn $n video", if (n == 1) "1 Video Selected" else "$n Videos Selected")
                         allPhoto -> AppStrings.pick("Đã chọn $n ảnh", if (n == 1) "1 Photo Selected" else "$n Photos Selected")
                         else -> AppStrings.pick("Đã chọn $n mục", "$n Items Selected")
@@ -209,7 +219,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                             title, maxLines = 1,
                             style = TextStyle(fg, 17.sp, fontFamily = AppFonts.family(600), fontSynthesis = FontSynthesis.None)
                         )
-                        if (n == 1 && (ShareSheetState.hasLocation || ShareSheetState.duration != null) && picked.contains(ShareSheetState.center)) {
+                        if (n == 1 && (ShareSheetState.hasLocation || ShareSheetState.duration != null) && picked == setOf(ShareSheetState.start)) {
                             val sub = TextStyle(fg.copy(alpha = 0.55f), 15.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 ShareSheetState.duration?.let {
@@ -227,7 +237,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                         LiquidButton(
                             onClick = { },
                             backdrop = sheetBackdrop,
-                            modifier = Modifier.height(40.dp),
+                            modifier = Modifier.height(DockSettings.shareOptH.dp),
                             surfaceColor = glass,
                             blurDp = DockSettings.viewerBlurDp,
                             horizontalPadding = 16.dp,
@@ -257,68 +267,127 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     refraction = DockSettings.viewerRefractionPercent / 100f,
                     dampingRatio = DockSettings.buttonDampingRatio,
                     dragLimit = DockSettings.viewerDragLimitDp.dp
-                ) { Ico(ViewerClearIcon, closeSize * 0.5f, fg) }
+                ) { Ico(ViewerClearIcon, DockSettings.shareCloseIcon.dp, fg) }
             }
 
-            // The big pictures: the shared one flies in from where it was, the others slide in from the sides
-            if (root.width > 0 && items.isNotEmpty()) {
-                val topPx = WindowInsets.statusBars.getTop(density).toFloat()
+            // The big pictures: all as tall as each other, each as wide as its own shape. The shared one
+            // flies in from where it was, the others slide in from the sides; swipe to move along
+            if (root.width > 0 && count > 0) {
+                val topPx = WindowInsets.statusBars.getTop(density).toFloat() + with(density) { DockSettings.shareTop.dp.toPx() }
                 val padPx = with(density) { pad.toPx() }
-                val gapPx = with(density) { 8.dp.toPx() }
+                val gapPx = with(density) { DockSettings.shareImgGap.dp.toPx() }
                 val headPx = with(density) { (closeSize * 2).toPx() }
-                val w = root.width - 2f * padPx
-                val h = w * 0.88f
-                val fx = padPx
+                val hPx = with(density) { DockSettings.shareImgH.dp.toPx() }
+                val maxW = root.width - 2f * padPx
                 val fy = topPx + padPx + headPx + padPx + dragY
                 val frm = ShareSheetState.from
+                val start = ShareSheetState.start
                 val bigR = with(density) { 24.dp.toPx() }
                 val side = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
-                for ((i, it) in items.withIndex()) {
-                    val isCenter = i == ShareSheetState.center
-                    var x: Float; var y: Float; var ww: Float; var hh: Float; var rr: Float; var a: Float
-                    if (isCenter) {
-                        if (frm != null) {
-                            x = frm[0] + (fx - frm[0]) * p; y = frm[1] + (fy - frm[1]) * p
-                            ww = frm[2] + (w - frm[2]) * p; hh = frm[3] + (h - frm[3]) * p
-                            rr = frm[4] + (bigR - frm[4]) * p; a = 1f
-                        } else {
-                            x = fx; y = fy; ww = w; hh = h; rr = bigR; a = p
-                        }
-                    } else {
-                        val dir = i - ShareSheetState.center
-                        val restX = fx + dir * (w + gapPx)
-                        x = restX + dir * root.width * (1f - side)
-                        y = fy; ww = w; hh = h; rr = bigR; a = 1f
-                    }
-                    Box(
-                        Modifier
-                            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-                            .size(with(density) { ww.toDp() }, with(density) { hh.toDp() })
-                            .graphicsLayer { alpha = a }
-                            .clip(RoundedCornerShape(with(density) { rr.toDp() }))
-                            .background(fg.copy(alpha = 0.08f))
-                            .pointerInput(i) {
-                                detectTapGestures {
-                                    val cur = ShareSheetState.picked
-                                    ShareSheetState.picked = if (cur.contains(i)) cur - i else cur + i
+                val pos = ShareSheetState.pos
+                fun wOf(i: Int): Float = (hPx * (provider(i)?.aspect ?: 1f)).coerceIn(hPx * 0.3f, maxW)
+                val base = kotlin.math.floor(pos).toInt().coerceIn(0, count - 1)
+                val frac = pos - base
+                fun dist(k: Int): Float = (wOf(k) + wOf(k + 1)) / 2f + gapPx
+                val cxs = HashMap<Int, Float>()
+                val c0 = root.width / 2f - frac * (if (base + 1 < count) dist(base) else 0f)
+                cxs[base] = c0
+                for (i in base + 1..minOf(count - 1, base + 3)) cxs[i] = cxs[i - 1]!! + dist(i - 1)
+                for (i in base - 1 downTo maxOf(0, base - 3)) cxs[i] = cxs[i + 1]!! - dist(i)
+                Box(
+                    Modifier
+                        .offset { IntOffset(0, fy.roundToInt()) }
+                        .size(with(density) { root.width.toDp() }, with(density) { hPx.toDp() })
+                        .pointerInput(count) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                posJob[0]?.cancel()
+                                val slop = viewConfiguration.touchSlop
+                                val tracker = VelocityTracker()
+                                tracker.addPosition(down.uptimeMillis, down.position)
+                                var dragging = false
+                                var total = 0f
+                                fun unit(): Float {
+                                    val b = ShareSheetState.pos.toInt().coerceIn(0, count - 1)
+                                    return (hPx * (ShareSheetState.provider(b)?.aspect ?: 1f)).coerceIn(hPx * 0.3f, maxW) + gapPx
+                                }
+                                while (true) {
+                                    val ev = awaitPointerEvent()
+                                    val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!c.pressed) break
+                                    tracker.addPosition(c.uptimeMillis, c.position)
+                                    val dx = c.position.x - c.previousPosition.x
+                                    total += dx
+                                    if (!dragging && kotlin.math.abs(total) > slop) dragging = true
+                                    if (dragging) {
+                                        ShareSheetState.pos = (ShareSheetState.pos - dx / unit()).coerceIn(0f, (count - 1).toFloat())
+                                        c.consume()
+                                    }
+                                }
+                                if (dragging) {
+                                    val vx = tracker.calculateVelocity().x
+                                    val target = (ShareSheetState.pos - vx / unit() * 0.25f).roundToInt().coerceIn(0, count - 1)
+                                    val from = ShareSheetState.pos
+                                    posJob[0] = scope.launch {
+                                        animate(from, target.toFloat(), animationSpec = tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> ShareSheetState.pos = v }
+                                    }
                                 }
                             }
-                    ) {
-                        val im = it.image
-                        if (im != null) Image(im, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        // The selection circle: a white ring, filled blue with a tick when picked
+                        }
+                ) {
+                    for (i in cxs.keys.sorted()) {
+                        val it0 = provider(i) ?: continue
+                        val ww0 = wOf(i)
+                        val flies = frm != null && i == start && kotlin.math.abs(pos - start) < 0.05f
+                        var x = cxs[i]!! - ww0 / 2f
+                        var y = 0f
+                        var ww = ww0
+                        var hh = hPx
+                        var rr = bigR
+                        var a = 1f
+                        if (i == start) {
+                            if (flies) {
+                                val f = frm!!
+                                x = f[0] + (x - f[0]) * p; y = (f[1] - fy) + (0f - (f[1] - fy)) * p
+                                ww = f[2] + (ww0 - f[2]) * p; hh = f[3] + (hPx - f[3]) * p
+                                rr = f[4] + (bigR - f[4]) * p
+                            } else a = p
+                        } else {
+                            val dir = if (i > start) 1f else -1f
+                            x += dir * root.width * (1f - side)
+                        }
+                        if (x > root.width || x + ww < 0f) continue
                         val on = picked.contains(i)
                         Box(
                             Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(10.dp)
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(if (on) Color(0xFF0A84FF) else Color.Black.copy(alpha = 0.12f))
-                                .border(2.dp, Color.White, CircleShape),
-                            contentAlignment = Alignment.Center
+                                .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                                .size(with(density) { ww.toDp() }, with(density) { hh.toDp() })
+                                .graphicsLayer { alpha = a }
+                                .clip(RoundedCornerShape(with(density) { rr.toDp() }))
+                                .background(fg.copy(alpha = 0.08f))
+                                .pointerInput(i) {
+                                    detectTapGestures {
+                                        val cur = ShareSheetState.picked
+                                        ShareSheetState.picked = if (cur.contains(i)) cur - i else cur + i
+                                    }
+                                }
                         ) {
-                            if (on) Ico(ViewerCheckIcon, 14.dp, Color.White)
+                            val im = it0.image
+                            if (im != null) Image(im, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            // The selection circle: a white ring, filled blue with a tick when picked
+                            val ring = DockSettings.shareCheckRing.dp
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(10.dp)
+                                    .size(DockSettings.shareCheckSize.dp)
+                                    .clip(CircleShape)
+                                    .background(if (on) Color(0xFF0A84FF) else Color.Black.copy(alpha = 0.12f))
+                                    .border(ring, Color.White, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (on) Ico(ViewerCheckIcon, DockSettings.shareCheckIcon.dp, Color.White)
+                            }
                         }
                     }
                 }

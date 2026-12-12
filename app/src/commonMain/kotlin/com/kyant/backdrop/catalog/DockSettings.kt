@@ -62,6 +62,14 @@ object DockSettings {
     const val DEFAULT_VIEWER_PLAY_SHIFT_DP = 2
     const val DEFAULT_VIEWER_MID_GAP = 20
     const val DEFAULT_VIEWER_MID_W = 0
+    const val DEFAULT_SHARE_TOP = 24
+    const val DEFAULT_SHARE_CLOSE_ICON = 22
+    const val DEFAULT_SHARE_OPT_H = 40
+    const val DEFAULT_SHARE_IMG_H = 300
+    const val DEFAULT_SHARE_IMG_GAP = 8
+    const val DEFAULT_SHARE_CHECK_ICON = 14
+    const val DEFAULT_SHARE_CHECK_SIZE = 28
+    const val DEFAULT_SHARE_CHECK_RING = 2
     const val DEFAULT_SHARE_BG_SCALE = 92
     const val DEFAULT_SHARE_BG_CORNER = 40
     const val DEFAULT_SHARE_SHEET_CORNER = 40
@@ -316,6 +324,14 @@ object DockSettings {
     var shareClose by mutableFloatStateOf(DEFAULT_SHARE_CLOSE.toFloat())
     var shareThumbR by mutableFloatStateOf(DEFAULT_SHARE_THUMB_R.toFloat())
     var viewerOcrBtnDp by mutableFloatStateOf(DEFAULT_VIEWER_OCR_BTN.toFloat())
+    var shareTop by mutableFloatStateOf(DEFAULT_SHARE_TOP.toFloat())
+    var shareCloseIcon by mutableFloatStateOf(DEFAULT_SHARE_CLOSE_ICON.toFloat())
+    var shareOptH by mutableFloatStateOf(DEFAULT_SHARE_OPT_H.toFloat())
+    var shareImgH by mutableFloatStateOf(DEFAULT_SHARE_IMG_H.toFloat())
+    var shareImgGap by mutableFloatStateOf(DEFAULT_SHARE_IMG_GAP.toFloat())
+    var shareCheckIcon by mutableFloatStateOf(DEFAULT_SHARE_CHECK_ICON.toFloat())
+    var shareCheckSize by mutableFloatStateOf(DEFAULT_SHARE_CHECK_SIZE.toFloat())
+    var shareCheckRing by mutableFloatStateOf(DEFAULT_SHARE_CHECK_RING.toFloat())
     var viewerMidW by mutableFloatStateOf(DEFAULT_VIEWER_MID_W.toFloat())
     var viewerMidH by mutableFloatStateOf(DEFAULT_VIEWER_MID_H.toFloat())
     var viewerPlayShiftDp by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_SHIFT_DP.toFloat())

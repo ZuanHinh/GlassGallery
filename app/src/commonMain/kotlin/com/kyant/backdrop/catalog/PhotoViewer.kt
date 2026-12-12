@@ -1423,11 +1423,12 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             ) {
                 GlassButton(Modifier.size(btn.dp), onClick = {
                     if (!closing && t >= 1f) {
-                        val first = maxOf(0, index - 1)
-                        val last = minOf(req.count - 1, index + 1)
-                        val list = (first..last).map { ShareItem(bestImg(it), req.item(it).isVideo) }
                         pageRect(index, box.width.toFloat(), box.height.toFloat(), ocrTmp)
-                        ShareSheetState.show(list, index - first, floatArrayOf(ocrTmp[0], ocrTmp[1], ocrTmp[2], ocrTmp[3], ocrTmp[4]))
+                        ShareSheetState.show(
+                            req.count, index,
+                            { k -> if (k in 0 until req.count) req.item(k).let { ShareItem(bestImg(k), it.isVideo, it.aspect) } else null },
+                            floatArrayOf(ocrTmp[0], ocrTmp[1], ocrTmp[2], ocrTmp[3], ocrTmp[4])
+                        )
                         val cur = index
                         scope.launch {
                             val d = req.details(cur)

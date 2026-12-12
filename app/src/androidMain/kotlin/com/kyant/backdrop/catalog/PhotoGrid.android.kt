@@ -1555,9 +1555,9 @@ actual fun PhotoGrid(
                 }
             } else if (a == HOLD_SHARE) {
                 val hi = holdIdx
-                val first = maxOf(0, hi - 1)
-                val last = minOf(photos.size - 1, hi + 1)
-                ShareSheetState.show((first..last).map { k -> ShareItem(cachedThumb(photos[k].id, 2), photos[k].isVideo) }, hi - first)
+                ShareSheetState.show(photos.size, hi, { k ->
+                    photos.getOrNull(k)?.let { pk -> ShareItem(cachedThumb(pk.id, 0) ?: cachedThumb(pk.id, 2), pk.isVideo, pk.aspect) }
+                })
                 scope.launch {
                     val d = withContext(Dispatchers.IO) { viewerDetails(context, ph) }
                     if (ShareSheetState.open) {

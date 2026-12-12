@@ -539,6 +539,62 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_OCR_BTN, 24, 80, "dp"
         ),
         SettingSpec(
+            KEY_SHARE_TOP,
+            AppStrings.pick("Độ dịch bảng chia sẻ xuống", "Share sheet offset down"),
+            AppStrings.pick("dịch bảng xuống", "sheet offset"),
+            AppStrings.pick("Bảng chia sẻ cách thanh trạng thái thêm bao nhiêu dp.", "How far below the status bar the share sheet starts."),
+            DockSettings.DEFAULT_SHARE_TOP, 0, 300, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_CLOSE_ICON,
+            AppStrings.pick("Cỡ biểu tượng nút đóng chia sẻ", "Share close icon size"),
+            AppStrings.pick("icon nút đóng", "close icon"),
+            AppStrings.pick("Cỡ dấu X bên trong nút đóng của bảng chia sẻ.", "Size of the X inside the share sheet close button."),
+            DockSettings.DEFAULT_SHARE_CLOSE_ICON, 8, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_OPT_H,
+            AppStrings.pick("Chiều cao nút Tùy chọn", "Options button height"),
+            AppStrings.pick("cao nút Tùy chọn", "options height"),
+            AppStrings.pick("Chiều cao nút kính Tùy chọn.", "Height of the glass Options button."),
+            DockSettings.DEFAULT_SHARE_OPT_H, 24, 64, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_IMG_H,
+            AppStrings.pick("Chiều cao các ảnh lớn trong bảng chia sẻ", "Big photo height"),
+            AppStrings.pick("cao ảnh lớn", "photo height"),
+            AppStrings.pick("Mọi ảnh lớn cao bằng nhau, chỉ chiều rộng đổi theo tỉ lệ ảnh.", "All big photos are this tall; only the width follows each photo."),
+            DockSettings.DEFAULT_SHARE_IMG_H, 120, 600, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_IMG_GAP,
+            AppStrings.pick("Khoảng cách giữa các ảnh lớn", "Gap between big photos"),
+            AppStrings.pick("cách ảnh lớn", "photo gap"),
+            AppStrings.pick("Khoảng cách giữa hai ảnh lớn cạnh nhau.", "Space between neighbouring big photos."),
+            DockSettings.DEFAULT_SHARE_IMG_GAP, 0, 40, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_CHECK_ICON,
+            AppStrings.pick("Cỡ dấu tick trên ảnh chọn", "Tick size on a picked photo"),
+            AppStrings.pick("cỡ dấu tick", "tick size"),
+            AppStrings.pick("Cỡ dấu tick trắng trong vòng chọn.", "Size of the white tick inside the circle."),
+            DockSettings.DEFAULT_SHARE_CHECK_ICON, 6, 30, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_CHECK_SIZE,
+            AppStrings.pick("Cỡ vòng tròn chọn", "Selection circle size"),
+            AppStrings.pick("cỡ vòng chọn", "circle size"),
+            AppStrings.pick("Đường kính vòng tròn chọn ở góc ảnh.", "Diameter of the selection circle at the photo corner."),
+            DockSettings.DEFAULT_SHARE_CHECK_SIZE, 14, 56, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_CHECK_RING,
+            AppStrings.pick("Độ dày đường bao vòng chọn", "Selection circle outline"),
+            AppStrings.pick("viền vòng chọn", "circle outline"),
+            AppStrings.pick("Độ dày đường viền trắng bao quanh vòng chọn.", "Thickness of the white outline around the circle."),
+            DockSettings.DEFAULT_SHARE_CHECK_RING, 0, 6, "dp"
+        ),
+        SettingSpec(
             KEY_V_MID_W,
             AppStrings.pick("Độ dài thanh kính cụm giữa", "Middle glass bar length"),
             AppStrings.pick("dài cụm giữa", "middle length"),
@@ -1118,7 +1174,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_CLOSE, KEY_SHARE_THUMB_R)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_CLOSE, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_CHECK_SIZE, KEY_SHARE_CHECK_ICON, KEY_SHARE_CHECK_RING)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1247,6 +1303,14 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_V_PLAY_SHIFT = "viewer_play_shift_dp"
         const val KEY_V_MID_GAP = "viewer_mid_gap_dp"
         const val KEY_V_MID_W = "viewer_mid_w_dp"
+        const val KEY_SHARE_TOP = "share_top"
+        const val KEY_SHARE_CLOSE_ICON = "share_close_icon"
+        const val KEY_SHARE_OPT_H = "share_opt_h"
+        const val KEY_SHARE_IMG_H = "share_img_h"
+        const val KEY_SHARE_IMG_GAP = "share_img_gap"
+        const val KEY_SHARE_CHECK_ICON = "share_check_icon"
+        const val KEY_SHARE_CHECK_SIZE = "share_check_size"
+        const val KEY_SHARE_CHECK_RING = "share_check_ring"
         const val KEY_SHARE_BG_SCALE = "share_bg_scale"
         const val KEY_SHARE_BG_CORNER = "share_bg_corner"
         const val KEY_SHARE_SHEET_CORNER = "share_sheet_corner"
