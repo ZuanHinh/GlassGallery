@@ -262,6 +262,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = pad, end = pad).size(closeSize),
                     surfaceColor = glass,
                     blurDp = DockSettings.viewerBlurDp,
+                    horizontalPadding = 0.dp,
                     highlightAngle = DockSettings.buttonHighlightAngle,
                     highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
                     refraction = DockSettings.viewerRefractionPercent / 100f,
@@ -279,7 +280,10 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 val headPx = with(density) { (closeSize * 2).toPx() }
                 val hPx = with(density) { DockSettings.shareImgH.dp.toPx() }
                 val maxW = root.width - 2f * padPx
-                val fy = topPx + padPx + headPx + padPx + dragY
+                val fyFinal = topPx + padPx + headPx + padPx
+                // The row of pictures rides with the sheet: it slides up with it and is pulled down with it
+                val fy = fyFinal + (1f - p) * sheetH + dragY
+                val fw = (p * p).coerceIn(0f, 1f)
                 val frm = ShareSheetState.from
                 val start = ShareSheetState.start
                 val bigR = with(density) { 24.dp.toPx() }
@@ -348,11 +352,11 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                         if (i == start) {
                             if (flies) {
                                 val f = frm!!
-                                x = f[0] + (x - f[0]) * p; y = (f[1] - fy) + (0f - (f[1] - fy)) * p
-                                ww = f[2] + (ww0 - f[2]) * p; hh = f[3] + (hPx - f[3]) * p
-                                rr = f[4] + (bigR - f[4]) * p
-                            } else a = p
-                        } else {
+                                x = f[0] + (x - f[0]) * fw; y = (f[1] - fy) * (1f - fw)
+                                ww = f[2] + (ww0 - f[2]) * fw; hh = f[3] + (hPx - f[3]) * fw
+                                rr = f[4] + (bigR - f[4]) * fw
+                            }
+                        } else if (frm != null) {
                             val dir = if (i > start) 1f else -1f
                             x += dir * root.width * (1f - side)
                         }
