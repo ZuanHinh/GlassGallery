@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -387,7 +388,8 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                         Box(
                             Modifier
                                 .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-                                .size(with(density) { ww.toDp() }, with(density) { hh.toDp() })
+                                // required: the flying picture is taller than this strip, and must not be squeezed to it
+                                .requiredSize(with(density) { ww.toDp() }, with(density) { hh.toDp() })
                                 .graphicsLayer { alpha = a }
                                 .clip(RoundedCornerShape(with(density) { rr.toDp() }))
                                 .background(fg.copy(alpha = 0.08f))
