@@ -485,6 +485,15 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
     }
 
+    fun setInfo(open: Boolean) {
+        if (!open && editing) { draftCaption = savedCaption; focusManager.clearFocus(); editing = false }
+        if (!open && immersive) immersive = false
+        infoJob[0]?.cancel()
+        infoJob[0] = scope.launch {
+            animate(info, if (open) 1f else 0f, animationSpec = tween(AnimCurves.viewerInfo.durationMs, easing = AnimCurves.viewerInfo.easing())) { v, _ -> info = v }
+        }
+    }
+
     // Pulling the information down while it is scrolled to the top closes it
     val infoPull = remember(req) { floatArrayOf(0f) }
     val infoPullConn = remember(req) {
@@ -520,14 +529,6 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
     }
 
-    fun setInfo(open: Boolean) {
-        if (!open && editing) { draftCaption = savedCaption; focusManager.clearFocus(); editing = false }
-        if (!open && immersive) immersive = false
-        infoJob[0]?.cancel()
-        infoJob[0] = scope.launch {
-            animate(info, if (open) 1f else 0f, animationSpec = tween(AnimCurves.viewerInfo.durationMs, easing = AnimCurves.viewerInfo.easing())) { v, _ -> info = v }
-        }
-    }
 
     // Back button / back gesture
     SideEffect {
