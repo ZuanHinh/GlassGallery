@@ -518,11 +518,11 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SHARE_PAD, 0, 60, "dp"
         ),
         SettingSpec(
-            KEY_SHARE_CLOSE,
-            AppStrings.pick("Cỡ nút đóng bảng chia sẻ", "Share sheet close button size"),
-            AppStrings.pick("nút đóng chia sẻ", "close button"),
-            AppStrings.pick("Cỡ nút đóng. Ảnh đã chọn to gấp đôi cỡ này.", "Size of the close button. The picked photo is twice this size."),
-            DockSettings.DEFAULT_SHARE_CLOSE, 24, 80, "dp"
+            KEY_SHARE_BACK_PULL,
+            AppStrings.pick("Độ trượt khi vuốt Back bảng chia sẻ", "Share sheet back-swipe pull"),
+            AppStrings.pick("độ trượt Back", "back pull"),
+            AppStrings.pick("Khi vuốt Back, cả bảng chia sẻ trượt xuống nhẹ theo ngón tay. Số này là phần chiều cao bảng nó trượt được khi vuốt hết cỡ. Thời lượng và đường cong khi thả tay chỉnh ở trang \"Đường cong từng animation\".", "While swiping back the whole sheet slides down with the finger. This is how much of its height it moves at a full swipe. Duration and curve on release are on the animation curves page."),
+            DockSettings.DEFAULT_SHARE_BACK_PULL, 0, 60, "%"
         ),
         SettingSpec(
             KEY_SHARE_THUMB_R,
@@ -1174,7 +1174,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_CLOSE, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_CHECK_SIZE, KEY_SHARE_CHECK_ICON, KEY_SHARE_CHECK_RING)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_CHECK_SIZE, KEY_SHARE_CHECK_ICON, KEY_SHARE_CHECK_RING)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1317,6 +1317,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_SHARE_SHEET_H = "share_sheet_h"
         const val KEY_SHARE_PAD = "share_pad"
         const val KEY_SHARE_CLOSE = "share_close"
+        const val KEY_SHARE_BACK_PULL = "share_back_pull"
         const val KEY_SHARE_THUMB_R = "share_thumb_r"
         const val KEY_VIEWER_OCR_BTN = "viewer_ocr_btn"
         const val KEY_V_ICON_OCR = "viewer_icon_ocr_dp"

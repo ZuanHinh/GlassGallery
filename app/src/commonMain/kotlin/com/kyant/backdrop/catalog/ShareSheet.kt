@@ -91,8 +91,12 @@ object ShareSheetState {
         this.hasLocation = false
         this.duration = null
         this.from = from
+        backClose = false
         open = true
     }
+
+    /** True while it closes after a back swipe / pull: it then uses the "release" curve. */
+    var backClose by mutableStateOf(false)
 
     fun hide() {
         open = false
@@ -132,9 +136,10 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
     var sheetH by remember { mutableFloatStateOf(1f) }
     var root by remember { mutableStateOf(IntSize.Zero) }
     val posJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+    val cv = if (!open && ShareSheetState.backClose) AnimCurves.shareBack else AnimCurves.shareSheet
     val p by animateFloatAsState(
         if (open) 1f else 0f,
-        tween(AnimCurves.shareSheet.durationMs, easing = AnimCurves.shareSheet.easing())
+        tween(cv.durationMs, easing = cv.easing())
     )
     if (p <= 0.001f && drag != 0f) drag = 0f
 
@@ -154,10 +159,20 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     .background(Color.Black.copy(alpha = 0.3f))
                     .pointerInput(Unit) { detectTapGestures { ShareSheetState.hide() } }
             )
-            if (open) SearchBackHandler(true) { ShareSheetState.hide() }
+            if (open) SheetBackHandler(
+                true,
+                onProgress = { pr -> drag = pr * DockSettings.shareBackPull / 100f * sheetH },
+                onCommit = { ShareSheetState.backClose = true; ShareSheetState.hide() },
+                onCancel = {
+                    val from0 = drag
+                    scope.launch {
+                        animate(from0, 0f, animationSpec = tween(AnimCurves.shareBack.durationMs, easing = AnimCurves.shareBack.easing())) { v, _ -> drag = v }
+                    }
+                }
+            )
 
             val pad = DockSettings.sharePad.dp
-            val closeSize = DockSettings.shareClose.dp
+            val closeSize = DockSettings.topButtonSizeDp.dp
             val sr = DockSettings.shareSheetCorner
             val count = ShareSheetState.count
             val provider = ShareSheetState.provider
@@ -175,7 +190,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
                             onDragEnd = {
-                                if (drag > sheetH * 0.25f) ShareSheetState.hide()
+                                if (drag > sheetH * 0.25f) { ShareSheetState.backClose = true; ShareSheetState.hide() }
                                 else {
                                     val from = drag
                                     scope.launch { animate(from, 0f, animationSpec = tween(200)) { v, _ -> drag = v } }
@@ -283,11 +298,8 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 val fyFinal = topPx + padPx + headPx + padPx
                 // The row of pictures rides with the sheet: it slides up with it and is pulled down with it
                 val fy = fyFinal + (1f - p) * sheetH + dragY
-                val fw = (p * p).coerceIn(0f, 1f)
-                val frm = ShareSheetState.from
                 val start = ShareSheetState.start
                 val bigR = with(density) { 24.dp.toPx() }
-                val side = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
                 val pos = ShareSheetState.pos
                 fun wOf(i: Int): Float = (hPx * (provider(i)?.aspect ?: 1f)).coerceIn(hPx * 0.3f, maxW)
                 val base = kotlin.math.floor(pos).toInt().coerceIn(0, count - 1)
@@ -342,31 +354,17 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     for (i in cxs.keys.sorted()) {
                         val it0 = provider(i) ?: continue
                         val ww0 = wOf(i)
-                        val flies = frm != null && i == start && kotlin.math.abs(pos - start) < 0.05f
-                        var x = cxs[i]!! - ww0 / 2f
-                        var y = 0f
-                        var ww = ww0
-                        var hh = hPx
-                        var rr = bigR
-                        var a = 1f
-                        if (i == start) {
-                            if (flies) {
-                                val f = frm!!
-                                x = f[0] + (x - f[0]) * fw; y = (f[1] - fy) * (1f - fw)
-                                ww = f[2] + (ww0 - f[2]) * fw; hh = f[3] + (hPx - f[3]) * fw
-                                rr = f[4] + (bigR - f[4]) * fw
-                            }
-                        } else if (frm != null) {
-                            val dir = if (i > start) 1f else -1f
-                            x += dir * root.width * (1f - side)
-                        }
+                        val x = cxs[i]!! - ww0 / 2f
+                        val y = 0f
+                        val ww = ww0
+                        val hh = hPx
+                        val rr = bigR
                         if (x > root.width || x + ww < 0f) continue
                         val on = picked.contains(i)
                         Box(
                             Modifier
                                 .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
                                 .size(with(density) { ww.toDp() }, with(density) { hh.toDp() })
-                                .graphicsLayer { alpha = a }
                                 .clip(RoundedCornerShape(with(density) { rr.toDp() }))
                                 .background(fg.copy(alpha = 0.08f))
                                 .pointerInput(i) {

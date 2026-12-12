@@ -80,6 +80,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -299,13 +300,16 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var immersive by remember(req) { mutableStateOf(false) }
     var im by remember(req) { mutableFloatStateOf(0f) }
     var box by remember(req) { mutableStateOf(IntSize.Zero) }
+    var keepZoom by remember(req) { mutableStateOf(false) }
     LaunchedEffect(immersive) {
+        val keep = keepZoom
+        keepZoom = false
         val from = im
         val to = if (immersive) 1f else 0f
         val z0 = zoom; val px0 = panX; val py0 = panY
         animate(0f, 1f, animationSpec = tween(AnimCurves.viewerImmersive.durationMs, easing = AnimCurves.viewerImmersive.easing())) { v, _ ->
             im = from + (to - from) * v
-            if (!immersive) {
+            if (!immersive && !keep) {
                 zoom = 1f + (z0 - 1f) * (1f - v)
                 panX = px0 * (1f - v); panY = py0 * (1f - v)
             }
@@ -363,7 +367,14 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val pageBackdrop = rememberLayerBackdrop()
     val btn = DockSettings.viewerButtonDp
     val stripH = DockSettings.viewerStripHeightDp
-    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // The real status bar is hidden while a photo is zoomed, but the buttons must not jump up then
+    val liveTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    var topCache by remember { mutableStateOf(liveTop) }
+    SideEffect { if (liveTop > topCache) topCache = liveTop }
+    val topInset = if (liveTop > topCache) liveTop else topCache
+    val statusHidden = !closing && zoom > 1.02f
+    SideEffect { SystemBars.hidden = statusHidden }
+    DisposableEffect(Unit) { onDispose { SystemBars.hidden = false } }
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val gray = (if (dark) DockSettings.viewerDarkGray else DockSettings.viewerLightGray) / 100f
     val surface = Color(gray, gray, gray, (1f - DockSettings.viewerTransparencyPercent / 100f) * 0.8f)
@@ -474,6 +485,41 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
     }
 
+    // Pulling the information down while it is scrolled to the top closes it
+    val infoPull = remember(req) { floatArrayOf(0f) }
+    val infoPullConn = remember(req) {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            fun span() = (0.35f * box.height).coerceAtLeast(1f)
+            override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (infoPull[0] > 0f && available.y != 0f) {
+                    val np = (infoPull[0] + available.y).coerceAtLeast(0f)
+                    val used = np - infoPull[0]
+                    infoPull[0] = np
+                    info = (1f - np / span()).coerceIn(0f, 1f)
+                    return Offset(0f, used)
+                }
+                return Offset.Zero
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (available.y > 0f && info > 0f) {
+                    if (infoPull[0] == 0f) infoJob[0]?.cancel()
+                    infoPull[0] += available.y
+                    info = (1f - infoPull[0] / span()).coerceIn(0f, 1f)
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+                if (infoPull[0] > 0f) {
+                    infoPull[0] = 0f
+                    setInfo(!(info < 0.7f || available.y > with(density) { 900.dp.toPx() }))
+                    return available
+                }
+                return androidx.compose.ui.unit.Velocity.Zero
+            }
+        }
+    }
+
     fun setInfo(open: Boolean) {
         if (!open && editing) { draftCaption = savedCaption; focusManager.clearFocus(); editing = false }
         if (!open && immersive) immersive = false
@@ -567,7 +613,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         zoom = z1
         panX = if (ox <= 0f) 0f else nx.coerceIn(-ox, ox)
         panY = if (oy <= 0f) 0f else ny.coerceIn(-oy, oy)
-        if (z1 > 1.02f && !immersive) immersive = true
+        if (z1 > 1.02f && z0 <= 1.02f && !immersive) immersive = true
     }
 
     // Scrubbing a video
@@ -809,7 +855,12 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         detectTapGestures(
                             onTap = {
                                 if (!closing && t >= 1f && !busy) {
-                                    if (info > 0.5f) setInfo(false) else immersive = !immersive
+                                    if (info > 0.5f) setInfo(false)
+                                    else {
+                                        // Zoomed: the bars come and go, the zoom and the position stay
+                                        if (zoom > 1.02f) keepZoom = true
+                                        immersive = !immersive
+                                    }
                                 }
                             },
                             onDoubleTap = { p ->
@@ -972,7 +1023,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
                 .height(topInset)
-                .graphicsLayer { alpha = (t * (1f - im) * (1f - dP)).coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = if (statusHidden) 0f else (t * (1f - im) * (1f - dP)).coerceIn(0f, 1f) }
                 .drawBehind { drawRect(bgBase) }
         )
 
@@ -1041,7 +1092,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
-                .statusBarsPadding()
+                .padding(top = topInset)
                 .padding(start = 20.dp, end = 20.dp, top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp)
                 .graphicsLayer { alpha = topAlpha },
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1340,6 +1391,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     .fillMaxWidth()
                     .fillMaxHeight(DockSettings.viewerInfoSplit / 100f)
                     .graphicsLayer { translationY = (1f - info) * size.height }
+                    .nestedScroll(infoPullConn)
                     .pointerInput(req) {
                         // Swiping sideways over the panel moves the photos and the panels together
                         awaitEachGesture {
@@ -1500,7 +1552,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             .width((btn * DockSettings.viewerPlayWidthPercent / 100f * (1f - scrubP)).dp)
                             .height(btn.dp)
                             .align(Alignment.Bottom)
-                            .graphicsLayer { alpha = 1f - scrubP }
+                            .graphicsLayer { alpha = 1f - scrubP; translationY = -scrubP * 24.dp.toPx() }
                             .pointerInput(video) {
                                 detectTapGestures { if (scrubP < 0.5f) { if (video.playing) video.pause() else video.play() } }
                             },
@@ -1584,7 +1636,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                 .align(Alignment.TopStart)
                                 .padding(horizontal = DockSettings.viewerTimeInsetDp.dp)
                                 .offset(y = DockSettings.viewerTimeOffsetYDp.dp)
-                                .graphicsLayer { alpha = scrubP },
+                                .graphicsLayer { alpha = scrubP; translationY = (1f - scrubP) * 24.dp.toPx() },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {

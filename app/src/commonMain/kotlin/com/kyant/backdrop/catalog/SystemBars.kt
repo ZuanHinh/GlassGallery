@@ -4,6 +4,16 @@ object SystemBars {
     /** The host app listens here and applies it to the real status bar. */
     var onChange: ((lightIcons: Boolean) -> Unit)? = null
 
+    /** The host hides / shows the real status bar here (the photo viewer while a photo is zoomed). */
+    var onHide: ((Boolean) -> Unit)? = null
+    var hidden: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                onHide?.invoke(value)
+            }
+        }
+
     private var base = true
     private var over: Boolean? = null
     private var last: Boolean? = null

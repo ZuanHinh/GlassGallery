@@ -21,6 +21,11 @@ class MainActivity : ComponentActivity() {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         SystemBars.onChange = { light -> insetsController.isAppearanceLightStatusBars = !light }
         insetsController.isAppearanceLightStatusBars = !SystemBars.lightIcons
+        insetsController.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        SystemBars.onHide = { hide ->
+            if (hide) insetsController.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            else insetsController.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
         installAppLanguage()
 
         setContent {
@@ -218,7 +223,7 @@ class MainActivity : ComponentActivity() {
         DockSettings.shareSheetCorner = prefs.getInt(SettingsActivity.KEY_SHARE_SHEET_CORNER, DockSettings.DEFAULT_SHARE_SHEET_CORNER).toFloat()
         DockSettings.shareSheetHeight = prefs.getInt(SettingsActivity.KEY_SHARE_SHEET_H, DockSettings.DEFAULT_SHARE_SHEET_H).toFloat()
         DockSettings.sharePad = prefs.getInt(SettingsActivity.KEY_SHARE_PAD, DockSettings.DEFAULT_SHARE_PAD).toFloat()
-        DockSettings.shareClose = prefs.getInt(SettingsActivity.KEY_SHARE_CLOSE, DockSettings.DEFAULT_SHARE_CLOSE).toFloat()
+        DockSettings.shareBackPull = prefs.getInt(SettingsActivity.KEY_SHARE_BACK_PULL, DockSettings.DEFAULT_SHARE_BACK_PULL).toFloat()
         DockSettings.shareThumbR = prefs.getInt(SettingsActivity.KEY_SHARE_THUMB_R, DockSettings.DEFAULT_SHARE_THUMB_R).toFloat()
         DockSettings.viewerOcrBtnDp = prefs.getInt(SettingsActivity.KEY_VIEWER_OCR_BTN, DockSettings.DEFAULT_VIEWER_OCR_BTN).toFloat()
         DockSettings.shareTop = prefs.getInt(SettingsActivity.KEY_SHARE_TOP, DockSettings.DEFAULT_SHARE_TOP).toFloat()

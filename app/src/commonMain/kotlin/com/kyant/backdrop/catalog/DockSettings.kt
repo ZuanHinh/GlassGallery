@@ -76,6 +76,7 @@ object DockSettings {
     const val DEFAULT_SHARE_SHEET_H = 88
     const val DEFAULT_SHARE_PAD = 20
     const val DEFAULT_SHARE_CLOSE = 44
+    const val DEFAULT_SHARE_BACK_PULL = 15
     const val DEFAULT_SHARE_THUMB_R = 14
     const val DEFAULT_VIEWER_OCR_BTN = 47
     const val DEFAULT_VIEWER_ICON_OCR = 23
@@ -322,6 +323,7 @@ object DockSettings {
     var shareSheetHeight by mutableFloatStateOf(DEFAULT_SHARE_SHEET_H.toFloat())
     var sharePad by mutableFloatStateOf(DEFAULT_SHARE_PAD.toFloat())
     var shareClose by mutableFloatStateOf(DEFAULT_SHARE_CLOSE.toFloat())
+    var shareBackPull by mutableFloatStateOf(DEFAULT_SHARE_BACK_PULL.toFloat())
     var shareThumbR by mutableFloatStateOf(DEFAULT_SHARE_THUMB_R.toFloat())
     var viewerOcrBtnDp by mutableFloatStateOf(DEFAULT_VIEWER_OCR_BTN.toFloat())
     var shareTop by mutableFloatStateOf(DEFAULT_SHARE_TOP.toFloat())
