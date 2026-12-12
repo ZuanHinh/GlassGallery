@@ -1554,7 +1554,17 @@ actual fun PhotoGrid(
                     ).show()
                 }
             } else if (a == HOLD_SHARE) {
-                ShareSheetState.show(cachedThumb(ph.id, 2), 1)
+                val hi = holdIdx
+                val first = maxOf(0, hi - 1)
+                val last = minOf(photos.size - 1, hi + 1)
+                ShareSheetState.show((first..last).map { k -> ShareItem(cachedThumb(photos[k].id, 2), photos[k].isVideo) }, hi - first)
+                scope.launch {
+                    val d = withContext(Dispatchers.IO) { viewerDetails(context, ph) }
+                    if (ShareSheetState.open) {
+                        ShareSheetState.hasLocation = d.lat != null && d.lon != null
+                        ShareSheetState.duration = if (ph.isVideo) d.stats.getOrNull(1)?.text?.let { shortClock(it) } else null
+                    }
+                }
             } else holdAction(context, ph, a)
         }
         endHold()

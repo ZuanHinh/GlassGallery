@@ -1117,8 +1117,8 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
-            AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, độ thu nhỏ, cỡ nút và ảnh", "The share sheet: corners, how far the page shrinks, button and photo sizes"),
-            listOf(KEY_SHARE_BG_SCALE, KEY_SHARE_BG_CORNER, KEY_SHARE_SHEET_CORNER, KEY_SHARE_SHEET_H, KEY_SHARE_PAD, KEY_SHARE_CLOSE, KEY_SHARE_THUMB_R)
+            AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
+            listOf(KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_CLOSE, KEY_SHARE_THUMB_R)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),

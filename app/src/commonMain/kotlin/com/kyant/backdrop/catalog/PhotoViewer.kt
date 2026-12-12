@@ -1421,7 +1421,23 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 horizontalArrangement = if (DockSettings.viewerMidW > 0f) Arrangement.SpaceBetween else Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassButton(Modifier.size(btn.dp), onClick = { if (!closing && t >= 1f) ShareSheetState.show(bestImg(index), 1) }) { Glyph(ViewerShareIcon, DockSettings.viewerIconShare.dp) }
+                GlassButton(Modifier.size(btn.dp), onClick = {
+                    if (!closing && t >= 1f) {
+                        val first = maxOf(0, index - 1)
+                        val last = minOf(req.count - 1, index + 1)
+                        val list = (first..last).map { ShareItem(bestImg(it), req.item(it).isVideo) }
+                        pageRect(index, box.width.toFloat(), box.height.toFloat(), ocrTmp)
+                        ShareSheetState.show(list, index - first, floatArrayOf(ocrTmp[0], ocrTmp[1], ocrTmp[2], ocrTmp[3], ocrTmp[4]))
+                        val cur = index
+                        scope.launch {
+                            val d = req.details(cur)
+                            if (ShareSheetState.open) {
+                                ShareSheetState.hasLocation = d?.lat != null && d.lon != null
+                                ShareSheetState.duration = if (req.item(cur).isVideo) d?.stats?.getOrNull(1)?.text?.let { shortClock(it) } else null
+                            }
+                        }
+                    }
+                }) { Glyph(ViewerShareIcon, DockSettings.viewerIconShare.dp) }
                 GlassButton(
                     (if (DockSettings.viewerMidW > 0f) Modifier.width(DockSettings.viewerMidW.dp) else Modifier.weight(1f))
                         .height(btn.dp),

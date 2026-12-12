@@ -446,3 +446,19 @@ internal val ViewerChevronIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** "location_fill". */
+internal val ViewerLocationFillIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerLocationFillIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M53.9 258Q37.4 242.6 55.8 224.2Q62.6 217.4 78 210.7L420.4 52.1Q444.6 39.5 458.1 53Q472.6 67.5 460.1 91.7L301.4 434.1Q294.7 449.5 287.9 456.3Q269.5 474.7 254.1 458.2Q244.4 448.6 244.4 429.2L243.4 272.6Q243.4 270.6 242.5 269.7Q241.5 268.7 239.6 268.7L82.9 267.7Q62.6 267.7 53.9 258Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
