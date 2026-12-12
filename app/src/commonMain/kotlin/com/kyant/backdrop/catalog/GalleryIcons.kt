@@ -430,3 +430,19 @@ internal val ViewerTextScanIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** "chevron_right". */
+internal val ViewerChevronIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerChevronIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M148.7 425.6Q148.7 420.5 154.9 412.3L314.2 256L154.9 99.7Q148.7 91.5 148.7 85.4Q148.7 77.2 154.9 71.6Q161 66 169.2 66Q177.3 66 183.5 72.1L356.1 241.7Q363.3 248.8 363.3 256Q363.3 263.2 356.1 270.3L183.5 439.9Q177.3 446 169.2 446Q161 446 154.9 439.9Q148.7 433.7 148.7 425.6Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}

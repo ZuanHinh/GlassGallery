@@ -14,6 +14,6 @@ fun MainContent() {
     CompositionLocalProvider(
         LocalIndication provides ripple(color = if (isLightTheme) Color.Black else Color.White)
     ) {
-        TouchDots { BottomTabsContent() }
+        TouchDots { ShareSheetHost { BottomTabsContent() } }
     }
 }

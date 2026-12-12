@@ -483,6 +483,62 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_ICON_OCR, 10, 48, "dp"
         ),
         SettingSpec(
+            KEY_SHARE_BG_SCALE,
+            AppStrings.pick("Độ thu nhỏ trang phía sau bảng chia sẻ", "Page scale behind the share sheet"),
+            AppStrings.pick("thu nhỏ trang sau", "page scale"),
+            AppStrings.pick("Trang phía sau thu về còn bao nhiêu % khi bảng chia sẻ bật lên.", "How small the page behind shrinks to when the share sheet opens."),
+            DockSettings.DEFAULT_SHARE_BG_SCALE, 70, 100, "%"
+        ),
+        SettingSpec(
+            KEY_SHARE_BG_CORNER,
+            AppStrings.pick("Bo góc trang phía sau (2 góc trên)", "Corner of the page behind (top two)"),
+            AppStrings.pick("bo trang sau", "page corner"),
+            AppStrings.pick("Độ bo của hai góc trên của trang phía sau khi thu nhỏ. Góc dưới giữ nguyên.", "Top corner radius of the shrunk page; the bottom corners stay square."),
+            DockSettings.DEFAULT_SHARE_BG_CORNER, 0, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_SHEET_CORNER,
+            AppStrings.pick("Bo góc trên của bảng chia sẻ", "Share sheet top corners"),
+            AppStrings.pick("bo bảng chia sẻ", "sheet corner"),
+            AppStrings.pick("Độ bo hai góc trên của bảng chia sẻ.", "Top corner radius of the share sheet."),
+            DockSettings.DEFAULT_SHARE_SHEET_CORNER, 0, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_SHEET_H,
+            AppStrings.pick("Chiều cao bảng chia sẻ", "Share sheet height"),
+            AppStrings.pick("cao bảng chia sẻ", "sheet height"),
+            AppStrings.pick("Chiều cao bảng so với màn hình.", "Sheet height as a share of the screen."),
+            DockSettings.DEFAULT_SHARE_SHEET_H, 40, 100, "%"
+        ),
+        SettingSpec(
+            KEY_SHARE_PAD,
+            AppStrings.pick("Lề bảng chia sẻ", "Share sheet margin"),
+            AppStrings.pick("lề bảng chia sẻ", "sheet margin"),
+            AppStrings.pick("Khoảng cách từ nút đóng và ảnh đã chọn tới mép bảng, cũng là khoảng cách giữa dòng chữ và nút Tùy chọn.", "Distance of the close button and the picked photo from the sheet edge, and the gap between the title and Options."),
+            DockSettings.DEFAULT_SHARE_PAD, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_CLOSE,
+            AppStrings.pick("Cỡ nút đóng bảng chia sẻ", "Share sheet close button size"),
+            AppStrings.pick("nút đóng chia sẻ", "close button"),
+            AppStrings.pick("Cỡ nút đóng. Ảnh đã chọn to gấp đôi cỡ này.", "Size of the close button. The picked photo is twice this size."),
+            DockSettings.DEFAULT_SHARE_CLOSE, 24, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_THUMB_R,
+            AppStrings.pick("Bo góc ảnh đã chọn", "Picked photo corner"),
+            AppStrings.pick("bo ảnh đã chọn", "photo corner"),
+            AppStrings.pick("Độ bo góc của ảnh nhỏ ở góc trái bảng chia sẻ.", "Corner radius of the small photo at the top left of the sheet."),
+            DockSettings.DEFAULT_SHARE_THUMB_R, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_VIEWER_OCR_BTN,
+            AppStrings.pick("Cỡ nút nhận dạng chữ", "Text recognition button size"),
+            AppStrings.pick("cỡ nút nhận dạng chữ", "text scan button"),
+            AppStrings.pick("Cỡ nút kính nhận dạng chữ trong trình xem ảnh.", "Size of the glass text recognition button in the viewer."),
+            DockSettings.DEFAULT_VIEWER_OCR_BTN, 24, 80, "dp"
+        ),
+        SettingSpec(
             KEY_V_MID_W,
             AppStrings.pick("Độ dài thanh kính cụm giữa", "Middle glass bar length"),
             AppStrings.pick("dài cụm giữa", "middle length"),
@@ -1052,12 +1108,17 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT,
-                KEY_V_PREVIEW, KEY_V_ICON_OCR, KEY_V_MID_W, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_PLAY)
+                KEY_V_PREVIEW, KEY_VIEWER_OCR_BTN, KEY_V_ICON_OCR, KEY_V_MID_W, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_PLAY)
         ),
         SettingsGroup(
             AppStrings.pick("Thông tin ảnh", "Photo info"),
             AppStrings.pick("Bảng thông tin file, ô chú thích, cỡ chữ, bo góc, nút đóng và tick", "File info panel, caption box, text sizes, corners, close and check buttons"),
             listOf(KEY_I_SPLIT, KEY_I_PAD, KEY_I_GAP, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK, KEY_I_FILL_T, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
+        ),
+        SettingsGroup(
+            AppStrings.pick("Bảng chia sẻ", "Share sheet"),
+            AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, độ thu nhỏ, cỡ nút và ảnh", "The share sheet: corners, how far the page shrinks, button and photo sizes"),
+            listOf(KEY_SHARE_BG_SCALE, KEY_SHARE_BG_CORNER, KEY_SHARE_SHEET_CORNER, KEY_SHARE_SHEET_H, KEY_SHARE_PAD, KEY_SHARE_CLOSE, KEY_SHARE_THUMB_R)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1186,6 +1247,14 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_V_PLAY_SHIFT = "viewer_play_shift_dp"
         const val KEY_V_MID_GAP = "viewer_mid_gap_dp"
         const val KEY_V_MID_W = "viewer_mid_w_dp"
+        const val KEY_SHARE_BG_SCALE = "share_bg_scale"
+        const val KEY_SHARE_BG_CORNER = "share_bg_corner"
+        const val KEY_SHARE_SHEET_CORNER = "share_sheet_corner"
+        const val KEY_SHARE_SHEET_H = "share_sheet_h"
+        const val KEY_SHARE_PAD = "share_pad"
+        const val KEY_SHARE_CLOSE = "share_close"
+        const val KEY_SHARE_THUMB_R = "share_thumb_r"
+        const val KEY_VIEWER_OCR_BTN = "viewer_ocr_btn"
         const val KEY_V_ICON_OCR = "viewer_icon_ocr_dp"
         const val KEY_V_PREVIEW = "viewer_preview_px"
         const val KEY_V_MID_H = "viewer_mid_h_dp"

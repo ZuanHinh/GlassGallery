@@ -1553,6 +1553,8 @@ actual fun PhotoGrid(
                         android.widget.Toast.LENGTH_SHORT
                     ).show()
                 }
+            } else if (a == HOLD_SHARE) {
+                ShareSheetState.show(cachedThumb(ph.id, 2), 1)
             } else holdAction(context, ph, a)
         }
         endHold()

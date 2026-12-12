@@ -62,6 +62,14 @@ object DockSettings {
     const val DEFAULT_VIEWER_PLAY_SHIFT_DP = 2
     const val DEFAULT_VIEWER_MID_GAP = 20
     const val DEFAULT_VIEWER_MID_W = 0
+    const val DEFAULT_SHARE_BG_SCALE = 92
+    const val DEFAULT_SHARE_BG_CORNER = 40
+    const val DEFAULT_SHARE_SHEET_CORNER = 40
+    const val DEFAULT_SHARE_SHEET_H = 88
+    const val DEFAULT_SHARE_PAD = 20
+    const val DEFAULT_SHARE_CLOSE = 44
+    const val DEFAULT_SHARE_THUMB_R = 14
+    const val DEFAULT_VIEWER_OCR_BTN = 47
     const val DEFAULT_VIEWER_ICON_OCR = 23
     const val DEFAULT_VIEWER_PREVIEW_PX = 1280
     const val DEFAULT_VIEWER_MID_H = 0
@@ -300,6 +308,14 @@ object DockSettings {
     var viewerMidGap by mutableFloatStateOf(DEFAULT_VIEWER_MID_GAP.toFloat())
     var viewerPreviewPx by mutableFloatStateOf(DEFAULT_VIEWER_PREVIEW_PX.toFloat())
     var viewerIconOcr by mutableFloatStateOf(DEFAULT_VIEWER_ICON_OCR.toFloat())
+    var shareBgScale by mutableFloatStateOf(DEFAULT_SHARE_BG_SCALE.toFloat())
+    var shareBgCorner by mutableFloatStateOf(DEFAULT_SHARE_BG_CORNER.toFloat())
+    var shareSheetCorner by mutableFloatStateOf(DEFAULT_SHARE_SHEET_CORNER.toFloat())
+    var shareSheetHeight by mutableFloatStateOf(DEFAULT_SHARE_SHEET_H.toFloat())
+    var sharePad by mutableFloatStateOf(DEFAULT_SHARE_PAD.toFloat())
+    var shareClose by mutableFloatStateOf(DEFAULT_SHARE_CLOSE.toFloat())
+    var shareThumbR by mutableFloatStateOf(DEFAULT_SHARE_THUMB_R.toFloat())
+    var viewerOcrBtnDp by mutableFloatStateOf(DEFAULT_VIEWER_OCR_BTN.toFloat())
     var viewerMidW by mutableFloatStateOf(DEFAULT_VIEWER_MID_W.toFloat())
     var viewerMidH by mutableFloatStateOf(DEFAULT_VIEWER_MID_H.toFloat())
     var viewerPlayShiftDp by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_SHIFT_DP.toFloat())

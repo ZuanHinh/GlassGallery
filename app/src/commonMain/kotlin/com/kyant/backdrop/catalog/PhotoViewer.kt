@@ -985,9 +985,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         val m = 15.dp.toPx()
                         val right = minOf(ocrTmp[0] + ocrTmp[2], box.width.toFloat())
                         val bottom = minOf(ocrTmp[1] + ocrTmp[3], box.height - bottomH.toFloat() - 8.dp.toPx())
-                        IntOffset((right - m - btn.dp.toPx()).roundToInt(), (bottom - m - btn.dp.toPx()).roundToInt())
+                        IntOffset((right - m - DockSettings.viewerOcrBtnDp.dp.toPx()).roundToInt(), (bottom - m - DockSettings.viewerOcrBtnDp.dp.toPx()).roundToInt())
                     }
-                    .size(btn.dp)
+                    .size(DockSettings.viewerOcrBtnDp.dp)
                     .graphicsLayer { alpha = bareAlpha * (1f - im) * (1f - info) * ocrAlpha },
                 onClick = {
                     ocrOn = !ocrOn
@@ -1421,7 +1421,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 horizontalArrangement = if (DockSettings.viewerMidW > 0f) Arrangement.SpaceBetween else Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassButton(Modifier.size(btn.dp), onClick = { /* share comes later */ }) { Glyph(ViewerShareIcon, DockSettings.viewerIconShare.dp) }
+                GlassButton(Modifier.size(btn.dp), onClick = { if (!closing && t >= 1f) ShareSheetState.show(bestImg(index), 1) }) { Glyph(ViewerShareIcon, DockSettings.viewerIconShare.dp) }
                 GlassButton(
                     (if (DockSettings.viewerMidW > 0f) Modifier.width(DockSettings.viewerMidW.dp) else Modifier.weight(1f))
                         .height(btn.dp),
