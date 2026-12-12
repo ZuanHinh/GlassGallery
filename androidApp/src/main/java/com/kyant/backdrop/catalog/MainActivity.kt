@@ -21,6 +21,8 @@ class MainActivity : ComponentActivity() {
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         SystemBars.onChange = { light -> insetsController.isAppearanceLightStatusBars = !light }
         insetsController.isAppearanceLightStatusBars = !SystemBars.lightIcons
+        // The keyboard must not pan the whole window: pages that need it use the keyboard inset
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         insetsController.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         SystemBars.onHide = { hide ->
             if (hide) insetsController.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())

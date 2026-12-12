@@ -62,6 +62,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.components.LiquidButton
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class ShareItem(val image: ImageBitmap?, val isVideo: Boolean, val aspect: Float)
@@ -296,9 +297,13 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 val hPx = with(density) { DockSettings.shareImgH.dp.toPx() }
                 val maxW = root.width - 2f * padPx
                 val fyFinal = topPx + padPx + headPx + padPx
-                // The row of pictures rides with the sheet: it slides up with it and is pulled down with it
-                val fy = fyFinal + (1f - p) * sheetH + dragY
                 val start = ShareSheetState.start
+                // From the viewer the picture flies into the sheet when it opens; any other time, and
+                // always when it closes, the row of pictures simply rides with the sheet
+                val frm = ShareSheetState.from
+                val fly = frm != null && open
+                val fy = if (fly) fyFinal + dragY else fyFinal + (1f - p) * sheetH + dragY
+                val side = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
                 val bigR = with(density) { 24.dp.toPx() }
                 val pos = ShareSheetState.pos
                 fun wOf(i: Int): Float = (hPx * (provider(i)?.aspect ?: 1f)).coerceIn(hPx * 0.3f, maxW)
@@ -354,17 +359,32 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     for (i in cxs.keys.sorted()) {
                         val it0 = provider(i) ?: continue
                         val ww0 = wOf(i)
-                        val x = cxs[i]!! - ww0 / 2f
-                        val y = 0f
-                        val ww = ww0
-                        val hh = hPx
-                        val rr = bigR
+                        var x = cxs[i]!! - ww0 / 2f
+                        var y = 0f
+                        var ww = ww0
+                        var hh = hPx
+                        var rr = bigR
+                        var a = 1f
+                        if (fly) {
+                            if (i == start) {
+                                if (abs(pos - start) < 0.05f) {
+                                    val f = frm!!
+                                    x = f[0] + (x - f[0]) * p; y = (f[1] - fy) * (1f - p)
+                                    ww = f[2] + (ww0 - f[2]) * p; hh = f[3] + (hPx - f[3]) * p
+                                    rr = f[4] + (bigR - f[4]) * p
+                                } else a = p
+                            } else {
+                                val dir = if (i > start) 1f else -1f
+                                x += dir * root.width * (1f - side)
+                            }
+                        }
                         if (x > root.width || x + ww < 0f) continue
                         val on = picked.contains(i)
                         Box(
                             Modifier
                                 .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
                                 .size(with(density) { ww.toDp() }, with(density) { hh.toDp() })
+                                .graphicsLayer { alpha = a }
                                 .clip(RoundedCornerShape(with(density) { rr.toDp() }))
                                 .background(fg.copy(alpha = 0.08f))
                                 .pointerInput(i) {

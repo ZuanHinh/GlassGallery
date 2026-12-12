@@ -299,19 +299,35 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var panY by remember(req) { mutableFloatStateOf(0f) }
     var immersive by remember(req) { mutableStateOf(false) }
     var im by remember(req) { mutableFloatStateOf(0f) }
+    // How hidden the buttons are; it can differ from im, which is the picture's own full-screen size
+    var imUi by remember(req) { mutableFloatStateOf(0f) }
     var box by remember(req) { mutableStateOf(IntSize.Zero) }
     var keepZoom by remember(req) { mutableStateOf(false) }
     LaunchedEffect(immersive) {
         val keep = keepZoom
         keepZoom = false
         val from = im
-        val to = if (immersive) 1f else 0f
+        val fromUi = imUi
+        // Zoomed in: the picture keeps its size when the buttons come back
+        val to = if (immersive || keep) 1f else 0f
+        val toUi = if (immersive) 1f else 0f
         val z0 = zoom; val px0 = panX; val py0 = panY
         animate(0f, 1f, animationSpec = tween(AnimCurves.viewerImmersive.durationMs, easing = AnimCurves.viewerImmersive.easing())) { v, _ ->
             im = from + (to - from) * v
+            imUi = fromUi + (toUi - fromUi) * v
             if (!immersive && !keep) {
                 zoom = 1f + (z0 - 1f) * (1f - v)
                 panX = px0 * (1f - v); panY = py0 * (1f - v)
+            }
+        }
+    }
+
+    // Back to the normal zoom with the buttons showing: the picture shrinks back to its normal size
+    LaunchedEffect(zoom <= 1.02f) {
+        if (zoom <= 1.02f && !immersive && im > 0f) {
+            val from = im
+            animate(0f, 1f, animationSpec = tween(AnimCurves.viewerImmersive.durationMs, easing = AnimCurves.viewerImmersive.easing())) { v, _ ->
+                im = from * (1f - v)
             }
         }
     }
@@ -372,7 +388,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var topCache by remember { mutableStateOf(liveTop) }
     SideEffect { if (liveTop > topCache) topCache = liveTop }
     val topInset = if (liveTop > topCache) liveTop else topCache
-    val statusHidden = !closing && zoom > 1.02f
+    val statusHidden = !closing && (zoom > 1.02f || info > 0.5f)
     SideEffect { SystemBars.hidden = statusHidden }
     DisposableEffect(Unit) { onDispose { SystemBars.hidden = false } }
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -488,6 +504,19 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     fun setInfo(open: Boolean) {
         if (!open && editing) { draftCaption = savedCaption; focusManager.clearFocus(); editing = false }
         if (!open && immersive) immersive = false
+        if (open) {
+            // The picture goes back to its normal size and place, whatever the zoom or full screen was
+            if (immersive) immersive = false
+            else if (zoom > 1.02f) {
+                val z0 = zoom; val px0 = panX; val py0 = panY
+                scope.launch {
+                    animate(0f, 1f, animationSpec = tween(AnimCurves.viewerInfo.durationMs, easing = AnimCurves.viewerInfo.easing())) { v, _ ->
+                        zoom = 1f + (z0 - 1f) * (1f - v)
+                        panX = px0 * (1f - v); panY = py0 * (1f - v)
+                    }
+                }
+            }
+        }
         infoJob[0]?.cancel()
         infoJob[0] = scope.launch {
             animate(info, if (open) 1f else 0f, animationSpec = tween(AnimCurves.viewerInfo.durationMs, easing = AnimCurves.viewerInfo.easing())) { v, _ -> info = v }
@@ -624,13 +653,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
 
     val openAlpha = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
     val fadeDrag = 1f - (dP * 4f).coerceIn(0f, 1f)
-    val chromeAlpha = openAlpha * (1f - im) * fadeDrag * (1f - scrubP)
+    val chromeAlpha = openAlpha * (1f - imUi) * fadeDrag * (1f - scrubP)
     val bareAlpha = openAlpha * fadeDrag * (1f - scrubP)
     // Full screen hides the buttons, but opening the info brings the bottom ones back, and the
     // top ones while a caption is being typed
-    val topAlpha = bareAlpha * ((1f - im) * (1f - info) + info * editP)
-    val bottomAlpha = bareAlpha * (1f - im * (1f - info))
-    val barAlpha = openAlpha * (1f - im) * fadeDrag * (1f - info)
+    val topAlpha = bareAlpha * ((1f - imUi) * (1f - info) + info * editP)
+    val bottomAlpha = bareAlpha * (1f - imUi * (1f - info))
+    val barAlpha = openAlpha * (1f - imUi) * fadeDrag * (1f - info)
 
     @Composable
     fun Glyph(icon: ImageVector, size: Dp = iconSize, shift: Dp = 0.dp, tint: Color = fg) {
@@ -1024,12 +1053,12 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
                 .height(topInset)
-                .graphicsLayer { alpha = if (statusHidden) 0f else (t * (1f - im) * (1f - dP)).coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = if (statusHidden) 0f else (t * (1f - imUi) * (1f - dP)).coerceIn(0f, 1f) }
                 .drawBehind { drawRect(bgBase) }
         )
 
         // The text-recognition button, 15 dp inside the picture's bottom-right corner
-        if (hasText && bareAlpha * (1f - im) * (1f - info) * ocrAlpha > 0.01f) {
+        if (hasText && bareAlpha * (1f - imUi) * (1f - info) * ocrAlpha > 0.01f) {
             GlassButton(
                 Modifier
                     .offset {
@@ -1040,7 +1069,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         IntOffset((right - m - DockSettings.viewerOcrBtnDp.dp.toPx()).roundToInt(), (bottom - m - DockSettings.viewerOcrBtnDp.dp.toPx()).roundToInt())
                     }
                     .size(DockSettings.viewerOcrBtnDp.dp)
-                    .graphicsLayer { alpha = bareAlpha * (1f - im) * (1f - info) * ocrAlpha },
+                    .graphicsLayer { alpha = bareAlpha * (1f - imUi) * (1f - info) * ocrAlpha },
                 onClick = {
                     ocrOn = !ocrOn
                     if (!ocrOn) { selA = -1; selB = -1 }
