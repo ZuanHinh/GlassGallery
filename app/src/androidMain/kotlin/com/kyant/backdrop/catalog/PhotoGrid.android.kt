@@ -135,7 +135,7 @@ object PhotoLibraryState {
     var refreshTick by mutableIntStateOf(0)
 }
 
-private class Photo(
+internal class Photo(
     val id: Long,
     val uri: Uri,
     val orientation: Int,
