@@ -86,6 +86,8 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -302,6 +304,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     // How hidden the buttons are; it can differ from im, which is the picture's own full-screen size
     var imUi by remember(req) { mutableFloatStateOf(0f) }
     var box by remember(req) { mutableStateOf(IntSize.Zero) }
+    // Where the photo area sits in the window, so a rect can be handed to another layer
+    val boxOrigin = remember(req) { FloatArray(2) }
     var keepZoom by remember(req) { mutableStateOf(false) }
     LaunchedEffect(immersive) {
         val keep = keepZoom
@@ -787,6 +791,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 Modifier
                     .fillMaxSize()
                     .onSizeChanged { box = it }
+                    .onGloballyPositioned { boxOrigin[0] = it.positionInRoot().x; boxOrigin[1] = it.positionInRoot().y }
                     .pointerInput(req) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
@@ -1525,7 +1530,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             ShareSheetState.show(
                                 req.count, index,
                                 { k -> if (k in 0 until req.count) req.item(k).let { ShareItem(bestImg(k), it.isVideo, it.aspect) } else null },
-                                floatArrayOf(ocrTmp[0], ocrTmp[1], ocrTmp[2], ocrTmp[3], ocrTmp[4])
+                                floatArrayOf(ocrTmp[0] + boxOrigin[0], ocrTmp[1] + boxOrigin[1], ocrTmp[2], ocrTmp[3], ocrTmp[4])
                             )
                             val d = req.details(cur)
                             if (ShareSheetState.open) {
