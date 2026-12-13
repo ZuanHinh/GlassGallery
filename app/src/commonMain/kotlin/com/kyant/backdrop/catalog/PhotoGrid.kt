@@ -115,6 +115,9 @@ class PhotoGridController {
     var viewerBackCancel: () -> Unit = {}
     var viewerBackCommit: () -> Unit = {}
 
+    /** Debug note shown as a toast while the red touch dots are on (who closed the viewer, ...). */
+    var debugNote: (String) -> Unit = {}
+
     /** The held-photo preview, drawn above everything (set by the photo grid). */
     var holdOverlay by mutableStateOf<(@androidx.compose.runtime.Composable (com.kyant.backdrop.Backdrop) -> Unit)?>(null)
     var didInitialScroll: Boolean = false

@@ -500,7 +500,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         out[0] = x; out[1] = y; out[2] = rw; out[3] = rh; out[4] = r
     }
 
-    fun close() {
+    fun close(why: String = "?") {
+        controller.debugNote("Đóng trình xem: $why (info=${(info * 100).toInt()}%, t=${(t * 100).toInt()}%)")
         if (closing) return
         closing = true
         closeCell = req.cellOf(index)
@@ -604,7 +605,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
             }
         }
-        controller.viewerBackCommit = { if (info > 0.01f) setInfo(false) else close() }
+        controller.viewerBackCommit = { if (info > 0.01f) setInfo(false) else close("back") }
     }
 
     /** Settles the pages after a sideways drag: to the next / previous photo, or back. */
@@ -638,7 +639,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         val far = with(density) { DockSettings.viewerDismissDp.dp.toPx() }
         val fast = with(density) { 1100.dp.toPx() }
         if (dY > far || vy > fast) {
-            close()
+            close("kéo xuống")
         } else {
             busy = true
             val x0 = dX; val y0 = dY; val s0 = dScale; val p0 = dP
@@ -1171,7 +1172,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             GlassButton(
                 Modifier.size(btn.dp),
                 onClick = {
-                    if (editing) { draftCaption = savedCaption; focusManager.clearFocus() } else close()
+                    if (editing) { draftCaption = savedCaption; focusManager.clearFocus() } else close("nút quay lại")
                 }
             ) {
                 if (editing) Glyph(ViewerClearIcon, DockSettings.viewerClearIconDp.dp) else Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp, (-1).dp)

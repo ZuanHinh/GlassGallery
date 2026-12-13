@@ -973,6 +973,12 @@ actual fun PhotoGrid(
         }
     }
 
+    androidx.compose.runtime.SideEffect {
+        controller.debugNote = { s ->
+            if (DockSettings.touchDots > 0.5f) android.widget.Toast.makeText(context, s, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     var granted by remember { mutableStateOf(hasPhotoAccess(context)) }
     val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     // Ask once for the place pictures were taken at (otherwise Android hides it from the information)

@@ -55,6 +55,9 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
     /** Bumped whenever a finger drags again, which stops a running settle animation. */
     private var dragId = 0
 
+    /** How much of the fling's last step the list could not take: only a real end leaves a lot. */
+    private var edgeHit = 0f
+
     override val isInProgress: Boolean get() = offset != 0f
 
     private fun visual(): Float = offset
@@ -65,7 +68,13 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
         performScroll: (Offset) -> Offset
     ): Offset {
         val d = delta.y
-        if (d == 0f || source != NestedScrollSource.UserInput) return performScroll(delta)
+        if (d != 0f && source != NestedScrollSource.UserInput) {
+            // A fling's steps: remember how much the list could not take at the last one
+            val taken = performScroll(delta)
+            edgeHit = abs(d - taken.y)
+            return taken
+        }
+        if (d == 0f) return performScroll(delta)
 
         dragId++ // a new drag takes over from any running settle animation
         var remaining = d
@@ -80,7 +89,7 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
         // Like OverScrollBounceBehavior: whatever the list could not consume moves the content
         // (here with growing resistance instead of 1:1)
         val over = remaining - consumed
-        if (over != 0f) {
+        if (abs(over) > 0.5f) {
             // iOS rubber band: the deeper the pull, the less the content follows.
             // Same as offset = d * x*c / (x*c + d) written per step: factor = c * (1 - |offset|/d)^2
             // Sensitivity raises both how much the content follows (c) and how deep it can go (d)
@@ -103,8 +112,10 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
             settle()
         } else {
             // A fling that runs into the end bounces out and back, from anywhere in the list
+            edgeHit = 0f
             val left = performFling(velocity).y
-            if (left != 0f) bounce(left)
+            // Rounding in the list can stop a fling early in the middle of it: no bounce for that
+            if (left != 0f && edgeHit > 2f) bounce(left)
         }
     }
 
