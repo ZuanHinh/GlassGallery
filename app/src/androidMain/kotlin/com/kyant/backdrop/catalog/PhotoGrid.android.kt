@@ -2792,9 +2792,9 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
 /** A Google static map around a place, or null (no key, no network, ...). */
 private fun fetchMapImage(context: Context, lat: Double, lon: Double, w: Int, h: Int): ImageBitmap? {
     val id = context.resources.getIdentifier("google_maps_key", "string", context.packageName)
-    if (id == 0) return null
-    val key = context.getString(id).trim()
-    if (key.isEmpty() || key.startsWith("YOUR", ignoreCase = true)) return null
+    val key = if (id == 0) "" else context.getString(id).trim()
+    // No Google key: a map from OpenStreetMap, which needs none
+    if (key.isEmpty() || key.startsWith("YOUR", ignoreCase = true)) return fetchOsmMap(lat, lon, w, h)
     return try {
         val url = java.net.URL(
             "https://maps.googleapis.com/maps/api/staticmap?center=$lat,$lon&zoom=15&size=${w}x$h&scale=2" +
@@ -2809,6 +2809,71 @@ private fun fetchMapImage(context: Context, lat: Double, lon: Double, w: Int, h:
         } finally {
             conn.disconnect()
         }
+    } catch (e: Throwable) {
+        null
+    }
+}
+
+/** A map around a place built from OpenStreetMap tiles (no key needed), with its required credit. */
+private fun fetchOsmMap(lat: Double, lon: Double, w: Int, h: Int): ImageBitmap? {
+    return try {
+        val z = 16
+        val n = (1 shl z).toDouble()
+        val px = (lon + 180.0) / 360.0 * n * 256.0
+        val rad = Math.toRadians(lat)
+        val py = (1.0 - Math.log(Math.tan(rad) + 1.0 / Math.cos(rad)) / Math.PI) / 2.0 * n * 256.0
+        val left = px - w / 2.0
+        val top = py - h / 2.0
+        val tx0 = Math.floor(left / 256.0).toInt()
+        val tx1 = Math.floor((left + w) / 256.0).toInt()
+        val ty0 = Math.floor(top / 256.0).toInt()
+        val ty1 = Math.floor((top + h) / 256.0).toInt()
+        val out = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out)
+        canvas.drawColor(0xFFE8E8E8.toInt())
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+        try {
+            val jobs = ArrayList<java.util.concurrent.Future<*>>()
+            val lock = Any()
+            var got = 0
+            for (ty in ty0..ty1) for (tx in tx0..tx1) {
+                if (ty < 0 || ty >= n.toInt()) continue
+                val wrapX = ((tx % n.toInt()) + n.toInt()) % n.toInt()
+                jobs += pool.submit {
+                    try {
+                        val c = java.net.URL("https://tile.openstreetmap.org/$z/$wrapX/$ty.png").openConnection() as java.net.HttpURLConnection
+                        c.connectTimeout = 8000
+                        c.readTimeout = 8000
+                        c.setRequestProperty("User-Agent", "GlassGallery/1.0 (photo viewer)")
+                        try {
+                            if (c.responseCode == 200) {
+                                val bmp = c.inputStream.use { BitmapFactory.decodeStream(it) }
+                                if (bmp != null) synchronized(lock) {
+                                    canvas.drawBitmap(bmp, (tx * 256 - left).toFloat(), (ty * 256 - top).toFloat(), null)
+                                    got++
+                                }
+                            }
+                        } finally {
+                            c.disconnect()
+                        }
+                    } catch (e: Throwable) {
+                    }
+                }
+            }
+            jobs.forEach { try { it.get() } catch (e: Throwable) { } }
+            if (got == 0) return null
+        } finally {
+            pool.shutdown()
+        }
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.textSize = h * 0.045f
+        val credit = "© OpenStreetMap"
+        val tw = p.measureText(credit)
+        p.color = 0xB3FFFFFF.toInt()
+        canvas.drawRect(w - tw - 12f, h - p.textSize - 8f, w.toFloat(), h.toFloat(), p)
+        p.color = 0xFF333333.toInt()
+        canvas.drawText(credit, w - tw - 6f, h - 6f, p)
+        out.asImageBitmap()
     } catch (e: Throwable) {
         null
     }
