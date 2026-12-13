@@ -511,7 +511,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
     }
 
-    fun setInfo(open: Boolean) {
+    fun setInfo(open: Boolean, vel: Float = Float.NaN) {
         if (!open && editing) { draftCaption = savedCaption; focusManager.clearFocus(); editing = false }
         if (!open && immersive) immersive = false
         if (open) {
@@ -529,29 +529,43 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
         infoJob[0]?.cancel()
         infoJob[0] = scope.launch {
-            animate(info, if (open) 1f else 0f, animationSpec = tween(AnimCurves.viewerInfo.durationMs, easing = AnimCurves.viewerInfo.easing())) { v, _ -> info = v }
+            if (vel.isNaN()) {
+                animate(info, if (open) 1f else 0f, animationSpec = tween(AnimCurves.viewerInfo.durationMs, easing = AnimCurves.viewerInfo.easing())) { v, _ -> info = v }
+            } else {
+                // Let go of the finger: carry on at the speed it had, without a restart
+                animate(
+                    info, if (open) 1f else 0f, initialVelocity = vel,
+                    animationSpec = spring(dampingRatio = 1f, stiffness = 420f)
+                ) { v, _ -> info = v.coerceIn(0f, 1f) }
+            }
         }
     }
 
     // Pulling the information down while it is scrolled to the top closes it
     val infoPull = remember(req) { floatArrayOf(0f) }
+    // [0] where the panel was last drawn, [1] where it was at the previous touch event
+    val infoT = remember(req) { floatArrayOf(0f, 0f) }
     val infoPullConn = remember(req) {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
             fun span() = (0.35f * box.height).coerceAtLeast(1f)
             override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
                 if (infoPull[0] > 0f && available.y != 0f) {
-                    val np = (infoPull[0] + available.y).coerceAtLeast(0f)
+                    // The panel moves under the finger, so the measured move is short by how far the panel went
+                    val dy = available.y + (infoT[0] - infoT[1]); infoT[1] = infoT[0]
+                    val np = (infoPull[0] + dy).coerceAtLeast(0f)
                     val used = np - infoPull[0]
                     infoPull[0] = np
                     info = (1f - np / span()).coerceIn(0f, 1f)
-                    return Offset(0f, used)
+                    return Offset(0f, available.y)
                 }
                 return Offset.Zero
             }
             override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
                 if (available.y > 0f && info > 0f) {
-                    if (infoPull[0] == 0f) infoJob[0]?.cancel()
-                    infoPull[0] += available.y
+                    var dy = available.y
+                    if (infoPull[0] == 0f) { infoJob[0]?.cancel(); infoT[1] = infoT[0] }
+                    else { dy += infoT[0] - infoT[1]; infoT[1] = infoT[0] }
+                    infoPull[0] = (infoPull[0] + dy).coerceAtLeast(0f)
                     info = (1f - infoPull[0] / span()).coerceIn(0f, 1f)
                     return Offset(0f, available.y)
                 }
@@ -560,7 +574,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
                 if (infoPull[0] > 0f) {
                     infoPull[0] = 0f
-                    setInfo(!(info < 0.7f || available.y > with(density) { 900.dp.toPx() }))
+                    val fast = available.y > with(density) { 900.dp.toPx() }
+                    setInfo(!(info < 0.7f || fast), -available.y / span())
                     return available
                 }
                 return androidx.compose.ui.unit.Velocity.Zero
@@ -589,7 +604,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
             }
         }
-        controller.viewerBackCommit = { if (info > 0.5f) setInfo(false) else close() }
+        controller.viewerBackCommit = { if (info > 0.01f) setInfo(false) else close() }
     }
 
     /** Settles the pages after a sideways drag: to the next / previous photo, or back. */
@@ -616,6 +631,10 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
 
     /** After a drag down: leave, or come back. */
     fun endDismiss(vy: Float) {
+        if (info > 0.01f) {
+            dX = 0f; dY = 0f; dScale = 1f; dP = 0f
+            return
+        }
         val far = with(density) { DockSettings.viewerDismissDp.dp.toPx() }
         val fast = with(density) { 1100.dp.toPx() }
         if (dY > far || vy > fast) {
@@ -818,6 +837,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             var total = Offset.Zero
                             var px = 0f
                             var py = 0f
+                            var info0 = info
                             while (true) {
                                 val ev = awaitPointerEvent()
                                 val pressed = ev.changes.count { it.pressed }
@@ -846,8 +866,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     if (total.getDistance() > slop) {
                                         mode = if (zoom > 1.02f) 3
                                         else if (abs(total.x) > abs(total.y)) 1
-                                        else if (total.y > 0f) (if (info > 0.5f) 6 else 2)
+                                        else if (total.y > 0f) (if (info > 0.01f) 6 else 2)
                                         else (if (info > 0.5f) 4 else 5)
+                                        info0 = info
                                         px = total.x
                                         py = total.y
                                     } else continue
@@ -875,11 +896,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                         ch.consume()
                                     }
                                     5 -> {
-                                        info = (-py / (0.35f * h)).coerceIn(0f, 1f)
+                                        info = (info0 - py / (0.35f * h)).coerceIn(0f, 1f)
                                         ch.consume()
                                     }
                                     6 -> {
-                                        info = (1f + py / (0.35f * h)).coerceIn(0f, 1f)
+                                        info = (info0 - py / (0.35f * h)).coerceIn(0f, 1f)
                                         ch.consume()
                                     }
                                 }
@@ -887,8 +908,14 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             when (mode) {
                                 1 -> endPage(tracker.calculateVelocity().x, w)
                                 2 -> endDismiss(tracker.calculateVelocity().y)
-                                5 -> setInfo(info > 0.3f || tracker.calculateVelocity().y < -with(density) { 900.dp.toPx() })
-                                6 -> setInfo(!(info < 0.7f || tracker.calculateVelocity().y > with(density) { 900.dp.toPx() }))
+                                5 -> {
+                                    val vy = tracker.calculateVelocity().y
+                                    setInfo(info > 0.3f || vy < -with(density) { 900.dp.toPx() }, -vy / (0.35f * h))
+                                }
+                                6 -> {
+                                    val vy = tracker.calculateVelocity().y
+                                    setInfo(!(info < 0.7f || vy > with(density) { 900.dp.toPx() }), -vy / (0.35f * h))
+                                }
                             }
                         }
                     }
@@ -1433,7 +1460,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .fillMaxHeight(DockSettings.viewerInfoSplit / 100f)
-                    .graphicsLayer { translationY = (1f - info) * size.height }
+                    .graphicsLayer { translationY = (1f - info) * size.height; infoT[0] = translationY }
                     .nestedScroll(infoPullConn)
                     .pointerInput(req) {
                         // Swiping sideways over the panel moves the photos and the panels together

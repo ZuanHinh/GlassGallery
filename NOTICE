@@ -1,0 +1,42 @@
+Gallery (Thư viện)
+Copyright 2026 ZuanHinh
+https://github.com/ZuanHinh/GlassGallery
+
+Phần mềm này được phát hành theo Apache License 2.0 (xem tệp LICENSE).
+
+YÊU CẦU GHI CÔNG
+Nếu bạn dùng, sửa hoặc phân phối lại mã nguồn này trong phần mềm của mình,
+bạn phải giữ nguyên tệp NOTICE này và hiển thị dòng ghi công dưới đây ở nơi
+phần mềm của bạn thường hiển thị thông báo bên thứ ba (ví dụ màn hình
+"Giới thiệu" hoặc "Giấy phép mã nguồn mở" trong ứng dụng):
+
+    Dựa trên Gallery (Thư viện) của ZuanHinh - github.com/ZuanHinh/GlassGallery
+
+THÀNH PHẦN BÊN THỨ BA
+
+- Backdrop / Liquid Glass của Kyant
+  Apache License 2.0
+  https://kyant.gitbook.io/backdrop
+  Dự án này xây dựng trên thư viện này và giữ lại mã nguồn của nó trong thư mục backdrop/.
+
+- Pretendard của Kil Hyung-jin
+  SIL Open Font License 1.1
+  https://github.com/orioncactus/pretendard
+
+- Cupertino Icons
+  MIT License, Copyright (c) 2016 Vladimir Kharlampidi
+  Biểu tượng lấy từ gói cupertino_icons.
+
+- Google ML Kit Text Recognition (nhận dạng chữ trong ảnh)
+  Điều khoản của Google ML Kit
+  https://developers.google.com/ml-kit
+
+- AndroidX ExifInterface
+  Apache License 2.0
+
+- Dữ liệu bản đồ OpenStreetMap
+  (c) Những người đóng góp OpenStreetMap, giấy phép ODbL
+  https://www.openstreetmap.org/copyright
+  Ảnh bản đồ phải luôn hiển thị dòng "(c) OpenStreetMap" khi dùng nguồn này.
+
+Bản sao các giấy phép nằm trong androidApp/src/main/assets/licenses/.
