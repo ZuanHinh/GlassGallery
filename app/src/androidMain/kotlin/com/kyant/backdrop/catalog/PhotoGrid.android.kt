@@ -683,6 +683,16 @@ private fun cachedAtLeast(id: Long, level: Int): ImageBitmap? {
     return null
 }
 
+/**
+ * Android hides the place a picture was taken from apps that were not allowed to see it. With the
+ * "media location" permission the unredacted file is opened instead.
+ */
+private fun originalUri(context: Context, uri: android.net.Uri): android.net.Uri {
+    if (Build.VERSION.SDK_INT < 29) return uri
+    if (context.checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED) return uri
+    return try { android.provider.MediaStore.setRequireOriginal(uri) } catch (e: Throwable) { uri }
+}
+
 private fun readPermissions(): Array<String> = when {
     Build.VERSION.SDK_INT >= 34 -> arrayOf(
         Manifest.permission.READ_MEDIA_IMAGES,
@@ -964,6 +974,19 @@ actual fun PhotoGrid(
     }
 
     var granted by remember { mutableStateOf(hasPhotoAccess(context)) }
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // Ask once for the place pictures were taken at (otherwise Android hides it from the information)
+    LaunchedEffect(granted) {
+        if (granted && Build.VERSION.SDK_INT >= 29 &&
+            context.checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) {
+            val prefs = context.getSharedPreferences("gallery_state", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("asked_media_location", false)) {
+                prefs.edit().putBoolean("asked_media_location", true).apply()
+                locationLauncher.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
+            }
+        }
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { granted = hasPhotoAccess(context) }
@@ -2663,7 +2686,7 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
         var durMs = 0L
         val r = android.media.MediaMetadataRetriever()
         try {
-            r.setDataSource(context, photo.uri)
+            r.setDataSource(context, originalUri(context, photo.uri))
             w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
             h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
             val rot = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
@@ -2742,7 +2765,7 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
             resolution = listOf("$mpText MP", "$w \u00D7 $h", sizeText()).filter { it.isNotEmpty() }.joinToString(" \u2022 ")
         } else resolution = sizeText()
         try {
-            context.contentResolver.openInputStream(photo.uri)?.use {
+            (try { context.contentResolver.openInputStream(originalUri(context, photo.uri)) } catch (e: Throwable) { context.contentResolver.openInputStream(photo.uri) })?.use {
                 val ex = androidx.exifinterface.media.ExifInterface(it)
                 val make = ex.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_MAKE)?.trim().orEmpty()
                 val model = ex.getAttribute(androidx.exifinterface.media.ExifInterface.TAG_MODEL)?.trim().orEmpty()
