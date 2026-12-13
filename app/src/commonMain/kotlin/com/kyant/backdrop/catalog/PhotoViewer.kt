@@ -1417,7 +1417,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                                 moveTo(sq / 2f - 8.dp.toPx(), sq - 1f)
                                                 lineTo(sq / 2f + 8.dp.toPx(), sq - 1f)
                                                 lineTo(sq / 2f, sq + 10.dp.toPx())
-                                                close()
+                                                this.close()
                                             }
                                             drawPath(tri, Color.White)
                                             val im = req.image(i)
