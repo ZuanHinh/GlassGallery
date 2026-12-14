@@ -146,3 +146,10 @@ internal suspend fun runOcr(context: Context, photo: Photo, posMs: Long): List<O
     }
     out
 }
+
+/** All the text of a picture in one line (Latin script only: cheap enough to run on every photo). */
+internal suspend fun ocrPlainText(bmp: Bitmap): String = try {
+    latinRec.read(bmp).joinToString(" ") { it.text }
+} catch (e: Throwable) {
+    ""
+}

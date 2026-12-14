@@ -567,18 +567,18 @@ private var releaseDebug by mutableStateOf("")
 /** What transparent pictures (PNG) are drawn over: white in light mode, black in dark mode. */
 private var gridBackdrop by mutableStateOf(Color.White)
 
-private val COLUMN_LEVELS = intArrayOf(1, 3, 5, 10, 20)
+internal val COLUMN_LEVELS = intArrayOf(1, 3, 5, 10, 20)
 private const val DEFAULT_LEVEL = 2 // 5 per row
 
 /** Thumbnail edge (px) requested for each level, so big photos stay sharp and tiny ones stay cheap. */
 private val THUMB_SIZES = intArrayOf(1000, 480, 320, 160, 96)
 
 /** Width (px) of the screen: one-per-row photos are decoded at this width so they look sharp. */
-private var fullWidthPx = 1080
+internal var fullWidthPx = 1080
 
 // Each level's thumbnails are about as big as the cells they fill (a bit more): fewer bytes per
 // photo, so hundreds fit on screen without crowding the GPU's texture memory
-private fun thumbEdge(level: Int) = when (level) {
+internal fun thumbEdge(level: Int) = when (level) {
     0 -> fullWidthPx
     1 -> (fullWidthPx / 3f * 1.1f).roundToInt()
     2 -> (fullWidthPx / 5f * 1.1f).roundToInt()
@@ -587,14 +587,14 @@ private fun thumbEdge(level: Int) = when (level) {
 }
 
 /** Corner radius (dp) of the photos: adjustable for 1/3/5 per row, none from 10 per row. */
-private fun cornerFor(level: Int) = when (level) {
+internal fun cornerFor(level: Int) = when (level) {
     0 -> DockSettings.corner1Dp
     1 -> DockSettings.corner3Dp
     2 -> DockSettings.corner5Dp
     else -> 0f
 }
 
-private fun spacingFor(columns: Int) = when {
+internal fun spacingFor(columns: Int) = when {
     columns >= 10 -> 0.dp
     columns == 5 -> DockSettings.gap5Dp.dp
     columns == 3 -> DockSettings.gap3Dp.dp
@@ -603,7 +603,7 @@ private fun spacingFor(columns: Int) = when {
 
 // Decode at most 4 thumbnails at once. Without this limit, every visible/scrolled-past cell
 // starts its own decode at the same time and the CPU and storage are overwhelmed.
-private val decodeGate = Semaphore(3)
+internal val decodeGate = Semaphore(3)
 
 private fun backgroundPool(threads: Int, priority: Int) = Executors.newFixedThreadPool(threads) { r ->
     Thread {
@@ -615,15 +615,15 @@ private fun backgroundPool(threads: Int, priority: Int) = Executors.newFixedThre
 // Decoding runs on low-priority threads so it can never steal time from the UI thread
 // (the true "background" priority starves the decoders of CPU, so visible photos are
 // only slightly below normal; the 40 px job is the one that runs at background priority)
-private val decodeDispatcher = backgroundPool(3, 2)
+internal val decodeDispatcher = backgroundPool(3, 2)
 // Full-size decodes of the viewer: one at a time, and a queued one is dropped if its photo was left
-private val previewDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-private val fullDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+internal val previewDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+internal val fullDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 private val tinyDispatcher = backgroundPool(1, android.os.Process.THREAD_PRIORITY_BACKGROUND)
 
 /** Time of the last touch: the background tiny-thumbnail job waits while the hand is busy. */
 @Volatile
-private var lastTouchMs = 0L
+internal var lastTouchMs = 0L
 
 /** True while the list is moving too fast to read: nothing is decoded until it slows down. */
 private val scrollFastFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -634,7 +634,7 @@ private val pinchActive = kotlinx.coroutines.flow.MutableStateFlow(false)
 // Thumbnails live in graphics memory (not the Java heap), so the cache can be much larger than
 // 1/8 of the heap: it keeps a few hundred photos ready, which is what makes scrolling back and
 // zooming smooth. Capped at 160 MB.
-private val thumbCache = object : LruCache<Long, ImageBitmap>(
+internal val thumbCache = object : LruCache<Long, ImageBitmap>(
     minOf(160 * 1024L, Runtime.getRuntime().maxMemory() / 1024 / 2).toInt()
 ) {
     override fun sizeOf(key: Long, value: ImageBitmap): Int = value.width * value.height * 4 / 1024
@@ -645,7 +645,7 @@ private fun holdEase() = CubicBezierEasing(
     DockSettings.holdCurveX2 / 100f, DockSettings.holdCurveY2 / 100f
 )
 
-private fun cacheKey(id: Long, level: Int) = id * 8 + level
+internal fun cacheKey(id: Long, level: Int) = id * 8 + level
 
 // A tiny (40 px) version of every photo, filled in the background. Whatever layout you zoom to
 // has something to show on its very first frame (blurry, then it sharpens), so cells never
@@ -658,7 +658,7 @@ private val tinyCache = object : LruCache<Long, ImageBitmap>(
 }
 
 /** The thumbnail for this level, or any other resolution as a stand-in while the right one loads. */
-private fun cachedThumb(id: Long, level: Int): ImageBitmap? {
+internal fun cachedThumb(id: Long, level: Int): ImageBitmap? {
     thumbCache.get(cacheKey(id, level))?.let { return it }
     if (level >= 3) {
         // Tiny cells: a smaller picture (or the 40 px one) is far cheaper to draw than a big one
@@ -678,7 +678,7 @@ private fun cachedThumb(id: Long, level: Int): ImageBitmap? {
  * one from a closer zoom). Showing a bigger one just scales it down, so no decoding is needed
  * when zooming out.
  */
-private fun cachedAtLeast(id: Long, level: Int): ImageBitmap? {
+internal fun cachedAtLeast(id: Long, level: Int): ImageBitmap? {
     for (l in level downTo 0) thumbCache.get(cacheKey(id, l))?.let { return it }
     return null
 }
@@ -806,7 +806,7 @@ private fun queryPhotos(context: Context): List<Photo> {
  * uploaded to the GPU the first time it is drawn, which stalls a frame for every new photo that
  * scrolls in or appears while zooming. Falls back to the original if the copy is not possible.
  */
-private fun Bitmap.toGpuBitmap(): Bitmap {
+internal fun Bitmap.toGpuBitmap(): Bitmap {
     if (Build.VERSION.SDK_INT < 26 || config == Bitmap.Config.HARDWARE) return this
     return try {
         copy(Bitmap.Config.HARDWARE, false)?.also { recycle() } ?: this
@@ -820,7 +820,7 @@ private fun Bitmap.toGpuBitmap(): Bitmap {
  * waits for the system to generate thumbnails). One per row is decoded at the screen's width;
  * smaller layouts at the size their cells need.
  */
-private fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: Boolean = true): Bitmap? {
+internal fun loadThumbnail(context: Context, photo: Photo, edge: Int, hardware: Boolean = true): Bitmap? {
     if (edge >= fullWidthPx) return loadThumbnailUncached(context, photo, edge, hardware)
     // Small sizes are kept on disk: next time (and after a restart) they come back from a
     // tiny file in about a millisecond, with no decoding of the original at all
@@ -1022,6 +1022,7 @@ actual fun PhotoGrid(
         photos = if (granted) withContext(Dispatchers.IO) { queryPhotos(context) } else emptyList()
         controller.totalCount = photos.size
         controller.photoCache = photos
+        SearchIndex.start(context, photos)
         loaded = true
     }
 
@@ -2266,7 +2267,7 @@ private fun TinyThumbLoader(photos: List<Photo>) {
 }
 
 /** Bumped (a few times a second at most) when thumbnails arrive, so the cells redraw. */
-private val thumbVersion = mutableIntStateOf(0)
+internal val thumbVersion = mutableIntStateOf(0)
 
 /**
  * One loader per grid instead of one coroutine per cell (hundreds of cells per screen made
@@ -2348,7 +2349,7 @@ private fun ThumbLoader(photos: List<Photo>, state: RowGridState, level: Int, ma
  * coroutine per photo); ThumbLoader fills the cache and bumps [thumbVersion].
  */
 @Composable
-private fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, gapPx: Float) {
+internal fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, gapPx: Float) {
     val first = row * columns
     val diag = DockSettings.diagMode.toInt()
     val radiusPx = with(LocalDensity.current) { cornerFor(level).dp.toPx() }
@@ -2484,7 +2485,7 @@ private class FastScroller {
 }
 
 /** Short tick when the scrollbar is grabbed; strength comes from settings (0 = off). */
-private fun hapticTick(context: Context, strengthPercent: Float) {
+internal fun hapticTick(context: Context, strengthPercent: Float) {
     if (strengthPercent <= 0f) return
     try {
         val vibrator = if (Build.VERSION.SDK_INT >= 31) {
@@ -2597,7 +2598,7 @@ private fun FastScrollThumb(scroller: FastScroller, modifier: Modifier = Modifie
 }
 
 
-private fun viewerDate(millis: Long): String {
+internal fun viewerDate(millis: Long): String {
     val c = Calendar.getInstance().apply { timeInMillis = millis }
     val now = Calendar.getInstance()
     val d = c.get(Calendar.DAY_OF_MONTH)
@@ -2616,12 +2617,12 @@ private fun viewerDate(millis: Long): String {
     }
 }
 
-private fun captionPrefs(context: Context) = context.getSharedPreferences("gallery_captions", Context.MODE_PRIVATE)
+internal fun captionPrefs(context: Context) = context.getSharedPreferences("gallery_captions", Context.MODE_PRIVATE)
 
-private fun captionKey(photo: Photo) = (if (photo.isVideo) "v" else "i") + photo.id
+internal fun captionKey(photo: Photo) = (if (photo.isVideo) "v" else "i") + photo.id
 
 /** The lines of the file-information panel for one photo or video. */
-private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
+internal fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
     val vi = AppStrings.vietnamese
     fun dec(s: String) = if (vi) s.replace('.', ',') else s
     fun num(v: Double, digits: Int): String {
@@ -2827,7 +2828,7 @@ private fun viewerDetails(context: Context, photo: Photo): ViewerDetails {
 }
 
 /** A Google static map around a place, or null (no key, no network, ...). */
-private fun fetchMapImage(context: Context, lat: Double, lon: Double, w: Int, h: Int): ImageBitmap? {
+internal fun fetchMapImage(context: Context, lat: Double, lon: Double, w: Int, h: Int): ImageBitmap? {
     val id = context.resources.getIdentifier("google_maps_key", "string", context.packageName)
     val key = if (id == 0) "" else context.getString(id).trim()
     // No Google key: a map from OpenStreetMap, which needs none
@@ -2950,13 +2951,13 @@ private fun appleLens(ex: androidx.exifinterface.media.ExifInterface, lensModel:
         .filter { it.isNotEmpty() }.joinToString(" ")
 }
 
-private fun viewerTime(millis: Long): String {
+internal fun viewerTime(millis: Long): String {
     val c = Calendar.getInstance().apply { timeInMillis = millis }
     return "%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
 }
 
 /** The place name from the photo's EXIF position, or null when it has none. */
-private fun photoPlace(context: Context, photo: Photo): String? = try {
+internal fun photoPlace(context: Context, photo: Photo): String? = try {
     val ll = context.contentResolver.openInputStream(photo.uri)?.use {
         val arr = FloatArray(2)
         if (android.media.ExifInterface(it).getLatLong(arr)) arr else null
@@ -2970,7 +2971,7 @@ private fun photoPlace(context: Context, photo: Photo): String? = try {
 
 
 /** The picture at (nearly) its full resolution, at most 4096 px on the long side. */
-private fun loadFullImage(context: Context, photo: Photo, maxEdge: Int = 4096): ImageBitmap? = try {
+internal fun loadFullImage(context: Context, photo: Photo, maxEdge: Int = 4096): ImageBitmap? = try {
     if (photo.isVideo) throw IllegalStateException()
     if (Build.VERSION.SDK_INT < 28) throw IllegalStateException()
     val src = ImageDecoder.createSource(context.contentResolver, photo.uri)

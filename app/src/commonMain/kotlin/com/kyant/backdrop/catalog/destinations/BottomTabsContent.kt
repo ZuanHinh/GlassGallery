@@ -530,7 +530,7 @@ private fun BottomTabsContentInner() {
             )
         }
 
-        com.kyant.backdrop.catalog.SearchPage(searchOpen) { searchOpen = false }
+        com.kyant.backdrop.catalog.SearchPage(searchOpen, photoController) { searchOpen = false }
 
         photoController.holdOverlay?.invoke(glassBackdrop)
 
