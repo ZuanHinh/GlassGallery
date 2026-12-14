@@ -252,9 +252,63 @@ internal object SearchIndex {
         }
     }
 
+    private var guard: android.content.SharedPreferences? = null
+
+    private fun mark(v: String) {
+        try { guard?.edit()?.putString("inflight", v)?.commit() } catch (_: Throwable) {}
+    }
+
+    private fun tell(app: Context, text: String) {
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            try {
+                val cm = app.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("search", text))
+                android.widget.Toast.makeText(app, "Chỉ mục tìm kiếm vừa làm app sập: $text (đã sao chép, hãy dán gửi cho mình)", android.widget.Toast.LENGTH_LONG).show()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    /**
+     * A crash inside the phone's own recognition code cannot be caught. So before every step the
+     * step is written down; if the app died in the middle of one, the next start skips it
+     * (a photo that cannot be read) or, when it happens again, switches that kind of search off.
+     */
+    private fun recover(app: Context) {
+        val g = guard ?: return
+        val inflight = g.getString("inflight", null)
+        if (inflight.isNullOrEmpty()) return
+        g.edit().remove("inflight").commit()
+        val stage = inflight.substringBefore('|')
+        val key = inflight.substringAfter('|', "")
+        val old = entries[key]
+        when (stage) {
+            "init" -> g.edit().putBoolean("noLabel", true).commit()
+            "load" -> save(key, SearchEntry(old?.labels ?: "", old?.ocr ?: "", 3))
+            "label" -> {
+                save(key, SearchEntry(old?.labels ?: "", old?.ocr ?: "", (old?.flags ?: 0) or 1))
+                val n = g.getInt("labelCrashes", 0) + 1
+                g.edit().putInt("labelCrashes", n).apply { if (n >= 2) putBoolean("noLabel", true) }.commit()
+            }
+            "ocr" -> {
+                save(key, SearchEntry(old?.labels ?: "", old?.ocr ?: "", (old?.flags ?: 0) or 2))
+                val n = g.getInt("ocrCrashes", 0) + 1
+                g.edit().putInt("ocrCrashes", n).apply { if (n >= 2) putBoolean("noOcr", true) }.commit()
+            }
+        }
+        tell(app, "bước \"$stage\", ảnh $key, labelCrashes=${g.getInt("labelCrashes", 0)}, ocrCrashes=${g.getInt("ocrCrashes", 0)}, noLabel=${g.getBoolean("noLabel", false)}, noOcr=${g.getBoolean("noOcr", false)}")
+    }
+
     private suspend fun run(app: Context) {
+        guard = app.getSharedPreferences("gallery_search_guard", Context.MODE_PRIVATE)
         try { load(app) } catch (_: Throwable) {}
-        val labeler = ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.6f).build())
+        try { recover(app) } catch (_: Throwable) {}
+        val noLabel = guard?.getBoolean("noLabel", false) == true
+        val noOcr = guard?.getBoolean("noOcr", false) == true
+        val labeler = if (noLabel) null else {
+            mark("init|")
+            ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.6f).build()).also { mark("") }
+        }
         var failures = 0
         while (true) {
             val todo = current.asReversed().filter { (entries[captionKey(it)]?.flags ?: 0) < 3 }
@@ -270,29 +324,42 @@ internal object SearchIndex {
                 var flags = old?.flags ?: 0
                 var labels = old?.labels ?: ""
                 var ocr = old?.ocr ?: ""
+                mark("load|$key")
                 val bmp = withContext(Dispatchers.IO) { try { loadThumbnail(app, p, 640, false) } catch (_: Throwable) { null } }
                 if (bmp == null) {
                     save(key, SearchEntry(labels, ocr, 3))
+                    mark("")
                     continue
                 }
                 var failed = false
                 if (flags and 1 == 0) {
-                    try {
-                        val res = labeler.process(InputImage.fromBitmap(bmp, 0)).awaitSearch()
-                        labels = res.joinToString("|") { it.text.lowercase() }
+                    if (labeler == null) {
                         flags = flags or 1
-                        failures = 0
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Throwable) {
-                        failed = true
+                    } else {
+                        mark("label|$key")
+                        try {
+                            val res = labeler.process(InputImage.fromBitmap(bmp, 0)).awaitSearch()
+                            labels = res.joinToString("|") { it.text.lowercase() }
+                            flags = flags or 1
+                            failures = 0
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
+                            failed = true
+                        }
                     }
                 }
                 if (flags and 2 == 0) {
-                    ocr = searchNorm(ocrPlainText(bmp))
-                    flags = flags or 2
+                    if (noOcr) {
+                        flags = flags or 2
+                    } else {
+                        mark("ocr|$key")
+                        ocr = searchNorm(ocrPlainText(bmp))
+                        flags = flags or 2
+                    }
                 }
                 save(key, SearchEntry(labels, ocr, flags))
+                mark("")
                 if (++sinceBump >= 25) { sinceBump = 0; version.intValue++; done.intValue = entries.size }
                 if (failed) {
                     // The model is probably still being downloaded by Google Play services: try again later
