@@ -11,6 +11,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installCrashReport()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         loadSettings()
 
@@ -345,5 +346,34 @@ class MainActivity : ComponentActivity() {
         DockSettings.headerBlurDp = prefs.getInt(
             SettingsActivity.KEY_HEADER_BLUR, DockSettings.DEFAULT_HEADER_BLUR_DP
         ).toFloat()
+    }
+}
+
+
+/**
+ * Keeps the reason of a crash: the next time the app starts, the report is put on the clipboard
+ * (and a message says so), so it can be pasted straight into a chat.
+ */
+private fun android.app.Activity.installCrashReport() {
+    val prefs = getSharedPreferences("gallery_crash", android.content.Context.MODE_PRIVATE)
+    val last = prefs.getString("last", null)
+    if (!last.isNullOrEmpty()) {
+        prefs.edit().remove("last").apply()
+        try {
+            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", last))
+            android.widget.Toast.makeText(this, "App vừa bị lỗi. Báo cáo lỗi đã được sao chép, hãy dán gửi cho mình.", android.widget.Toast.LENGTH_LONG).show()
+        } catch (_: Throwable) {
+        }
+    }
+    val old = Thread.getDefaultUncaughtExceptionHandler()
+    Thread.setDefaultUncaughtExceptionHandler { th, e ->
+        try {
+            val sw = java.io.StringWriter()
+            e.printStackTrace(java.io.PrintWriter(sw))
+            prefs.edit().putString("last", "Thread: ${th.name}\n" + sw.toString().take(6000)).commit()
+        } catch (_: Throwable) {
+        }
+        old?.uncaughtException(th, e)
     }
 }

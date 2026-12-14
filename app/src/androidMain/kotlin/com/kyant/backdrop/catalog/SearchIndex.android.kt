@@ -220,7 +220,18 @@ internal object SearchIndex {
         current = photos
         if (job?.isActive == true) return
         val app = context.applicationContext
-        job = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { run(app) }
+        job = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, _ -> }).launch {
+            // Whatever goes wrong, searching in the background must never take the app down: try again later
+            while (true) {
+                try {
+                    run(app)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    delay(60_000)
+                }
+            }
+        }
     }
 
     private fun load(app: Context) {
