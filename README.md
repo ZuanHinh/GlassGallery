@@ -1,8 +1,8 @@
 # Thư viện (Gallery)
 
-Ứng dụng thư viện ảnh và video cho Android, giao diện **Liquid Glass**. Xây bằng Kotlin và Compose Multiplatform, dựa trên thư viện [Backdrop](https://kyant.gitbook.io/backdrop) của Kyant.
+Ứng dụng thư viện ảnh và video cho Android, giao diện **Liquid Glass**. Xây bằng Kotlin và Compose Multiplatform, dựa trên Liquid Glass [Backdrop](https://kyant.gitbook.io/backdrop) của Kyant.
 
-Ứng dụng đang trong quá trình phát triển. Bản dựng mới nhất có ở mục [Releases](../../releases).
+App vẫn đang trong quá trình phát triển. Tải tại  [Releases](../../releases).
 
 ## Tính năng
 
