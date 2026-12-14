@@ -350,13 +350,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_PLAY_WIDTH_PERCENT, 40, 100, "%"
         ),
         SettingSpec(
-            KEY_I_SPLIT,
-            AppStrings.pick("Chiều cao bảng thông tin", "Info panel height"),
-            AppStrings.pick("cao bảng", "panel height"),
-            AppStrings.pick("Phần trăm chiều cao màn hình mà bảng thông tin chiếm khi mở (ảnh nằm ở phần còn lại phía trên).", "Share of the screen height the info panel takes when open (the picture sits in the rest above)."),
-            DockSettings.DEFAULT_VIEWER_INFO_SPLIT, 25, 80, "%"
-        ),
-        SettingSpec(
             KEY_I_PAD,
             AppStrings.pick("Lề bảng thông tin", "Info panel margin"),
             AppStrings.pick("lề bảng", "margin"),
@@ -365,10 +358,59 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_I_GAP,
-            AppStrings.pick("Cách giữa ô chú thích và ô thông tin", "Gap between caption and details"),
-            AppStrings.pick("cách hai ô", "box gap"),
-            AppStrings.pick("Khoảng cách dọc giữa ô chú thích và ô thông tin file.", "Vertical gap between the caption box and the file details box."),
+            AppStrings.pick("Khoảng cách giữa các ô trong thông tin ảnh", "Gap between the boxes in photo info"),
+            AppStrings.pick("cách các ô", "box gap"),
+            AppStrings.pick("Khoảng cách dọc giữa các ô trong bảng thông tin: chú thích, thông tin file, vị trí và từ khoá. Cũng là khoảng cách từ ô cuối tới hàng nút khi cuộn hết.", "Vertical gap between the boxes of the info panel: caption, file details, location and keywords. Also the gap from the last box to the button row when scrolled to the end."),
             DockSettings.DEFAULT_VIEWER_INFO_GAP_DP, 0, 40, "dp"
+        ),
+        SettingSpec(
+            KEY_I_DIV1,
+            AppStrings.pick("Thanh ngăn 1 (dưới ngày giờ và tên tệp)", "Divider 1 (under date and file name)"),
+            AppStrings.pick("thanh ngăn 1", "divider 1"),
+            AppStrings.pick("Dịch thanh ngăn thứ nhất lên (âm) hoặc xuống (dương).", "Move the first divider up (negative) or down (positive)."),
+            DockSettings.DEFAULT_VIEWER_DIV_DP, -20, 20, "dp"
+        ),
+        SettingSpec(
+            KEY_I_DIV2,
+            AppStrings.pick("Thanh ngăn 2 (dưới tên máy ảnh)", "Divider 2 (under the camera name)"),
+            AppStrings.pick("thanh ngăn 2", "divider 2"),
+            AppStrings.pick("Dịch thanh ngăn thứ hai lên (âm) hoặc xuống (dương).", "Move the second divider up (negative) or down (positive)."),
+            DockSettings.DEFAULT_VIEWER_DIV_DP, -20, 20, "dp"
+        ),
+        SettingSpec(
+            KEY_I_DIV3,
+            AppStrings.pick("Thanh ngăn 3 (trên hàng ISO)", "Divider 3 (above the ISO row)"),
+            AppStrings.pick("thanh ngăn 3", "divider 3"),
+            AppStrings.pick("Dịch thanh ngăn thứ ba lên (âm) hoặc xuống (dương).", "Move the third divider up (negative) or down (positive)."),
+            DockSettings.DEFAULT_VIEWER_DIV_DP, -20, 20, "dp"
+        ),
+        SettingSpec(
+            KEY_I_GAP_DATE,
+            AppStrings.pick("Cách dòng ngày giờ và tên tệp", "Gap between the date line and file name"),
+            AppStrings.pick("cách ngày giờ - tên", "date-name gap"),
+            AppStrings.pick("Khoảng cách dọc giữa dòng ngày giờ và dòng tên tệp.", "Vertical gap between the date line and the file name line."),
+            DockSettings.DEFAULT_VIEWER_GAP_DATE_DP, 0, 20, "dp"
+        ),
+        SettingSpec(
+            KEY_I_GAP_LENS,
+            AppStrings.pick("Cách dòng ống kính và độ phân giải", "Gap between the lens line and resolution"),
+            AppStrings.pick("cách ống kính - độ phân giải", "lens-resolution gap"),
+            AppStrings.pick("Khoảng cách dọc giữa dòng thông tin ống kính và dòng độ phân giải.", "Vertical gap between the lens line and the resolution line."),
+            DockSettings.DEFAULT_VIEWER_GAP_LENS_DP, 0, 20, "dp"
+        ),
+        SettingSpec(
+            KEY_I_ADD_SIZE,
+            AppStrings.pick("Cỡ chữ nút Thêm từ khoá / Thêm vị trí", "Text size of Add Keywords / Add Location"),
+            AppStrings.pick("cỡ chữ nút thêm", "add button text"),
+            AppStrings.pick("Cỡ chữ (xanh) của các nút Thêm từ khoá và Thêm vị trí. Chiều cao, bo góc và màu ô giống ô chú thích.", "Text size (blue) of the Add Keywords and Add Location buttons. Height, corners and colour are those of the caption box."),
+            DockSettings.DEFAULT_VIEWER_ADD_SIZE, 8, 40, "sp"
+        ),
+        SettingSpec(
+            KEY_I_ADD_WEIGHT,
+            AppStrings.pick("Độ dày chữ nút Thêm từ khoá / Thêm vị trí", "Text weight of Add Keywords / Add Location"),
+            AppStrings.pick("dày chữ nút thêm", "add button weight"),
+            AppStrings.pick("Độ dày chữ của các nút Thêm từ khoá và Thêm vị trí.", "Text weight of the Add Keywords and Add Location buttons."),
+            DockSettings.DEFAULT_VIEWER_ADD_WEIGHT, 100, 900, ""
         ),
         SettingSpec(
             KEY_I_CAP_H,
@@ -1169,7 +1211,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Thông tin ảnh", "Photo info"),
             AppStrings.pick("Bảng thông tin file, ô chú thích, cỡ chữ, bo góc, nút đóng và tick", "File info panel, caption box, text sizes, corners, close and check buttons"),
-            listOf(KEY_I_SPLIT, KEY_I_PAD, KEY_I_GAP, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK, KEY_I_FILL_T, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
+            listOf(KEY_I_PAD, KEY_I_GAP, KEY_I_DIV1, KEY_I_DIV2, KEY_I_DIV3, KEY_I_GAP_DATE, KEY_I_GAP_LENS, KEY_I_ADD_SIZE, KEY_I_ADD_WEIGHT, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK, KEY_I_FILL_T, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
         ),
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
@@ -1326,6 +1368,13 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_I_SPLIT = "viewer_info_split_percent"
         const val KEY_I_PAD = "viewer_info_pad_dp"
         const val KEY_I_GAP = "viewer_info_gap_dp"
+        const val KEY_I_DIV1 = "viewer_info_div1_dp"
+        const val KEY_I_DIV2 = "viewer_info_div2_dp"
+        const val KEY_I_DIV3 = "viewer_info_div3_dp"
+        const val KEY_I_GAP_DATE = "viewer_info_gap_date_dp"
+        const val KEY_I_GAP_LENS = "viewer_info_gap_lens_dp"
+        const val KEY_I_ADD_SIZE = "viewer_add_btn_size_sp"
+        const val KEY_I_ADD_WEIGHT = "viewer_add_btn_weight"
         const val KEY_I_CAP_H = "viewer_caption_height_dp"
         const val KEY_I_CAP_R = "viewer_caption_corner_dp"
         const val KEY_I_CAP_SIZE = "viewer_caption_size_sp"

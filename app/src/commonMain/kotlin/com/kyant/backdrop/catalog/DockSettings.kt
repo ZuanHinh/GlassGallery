@@ -85,6 +85,11 @@ object DockSettings {
     const val DEFAULT_VIEWER_INFO_SPLIT = 50
     const val DEFAULT_VIEWER_INFO_PAD_DP = 16
     const val DEFAULT_VIEWER_INFO_GAP_DP = 14
+    const val DEFAULT_VIEWER_DIV_DP = 0
+    const val DEFAULT_VIEWER_GAP_DATE_DP = 3
+    const val DEFAULT_VIEWER_GAP_LENS_DP = 3
+    const val DEFAULT_VIEWER_ADD_SIZE = 19
+    const val DEFAULT_VIEWER_ADD_WEIGHT = 500
     const val DEFAULT_VIEWER_CAPTION_HEIGHT_DP = 52
     const val DEFAULT_VIEWER_CAPTION_CORNER_DP = 26
     const val DEFAULT_VIEWER_CAPTION_SIZE = 19
@@ -340,6 +345,13 @@ object DockSettings {
     var viewerInfoSplit by mutableFloatStateOf(DEFAULT_VIEWER_INFO_SPLIT.toFloat())
     var viewerInfoPad by mutableFloatStateOf(DEFAULT_VIEWER_INFO_PAD_DP.toFloat())
     var viewerInfoGap by mutableFloatStateOf(DEFAULT_VIEWER_INFO_GAP_DP.toFloat())
+    var viewerDiv1 by mutableFloatStateOf(DEFAULT_VIEWER_DIV_DP.toFloat())
+    var viewerDiv2 by mutableFloatStateOf(DEFAULT_VIEWER_DIV_DP.toFloat())
+    var viewerDiv3 by mutableFloatStateOf(DEFAULT_VIEWER_DIV_DP.toFloat())
+    var viewerGapDate by mutableFloatStateOf(DEFAULT_VIEWER_GAP_DATE_DP.toFloat())
+    var viewerGapLens by mutableFloatStateOf(DEFAULT_VIEWER_GAP_LENS_DP.toFloat())
+    var viewerAddSize by mutableFloatStateOf(DEFAULT_VIEWER_ADD_SIZE.toFloat())
+    var viewerAddWeight by mutableFloatStateOf(DEFAULT_VIEWER_ADD_WEIGHT.toFloat())
     var viewerCaptionHeight by mutableFloatStateOf(DEFAULT_VIEWER_CAPTION_HEIGHT_DP.toFloat())
     var viewerCaptionCorner by mutableFloatStateOf(DEFAULT_VIEWER_CAPTION_CORNER_DP.toFloat())
     var viewerCaptionSize by mutableFloatStateOf(DEFAULT_VIEWER_CAPTION_SIZE.toFloat())

@@ -1506,6 +1506,14 @@ actual fun PhotoGrid(
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("text", s))
             },
             megapixels = { i -> photos.getOrNull(i)?.let { it.width.toLong() * it.height / 1_000_000f } ?: 0f },
+            keywords = { i -> photos.getOrNull(i)?.let { ph -> captionPrefs(context).getString("kw_" + captionKey(ph), "")?.split('\u0001')?.filter { it.isNotEmpty() } } ?: emptyList() },
+            saveKeywords = { i, list ->
+                photos.getOrNull(i)?.let { ph ->
+                    val e = captionPrefs(context).edit()
+                    if (list.isEmpty()) e.remove("kw_" + captionKey(ph)) else e.putString("kw_" + captionKey(ph), list.joinToString("\u0001"))
+                    e.apply()
+                }
+            },
             saveCaption = { i, text ->
                 photos.getOrNull(i)?.let { ph ->
                     val e = captionPrefs(context).edit()

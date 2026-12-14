@@ -61,6 +61,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -190,6 +201,8 @@ class ViewerRequest(
     val details: suspend (Int) -> ViewerDetails? = { null },
     val caption: (Int) -> String = { "" },
     val saveCaption: (Int, String) -> Unit = { _, _ -> },
+    val keywords: (Int) -> List<String> = { emptyList() },
+    val saveKeywords: (Int, List<String>) -> Unit = { _, _ -> },
     /** A map picture of a place (lat, lon, width px, height px), or null when none can be had. */
     val mapImage: suspend (Double, Double, Int, Int) -> ImageBitmap? = { _, _, _, _ -> null },
     /** Size of photo i in megapixels (0 when unknown); the more there are, the further it zooms. */
@@ -268,6 +281,23 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val focusManager = LocalFocusManager.current
     val detailsCache = remember(req) { mutableStateMapOf<Int, ViewerDetails>() }
     val mapCache = remember(req) { mutableStateMapOf<Int, ImageBitmap>() }
+    // The information page scrolls as a whole, the photo above it goes up with it
+    var infoScroll by remember(req) { mutableFloatStateOf(0f) }
+    val scrollJob = remember(req) { arrayOfNulls<Job>(1) }
+    var contentH by remember(req) { mutableIntStateOf(0) }
+    // Keywords
+    var kwOpen by remember(req) { mutableStateOf(false) }
+    var kwVersion by remember(req) { mutableIntStateOf(0) }
+    val kwDraft = remember(req) { mutableStateListOf<String>() }
+    var kwSel by remember(req) { mutableStateOf(false) }
+    var kwText by remember(req) { mutableStateOf(TextFieldValue(KW_SENT, TextRange(1))) }
+    val kwFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val kwP by androidx.compose.animation.core.animateFloatAsState(
+        if (kwOpen) 1f else 0f,
+        tween(AnimCurves.keywordSheet.durationMs, easing = AnimCurves.keywordSheet.easing()),
+        label = "kw"
+    )
     // The info of the photos around this one is ready before it is swiped in
     LaunchedEffect(req, index, info > 0.01f) {
         if (info > 0.01f) {
@@ -497,6 +527,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             }
         }
         x += (i - index) * (w + gapPx) + pageOff
+        if (info > 0f) y -= infoScroll * info
         out[0] = x; out[1] = y; out[2] = rw; out[3] = rh; out[4] = r
     }
 
@@ -542,48 +573,92 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
     }
 
-    // Pulling the information down while it is scrolled to the top closes it
-    val infoPull = remember(req) { floatArrayOf(0f) }
-    // [0] where the panel was last drawn, [1] where it was at the previous touch event
-    val infoT = remember(req) { floatArrayOf(0f, 0f) }
-    val infoPullConn = remember(req) {
-        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
-            fun span() = (0.35f * box.height).coerceAtLeast(1f)
-            override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
-                if (infoPull[0] > 0f && available.y != 0f) {
-                    // The panel moves under the finger, so the measured move is short by how far the panel went
-                    val dy = available.y + (infoT[0] - infoT[1]); infoT[1] = infoT[0]
-                    val np = (infoPull[0] + dy).coerceAtLeast(0f)
-                    val used = np - infoPull[0]
-                    infoPull[0] = np
-                    info = (1f - np / span()).coerceIn(0f, 1f)
-                    return Offset(0f, available.y)
-                }
-                return Offset.Zero
+    // ---- the information page: scrolling, closing by pulling down ----
+    fun infoMax(): Float {
+        val h = box.height.toFloat()
+        val panelTop = h * (1f - DockSettings.viewerInfoSplit / 100f)
+        val limit = h - with(density) { (bottomInset + 16.dp + btn.dp + DockSettings.viewerInfoGap.dp).toPx() }
+        return (panelTop + contentH - limit).coerceAtLeast(0f)
+    }
+    fun flingInfo(v0: Float) {
+        scrollJob[0]?.cancel()
+        scrollJob[0] = scope.launch {
+            val max = infoMax()
+            if (infoScroll < 0f || infoScroll > max) {
+                animate(infoScroll, infoScroll.coerceIn(0f, max), initialVelocity = v0, animationSpec = spring(dampingRatio = 0.8f, stiffness = 220f)) { x, _ -> infoScroll = x }
+                return@launch
             }
-            override fun onPostScroll(consumed: Offset, available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
-                if (available.y > 0f && info > 0f) {
-                    var dy = available.y
-                    if (infoPull[0] == 0f) { infoJob[0]?.cancel(); infoT[1] = infoT[0] }
-                    else { dy += infoT[0] - infoT[1]; infoT[1] = infoT[0] }
-                    infoPull[0] = (infoPull[0] + dy).coerceAtLeast(0f)
-                    info = (1f - infoPull[0] / span()).coerceIn(0f, 1f)
-                    return Offset(0f, available.y)
+            var hit = false
+            var hitV = 0f
+            androidx.compose.animation.core.AnimationState(infoScroll, v0)
+                .animateDecay(androidx.compose.animation.core.exponentialDecay<Float>(frictionMultiplier = 1.4f)) {
+                    infoScroll = value
+                    if (value <= 0f || value >= max) { hit = true; hitV = velocity; cancelAnimation() }
                 }
-                return Offset.Zero
-            }
-            override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
-                if (infoPull[0] > 0f) {
-                    infoPull[0] = 0f
-                    val fast = available.y > with(density) { 900.dp.toPx() }
-                    setInfo(!(info < 0.7f || fast), -available.y / span())
-                    return available
-                }
-                return androidx.compose.ui.unit.Velocity.Zero
+            if (hit) {
+                val tgt = infoScroll.coerceIn(0f, max)
+                infoScroll = tgt
+                val a = androidx.compose.animation.core.Animatable(0f)
+                a.animateTo(0f, spring(dampingRatio = 0.7f, stiffness = 190f), initialVelocity = (hitV * 0.4f).coerceIn(-2500f, 2500f)) { infoScroll = tgt + value }
             }
         }
     }
+    /** A finger moved the information page: [sc0] where it was, [py] how far the finger went down. */
+    fun vertDrag(sc0: Float, py: Float, h: Float) {
+        val v = sc0 - py
+        if (v < 0f) {
+            infoScroll = 0f
+            info = (1f + v / (0.35f * h)).coerceIn(0f, 1f)
+        } else {
+            info = 1f
+            val max = infoMax()
+            infoScroll = if (v <= max) v else max + rubber(v - max, 0.35f * h)
+        }
+    }
+    fun vertEnd(vy: Float, h: Float) {
+        if (info < 0.999f) {
+            setInfo(!(info < 0.7f || vy > with(density) { 900.dp.toPx() }), -vy / (0.35f * h))
+        } else flingInfo(-vy)
+    }
+    SideEffect { if (info < 0.001f && infoScroll != 0f) infoScroll = 0f }
+    LaunchedEffect(index) {
+        if (infoScroll != 0f) {
+            scrollJob[0]?.cancel()
+            animate(infoScroll, 0f, animationSpec = tween(AnimCurves.viewerInfo.durationMs, easing = AnimCurves.viewerInfo.easing())) { v, _ -> infoScroll = v }
+        }
+    }
 
+    // ---- keywords ----
+    fun kwReset() { kwText = TextFieldValue(KW_SENT, TextRange(1)) }
+    fun kwCommit() {
+        val s = kwText.text.replace(KW_SENT, "").trim()
+        if (s.isNotEmpty() && s !in kwDraft) kwDraft.add(s)
+        kwSel = false
+        kwReset()
+    }
+    fun openKeywords() {
+        kwDraft.clear(); kwDraft.addAll(req.keywords(index))
+        kwSel = false; kwReset()
+        // The page and the photo go back down to where they were
+        scrollJob[0]?.cancel()
+        scrollJob[0] = scope.launch {
+            animate(infoScroll, 0f, animationSpec = tween(AnimCurves.keywordSheet.durationMs, easing = AnimCurves.keywordSheet.easing())) { v, _ -> infoScroll = v }
+        }
+        kwOpen = true
+    }
+    fun closeKeywords(save: Boolean) {
+        if (save) { kwCommit(); req.saveKeywords(index, kwDraft.toList()); kwVersion++ }
+        focusManager.clearFocus()
+        keyboard?.hide()
+        kwOpen = false
+    }
+    LaunchedEffect(kwOpen) {
+        if (kwOpen) {
+            kotlinx.coroutines.delay(160)
+            try { kwFocus.requestFocus() } catch (_: Throwable) {}
+            keyboard?.show()
+        }
+    }
 
     // Back button / back gesture
     SideEffect {
@@ -605,7 +680,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
             }
         }
-        controller.viewerBackCommit = { if (info > 0.01f) setInfo(false) else close("back") }
+        controller.viewerBackCommit = { if (kwOpen) closeKeywords(false) else if (info > 0.01f) setInfo(false) else close("back") }
     }
 
     /** Settles the pages after a sideways drag: to the next / previous photo, or back. */
@@ -839,6 +914,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             var px = 0f
                             var py = 0f
                             var info0 = info
+                            var sc0 = infoScroll
                             while (true) {
                                 val ev = awaitPointerEvent()
                                 val pressed = ev.changes.count { it.pressed }
@@ -867,9 +943,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     if (total.getDistance() > slop) {
                                         mode = if (zoom > 1.02f) 3
                                         else if (abs(total.x) > abs(total.y)) 1
-                                        else if (total.y > 0f) (if (info > 0.01f) 6 else 2)
-                                        else (if (info > 0.5f) 4 else 5)
+                                        else if (total.y > 0f) (if (info > 0.5f) 7 else if (info > 0.01f) 6 else 2)
+                                        else (if (info > 0.5f) 7 else 5)
                                         info0 = info
+                                        sc0 = infoScroll
+                                        if (mode == 7) scrollJob[0]?.cancel()
                                         px = total.x
                                         py = total.y
                                     } else continue
@@ -904,6 +982,10 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                         info = (info0 - py / (0.35f * h)).coerceIn(0f, 1f)
                                         ch.consume()
                                     }
+                                    7 -> {
+                                        vertDrag(sc0, py, h)
+                                        ch.consume()
+                                    }
                                 }
                             }
                             when (mode) {
@@ -917,14 +999,18 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     val vy = tracker.calculateVelocity().y
                                     setInfo(!(info < 0.7f || vy > with(density) { 900.dp.toPx() }), -vy / (0.35f * h))
                                 }
+                                7 -> vertEnd(tracker.calculateVelocity().y, h)
                             }
                         }
                     }
                     .pointerInput(req) {
                         detectTapGestures(
-                            onTap = {
+                            onTap = { p ->
                                 if (!closing && t >= 1f && !busy) {
-                                    if (info > 0.5f) setInfo(false)
+                                    if (info > 0.5f) {
+                                        // Only a tap on the photo above the page closes it
+                                        if (p.y < size.height * (1f - DockSettings.viewerInfoSplit / 100f) - infoScroll) setInfo(false)
+                                    }
                                     else {
                                         // Zoomed: the bars come and go, the zoom and the position stay
                                         if (zoom > 1.02f) keepZoom = true
@@ -988,7 +1074,317 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             }
                         }
                     }
-            )
+            ) {
+        // File information: the lower half of the screen, under the picture; the buttons stay on top
+        if (info > 0.01f) {
+            val gray2 = Color(0xFF8E8E93)
+            val blue = Color(0xFF0A84FF)
+            val card = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+            fun ts(c: Color, sz: Int, w: Int) =
+                TextStyle(c, sz.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
+            val padX = DockSettings.viewerInfoPadX.dp
+            val padY = DockSettings.viewerInfoPadY.dp
+            val size1 = DockSettings.viewerInfoSize1.toInt()
+            val size2 = DockSettings.viewerInfoSize2.toInt()
+            val weight1 = DockSettings.viewerInfoWeight.toInt()
+            val cardR = DockSettings.viewerInfoCorner.dp
+            val line = Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) }
+            val panelR = DockSettings.viewerPanelCorner.dp
+            // OpenStreetMap only has a light map: at night it is inverted, then turned back so water stays blue
+            val mapDark = remember {
+                ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                    0.574f, -1.430f, -0.144f, 0f, 255f,
+                    -0.426f, -0.430f, -0.144f, 0f, 255f,
+                    -0.426f, -1.430f, 0.856f, 0f, 255f,
+                    0f, 0f, 0f, 1f, 0f
+                )))
+            }
+            @Composable
+            fun AddButton(text: String, onClick: () -> Unit) {
+                val oc by rememberUpdatedState(onClick)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(DockSettings.viewerCaptionHeight.dp)
+                        .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(DockSettings.viewerCaptionCorner.dp.toPx())) }
+                        .pointerInput(Unit) { detectTapGestures { oc() } }
+                        .padding(horizontal = padX),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    BasicText(text, maxLines = 1, style = ts(blue, DockSettings.viewerAddSize.toInt(), DockSettings.viewerAddWeight.toInt()))
+                }
+            }
+            @Composable
+            fun InfoPage(i: Int) {
+            val cur = i == index
+            val d: ViewerDetails? = detailsCache[i]
+            val mapBmp: ImageBitmap? = mapCache[i]
+            val kws = remember(i, kwVersion) { req.keywords(i) }
+            val capText = if (cur) draftCaption else req.caption(i)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { translationX = (i - index) * (size.width + gapPx) + pageOff }
+                    .clip(RoundedCornerShape(topStart = panelR, topEnd = panelR))
+                    .drawBehind { drawRect(bgBase) }
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { if (cur) contentH = it.height }
+                        .padding(start = DockSettings.viewerInfoPad.dp, end = DockSettings.viewerInfoPad.dp, top = DockSettings.viewerInfoPad.dp)
+                ) {
+                    // Caption
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(DockSettings.viewerCaptionHeight.dp)
+                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(DockSettings.viewerCaptionCorner.dp.toPx())) }
+                            .padding(horizontal = padX),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (capText.isEmpty()) {
+                            BasicText(AppStrings.pick("Thêm chú thích", "Add a Caption"), style = ts(gray2.copy(alpha = 0.7f), DockSettings.viewerCaptionSize.toInt(), 400))
+                        }
+                        BasicTextField(
+                            value = capText,
+                            onValueChange = { if (cur) draftCaption = it },
+                            readOnly = !cur,
+                            singleLine = true,
+                            textStyle = ts(fg, DockSettings.viewerCaptionSize.toInt(), 400),
+                            cursorBrush = SolidColor(blue),
+                            modifier = Modifier.fillMaxWidth().onFocusChanged { if (cur) editing = it.isFocused }
+                        )
+                    }
+                    Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
+                    // Details
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(cardR.toPx())) }
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                BasicText(d?.dateLine ?: "", style = ts(fg, size1, weight1))
+                                Spacer(Modifier.height(DockSettings.viewerGapDate.dp))
+                                BasicText(d?.name ?: "", maxLines = 1, style = ts(gray2, size2, 400))
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, size1, weight1), modifier = Modifier.align(Alignment.Top))
+                        }
+                        Box(line.offset(y = DockSettings.viewerDiv1.dp))
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicText(
+                                d?.camera ?: AppStrings.pick("Không có thông tin máy ảnh", "No camera information"),
+                                maxLines = 1,
+                                style = ts(fg, size1, weight1),
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (d != null && d.format.isNotEmpty()) {
+                                Spacer(Modifier.width(10.dp))
+                                Box(
+                                    Modifier
+                                        .drawBehind { drawRoundRect(gray2.copy(alpha = 0.18f), cornerRadius = CornerRadius(14.dp.toPx())) }
+                                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                                ) { BasicText(d.format, maxLines = 1, style = ts(fg, DockSettings.viewerInfoBadgeSize.toInt(), 500)) }
+                            }
+                            if (d != null && d.isVideo) {
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    Modifier
+                                        .drawBehind { drawRoundRect(gray2.copy(alpha = 0.18f), cornerRadius = CornerRadius(14.dp.toPx())) }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
+                                    Box(
+                                        Modifier.size(width = 22.dp, height = 16.dp).paint(
+                                            rememberVectorPainter(ViewerVideoBadgeIcon),
+                                            colorFilter = ColorFilter.tint(fg),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        Box(line.offset(y = DockSettings.viewerDiv2.dp))
+                        Column(Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY)) {
+                            BasicText(
+                                d?.lens ?: AppStrings.pick("Không có thông tin ống kính", "No lens information"),
+                                maxLines = 1,
+                                style = ts(gray2, size1, weight1)
+                            )
+                            if (d != null && d.resolutionLine.isNotEmpty()) {
+                                Spacer(Modifier.height(DockSettings.viewerGapLens.dp))
+                                BasicText(d.resolutionLine, maxLines = 1, style = ts(gray2, size1, weight1))
+                            }
+                        }
+                        if (d != null && d.stats.isNotEmpty()) {
+                            Box(line.offset(y = DockSettings.viewerDiv3.dp))
+                            Row(
+                                Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = padY),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                d.stats.forEachIndexed { k, st ->
+                                    if (k > 0) Box(Modifier.width(1.dp).height(22.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
+                                    Row(
+                                        Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (st.moon) {
+                                            Box(
+                                                Modifier.size(15.dp).paint(
+                                                    rememberVectorPainter(ViewerMoonStarsIcon),
+                                                    colorFilter = ColorFilter.tint(gray2),
+                                                    contentScale = ContentScale.Fit
+                                                )
+                                            )
+                                            Spacer(Modifier.width(3.dp))
+                                        }
+                                        BasicText(st.text, maxLines = 1, softWrap = false, style = ts(gray2, DockSettings.viewerStatSize.toInt(), DockSettings.viewerStatWeight.toInt()))
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    // Where it was taken
+                    if (d?.lat != null && d.lon != null) {
+                        Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(cardR))
+                                .drawBehind { drawRect(card) }
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(210.dp)
+                                    .drawBehind {
+                                        val m = mapBmp
+                                        if (m == null) drawRect(Color(0xFFDCE8D2))
+                                        else {
+                                            val sc = max(size.width / m.width, size.height / m.height)
+                                            val sw = (size.width / sc).roundToInt().coerceIn(1, m.width)
+                                            val sh = (size.height / sc).roundToInt().coerceIn(1, m.height)
+                                            drawImage(
+                                                m,
+                                                IntOffset((m.width - sw) / 2, (m.height - sh) / 2), IntSize(sw, sh),
+                                                IntOffset.Zero, IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                                                colorFilter = if (dark) mapDark else null,
+                                                filterQuality = FilterQuality.Medium
+                                            )
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (mapBmp == null) {
+                                    BasicText(
+                                        "%.4f, %.4f".format(d.lat, d.lon),
+                                        modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+                                        style = ts(Color(0xFF5C6B52), 13, 500)
+                                    )
+                                }
+                                // The photo as a pin
+                                Box(
+                                    Modifier
+                                        .offset(y = (-34).dp)
+                                        .size(width = 56.dp, height = 68.dp)
+                                        .drawBehind {
+                                            val sq = 56.dp.toPx()
+                                            drawRoundRect(Color.White, size = androidx.compose.ui.geometry.Size(sq, sq), cornerRadius = CornerRadius(10.dp.toPx()))
+                                            val tri = Path().apply {
+                                                moveTo(sq / 2f - 8.dp.toPx(), sq - 1f)
+                                                lineTo(sq / 2f + 8.dp.toPx(), sq - 1f)
+                                                lineTo(sq / 2f, sq + 10.dp.toPx())
+                                                this.close()
+                                            }
+                                            drawPath(tri, Color.White)
+                                            val im = req.image(i)
+                                            val inset = 3.dp.toPx()
+                                            val inner = sq - 2f * inset
+                                            if (im != null) {
+                                                val clipP = Path().apply {
+                                                    addRoundRect(RoundRect(inset, inset, inset + inner, inset + inner, CornerRadius(8.dp.toPx())))
+                                                }
+                                                clipPath(clipP) {
+                                                    val sc = max(inner / im.width, inner / im.height)
+                                                    val sw = (inner / sc).roundToInt().coerceIn(1, im.width)
+                                                    val sh = (inner / sc).roundToInt().coerceIn(1, im.height)
+                                                    drawImage(
+                                                        im,
+                                                        IntOffset((im.width - sw) / 2, (im.height - sh) / 2), IntSize(sw, sh),
+                                                        IntOffset(inset.roundToInt(), inset.roundToInt()),
+                                                        IntSize(inner.roundToInt(), inner.roundToInt()),
+                                                        filterQuality = FilterQuality.Medium
+                                                    )
+                                                }
+                                            }
+                                        }
+                                )
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(AppStrings.pick("Vị trí ảnh", "Photo location"), style = ts(blue, size1, 500), modifier = Modifier.weight(1f))
+                                BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, size1, 500))
+                            }
+                        }
+                    }
+                    if (d != null && (d.lat == null || d.lon == null)) {
+                        Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
+                        AddButton(AppStrings.pick("Thêm vị trí", "Add Location")) { }
+                    }
+                    Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
+                    if (kws.isEmpty()) {
+                        AddButton(AppStrings.pick("Thêm từ khoá", "Add Keywords")) { if (cur) openKeywords() }
+                    } else {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(cardR.toPx())) }
+                                .padding(horizontal = padX, vertical = padY),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            ChipFlow(6.dp, 6.dp, Modifier.weight(1f)) {
+                                kws.forEach { KeywordChip(it, false, gray2, blue, ts(fg, size2, 400)) }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            BasicText(
+                                AppStrings.pick("Sửa", "Edit"),
+                                style = ts(blue, size1, weight1),
+                                modifier = Modifier.pointerInput(Unit) { detectTapGestures { if (cur) openKeywords() } }
+                            )
+                        }
+                    }
+                }
+            }
+            }
+            // The page of information: inside the touch area of the photos, so one finger moves both
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(with(density) { box.height.toDp() })
+                    .offset {
+                        val h = box.height.toFloat()
+                        val ph = h * DockSettings.viewerInfoSplit / 100f
+                        IntOffset(0, ((h - ph) + (1f - info) * ph - infoScroll * info).roundToInt())
+                    }
+            ) {
+                for (pi in (index - 1)..(index + 1)) {
+                    if (pi in 0 until req.count) androidx.compose.runtime.key(pi) { InfoPage(pi) }
+                }
+            }
+        }
+
+            }
             // The text: everything else is dimmed, and words can be picked by pressing and dragging
             val words = ocrWordsNow
             if (ocrOn && !words.isNullOrEmpty()) {
@@ -1215,308 +1611,6 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             }
         }
 
-        // File information: the lower half of the screen, under the picture; the buttons stay on top
-        if (info > 0.01f) {
-            val gray2 = Color(0xFF8E8E93)
-            val blue = Color(0xFF0A84FF)
-            val card = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-            fun ts(c: Color, sz: Int, w: Int) =
-                TextStyle(c, sz.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
-            val padX = DockSettings.viewerInfoPadX.dp
-            val padY = DockSettings.viewerInfoPadY.dp
-            val size1 = DockSettings.viewerInfoSize1.toInt()
-            val size2 = DockSettings.viewerInfoSize2.toInt()
-            val weight1 = DockSettings.viewerInfoWeight.toInt()
-            val cardR = DockSettings.viewerInfoCorner.dp
-            val line = Modifier.fillMaxWidth().height(1.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) }
-            val panelR = DockSettings.viewerPanelCorner.dp
-            @Composable
-            fun InfoPage(i: Int) {
-            val cur = i == index
-            val d: ViewerDetails? = detailsCache[i]
-            val mapBmp: ImageBitmap? = mapCache[i]
-            val capText = if (cur) draftCaption else req.caption(i)
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { translationX = (i - index) * (size.width + gapPx) + pageOff }
-                    .clip(RoundedCornerShape(topStart = panelR, topEnd = panelR))
-                    .drawBehind { drawRect(bgBase) }
-            ) {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = DockSettings.viewerInfoPad.dp, end = DockSettings.viewerInfoPad.dp, top = DockSettings.viewerInfoPad.dp, bottom = bottomInset + 16.dp + btn.dp + 12.dp)
-                ) {
-                    // Caption
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(DockSettings.viewerCaptionHeight.dp)
-                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(DockSettings.viewerCaptionCorner.dp.toPx())) }
-                            .padding(horizontal = padX),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        if (capText.isEmpty()) {
-                            BasicText(AppStrings.pick("Thêm chú thích", "Add a Caption"), style = ts(gray2.copy(alpha = 0.7f), DockSettings.viewerCaptionSize.toInt(), 400))
-                        }
-                        BasicTextField(
-                            value = capText,
-                            onValueChange = { if (cur) draftCaption = it },
-                            readOnly = !cur,
-                            singleLine = true,
-                            textStyle = ts(fg, DockSettings.viewerCaptionSize.toInt(), 400),
-                            cursorBrush = SolidColor(blue),
-                            modifier = Modifier.fillMaxWidth().onFocusChanged { if (cur) editing = it.isFocused }
-                        )
-                    }
-                    Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
-                    // Details
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .drawBehind { drawRoundRect(card, cornerRadius = CornerRadius(cardR.toPx())) }
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                BasicText(d?.dateLine ?: "", style = ts(fg, size1, weight1))
-                                Spacer(Modifier.height(3.dp))
-                                BasicText(d?.name ?: "", maxLines = 1, style = ts(gray2, size2, 400))
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, size1, weight1), modifier = Modifier.align(Alignment.Top))
-                        }
-                        Box(line)
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            BasicText(
-                                d?.camera ?: AppStrings.pick("Không có thông tin máy ảnh", "No camera information"),
-                                maxLines = 1,
-                                style = ts(fg, size1, weight1),
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (d != null && d.format.isNotEmpty()) {
-                                Spacer(Modifier.width(10.dp))
-                                Box(
-                                    Modifier
-                                        .drawBehind { drawRoundRect(gray2.copy(alpha = 0.18f), cornerRadius = CornerRadius(14.dp.toPx())) }
-                                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                                ) { BasicText(d.format, maxLines = 1, style = ts(fg, DockSettings.viewerInfoBadgeSize.toInt(), 500)) }
-                            }
-                            if (d != null && d.isVideo) {
-                                Spacer(Modifier.width(8.dp))
-                                Box(
-                                    Modifier
-                                        .drawBehind { drawRoundRect(gray2.copy(alpha = 0.18f), cornerRadius = CornerRadius(14.dp.toPx())) }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                ) {
-                                    Box(
-                                        Modifier.size(width = 22.dp, height = 16.dp).paint(
-                                            rememberVectorPainter(ViewerVideoBadgeIcon),
-                                            colorFilter = ColorFilter.tint(fg),
-                                            contentScale = ContentScale.Fit
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                        Box(line)
-                        Column(Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY)) {
-                            BasicText(
-                                d?.lens ?: AppStrings.pick("Không có thông tin ống kính", "No lens information"),
-                                maxLines = 1,
-                                style = ts(gray2, size1, weight1)
-                            )
-                            if (d != null && d.resolutionLine.isNotEmpty()) {
-                                Spacer(Modifier.height(3.dp))
-                                BasicText(d.resolutionLine, maxLines = 1, style = ts(gray2, size1, weight1))
-                            }
-                        }
-                        if (d != null && d.stats.isNotEmpty()) {
-                            Box(line)
-                            Row(
-                                Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = padY),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                d.stats.forEachIndexed { k, st ->
-                                    if (k > 0) Box(Modifier.width(1.dp).height(22.dp).drawBehind { drawRect(gray2.copy(alpha = 0.3f)) })
-                                    Row(
-                                        Modifier.weight(1f),
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (st.moon) {
-                                            Box(
-                                                Modifier.size(15.dp).paint(
-                                                    rememberVectorPainter(ViewerMoonStarsIcon),
-                                                    colorFilter = ColorFilter.tint(gray2),
-                                                    contentScale = ContentScale.Fit
-                                                )
-                                            )
-                                            Spacer(Modifier.width(3.dp))
-                                        }
-                                        BasicText(st.text, maxLines = 1, softWrap = false, style = ts(gray2, DockSettings.viewerStatSize.toInt(), DockSettings.viewerStatWeight.toInt()))
-                                    }
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(4.dp))
-                    }
-                    // Where it was taken
-                    if (d?.lat != null && d.lon != null) {
-                        Spacer(Modifier.height(DockSettings.viewerInfoGap.dp))
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(cardR))
-                                .drawBehind { drawRect(card) }
-                        ) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(210.dp)
-                                    .drawBehind {
-                                        val m = mapBmp
-                                        if (m == null) drawRect(Color(0xFFDCE8D2))
-                                        else {
-                                            val sc = max(size.width / m.width, size.height / m.height)
-                                            val sw = (size.width / sc).roundToInt().coerceIn(1, m.width)
-                                            val sh = (size.height / sc).roundToInt().coerceIn(1, m.height)
-                                            drawImage(
-                                                m,
-                                                IntOffset((m.width - sw) / 2, (m.height - sh) / 2), IntSize(sw, sh),
-                                                IntOffset.Zero, IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                                                filterQuality = FilterQuality.Medium
-                                            )
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (mapBmp == null) {
-                                    BasicText(
-                                        "%.4f, %.4f".format(d.lat, d.lon),
-                                        modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-                                        style = ts(Color(0xFF5C6B52), 13, 500)
-                                    )
-                                }
-                                // The photo as a pin
-                                Box(
-                                    Modifier
-                                        .offset(y = (-34).dp)
-                                        .size(width = 56.dp, height = 68.dp)
-                                        .drawBehind {
-                                            val sq = 56.dp.toPx()
-                                            drawRoundRect(Color.White, size = androidx.compose.ui.geometry.Size(sq, sq), cornerRadius = CornerRadius(10.dp.toPx()))
-                                            val tri = Path().apply {
-                                                moveTo(sq / 2f - 8.dp.toPx(), sq - 1f)
-                                                lineTo(sq / 2f + 8.dp.toPx(), sq - 1f)
-                                                lineTo(sq / 2f, sq + 10.dp.toPx())
-                                                this.close()
-                                            }
-                                            drawPath(tri, Color.White)
-                                            val im = req.image(i)
-                                            val inset = 3.dp.toPx()
-                                            val inner = sq - 2f * inset
-                                            if (im != null) {
-                                                val clipP = Path().apply {
-                                                    addRoundRect(RoundRect(inset, inset, inset + inner, inset + inner, CornerRadius(8.dp.toPx())))
-                                                }
-                                                clipPath(clipP) {
-                                                    val sc = max(inner / im.width, inner / im.height)
-                                                    val sw = (inner / sc).roundToInt().coerceIn(1, im.width)
-                                                    val sh = (inner / sc).roundToInt().coerceIn(1, im.height)
-                                                    drawImage(
-                                                        im,
-                                                        IntOffset((im.width - sw) / 2, (im.height - sh) / 2), IntSize(sw, sh),
-                                                        IntOffset(inset.roundToInt(), inset.roundToInt()),
-                                                        IntSize(inner.roundToInt(), inner.roundToInt()),
-                                                        filterQuality = FilterQuality.Medium
-                                                    )
-                                                }
-                                            }
-                                        }
-                                )
-                            }
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = padX, vertical = padY),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                BasicText(AppStrings.pick("Vị trí ảnh", "Photo location"), style = ts(blue, size1, 500), modifier = Modifier.weight(1f))
-                                BasicText(AppStrings.pick("Điều chỉnh", "Adjust"), style = ts(blue, size1, 500))
-                            }
-                        }
-                    }
-                }
-            }
-            }
-            // This frame does not move sideways, so a finger dragging over it is measured steadily
-            Box(
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .fillMaxHeight(DockSettings.viewerInfoSplit / 100f)
-                    .graphicsLayer { translationY = (1f - info) * size.height; infoT[0] = translationY }
-                    .nestedScroll(infoPullConn)
-                    .pointerInput(req) {
-                        // Swiping sideways over the panel moves the photos and the panels together
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            if (closing || t < 1f || busy) return@awaitEachGesture
-                            val w = size.width.toFloat()
-                            pageJob[0]?.let { job ->
-                                if (job.isActive) {
-                                    job.cancel()
-                                    val dd = pageDir[0]
-                                    if (dd != 0) {
-                                        index += dd
-                                        pageOff += dd * (w + gapPx)
-                                    }
-                                    pageDir[0] = 0
-                                }
-                            }
-                            val pageBase = pageOff
-                            val slop = viewConfiguration.touchSlop
-                            val tracker = VelocityTracker()
-                            tracker.addPosition(down.uptimeMillis, down.position)
-                            var mode = 0
-                            var total = Offset.Zero
-                            var px = 0f
-                            while (true) {
-                                val ev = awaitPointerEvent()
-                                if (ev.changes.count { it.pressed } == 0) break
-                                val ch = ev.changes.firstOrNull { it.pressed } ?: continue
-                                tracker.addPosition(ch.uptimeMillis, ch.position)
-                                val delta = ch.position - ch.previousPosition
-                                if (mode == 0) {
-                                    total += delta
-                                    if (total.getDistance() > slop) {
-                                        mode = if (abs(total.x) > abs(total.y) * 1.2f) 1 else 4
-                                        px = total.x
-                                    } else continue
-                                } else px += delta.x
-                                if (mode == 1) {
-                                    val target = pageBase + px
-                                    val atEdge = (index == 0 && target > 0f) || (index == req.count - 1 && target < 0f)
-                                    pageOff = if (atEdge) target * 0.35f else target
-                                    ch.consume()
-                                }
-                            }
-                            if (mode == 1) endPage(tracker.calculateVelocity().x, w)
-                        }
-                    }
-            ) {
-                for (pi in (index - 1)..(index + 1)) {
-                    if (pi in 0 until req.count) androidx.compose.runtime.key(pi) { InfoPage(pi) }
-                }
-            }
-        }
-
         // Bottom: the strip of every photo, then share, three joined buttons, delete
         if (bottomAlpha > 0.01f) Column(
             Modifier
@@ -1724,7 +1818,137 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
             }
         }
+        if (kwP > 0.001f) {
+            val sheetBg = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+            val fieldBg = if (dark) Color(0xFF2C2C2E) else Color.White
+            val kgray = Color(0xFF8E8E93)
+            val kblue = Color(0xFF0A84FF)
+            fun kts(c: Color, w: Int) = TextStyle(c, 17.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = kwP }
+                    .drawBehind { drawRect(Color.Black.copy(alpha = 0.32f)) }
+                    .pointerInput(Unit) { detectTapGestures { } }
+            )
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = topInset + 8.dp)
+                    .graphicsLayer { translationY = (1f - kwP) * size.height }
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .drawBehind { drawRect(sheetBg) }
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .padding(horizontal = 16.dp)
+            ) {
+                Box(Modifier.fillMaxWidth().padding(top = 16.dp).height(btn.dp), contentAlignment = Alignment.Center) {
+                    BasicText(AppStrings.pick("Thêm từ khoá", "Add Keywords"), style = kts(fg, 600))
+                    Box(Modifier.align(Alignment.CenterEnd)) {
+                        GlassButton(
+                            Modifier.size(btn.dp),
+                            onClick = { closeKeywords(true) },
+                            tint = Color(0xFF0A84FF).copy(alpha = (1f - DockSettings.viewerFillTransparency / 100f).coerceIn(0f, 1f))
+                        ) { Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .drawBehind { drawRoundRect(fieldBg, cornerRadius = CornerRadius(22.dp.toPx())) }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        if (kwDraft.isNotEmpty()) {
+                            ChipFlow(6.dp, 6.dp, Modifier.fillMaxWidth()) {
+                                kwDraft.forEachIndexed { k, s -> KeywordChip(s, kwSel && k == kwDraft.lastIndex, kgray, kblue, kts(fg, 400)) }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
+                        Box(Modifier.fillMaxWidth()) {
+                            if (kwText.text.replace(KW_SENT, "").isEmpty()) {
+                                BasicText(AppStrings.pick("Thêm từ khoá", "Add Keywords"), style = kts(kgray.copy(alpha = 0.8f), 400))
+                            }
+                            BasicTextField(
+                                value = kwText,
+                                onValueChange = { nv ->
+                                    if (nv.text.isEmpty()) {
+                                        // Backspace on an empty field: the last keyword turns blue, once more removes it
+                                        if (kwDraft.isNotEmpty()) {
+                                            if (kwSel) { kwDraft.removeAt(kwDraft.lastIndex); kwSel = false } else kwSel = true
+                                        }
+                                        kwReset()
+                                    } else {
+                                        kwSel = false
+                                        kwText = if (!nv.text.startsWith(KW_SENT))
+                                            nv.copy(text = KW_SENT + nv.text, selection = TextRange(nv.selection.start + 1, nv.selection.end + 1))
+                                        else if (nv.selection.start < 1) nv.copy(selection = TextRange(1))
+                                        else nv
+                                    }
+                                },
+                                singleLine = true,
+                                textStyle = kts(fg, 400),
+                                cursorBrush = SolidColor(kblue),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { kwCommit() }),
+                                modifier = Modifier.fillMaxWidth().focusRequester(kwFocus)
+                            )
+                        }
+                    }
+                    if (kwDraft.isNotEmpty()) {
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            Modifier
+                                .size(24.dp)
+                                .drawBehind {
+                                    drawCircle(kgray.copy(alpha = 0.35f))
+                                    val c = size.width / 2f; val d = size.width * 0.17f
+                                    val sw = 1.6.dp.toPx()
+                                    drawLine(fieldBg, Offset(c - d, c - d), Offset(c + d, c + d), sw)
+                                    drawLine(fieldBg, Offset(c - d, c + d), Offset(c + d, c - d), sw)
+                                }
+                                .pointerInput(Unit) { detectTapGestures { kwDraft.clear(); kwSel = false } }
+                        )
+                    }
+                }
+            }
+        }
     }
+}
+
+private const val KW_SENT = "\u200B"
+
+private fun rubber(over: Float, span: Float): Float = (1f - 1f / (over * 0.55f / span + 1f)) * span
+
+/** Keywords laid out left to right, wrapping to the next line. */
+@Composable
+private fun ChipFlow(hGap: Dp, vGap: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val hg = hGap.roundToPx(); val vg = vGap.roundToPx()
+        val ps = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        var x = 0; var y = 0; var rowH = 0; var maxW = 0
+        val pos = ArrayList<IntOffset>(ps.size)
+        for (p in ps) {
+            if (x > 0 && x + p.width > constraints.maxWidth) { x = 0; y += rowH + vg; rowH = 0 }
+            pos.add(IntOffset(x, y))
+            x += p.width + hg
+            rowH = max(rowH, p.height)
+            maxW = max(maxW, x - hg)
+        }
+        layout(if (constraints.hasBoundedWidth) constraints.maxWidth else maxW, y + rowH) {
+            ps.forEachIndexed { k, p -> p.placeRelative(pos[k]) }
+        }
+    }
+}
+
+@Composable
+private fun KeywordChip(text: String, selected: Boolean, gray: Color, blue: Color, style: TextStyle) {
+    Box(
+        Modifier
+            .drawBehind { drawRoundRect(if (selected) blue else gray.copy(alpha = 0.22f), cornerRadius = CornerRadius(12.dp.toPx())) }
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) { BasicText(text, maxLines = 1, style = if (selected) style.copy(color = Color.White) else style) }
 }
 
 /**
