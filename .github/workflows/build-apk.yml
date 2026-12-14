@@ -1,4 +1,3 @@
-
 name: Build Backdrop Catalog APK
 
 on:
@@ -38,16 +37,31 @@ jobs:
       - name: Install project Android SDK versions
         run: |
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-          
+
       - name: Verify Android SDK
         run: |
           ls -la "$ANDROID_HOME/platforms"
           ls -la "$ANDROID_HOME/build-tools"
-          
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # The signing key lives in GitHub Secrets, not in the repository
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/gallery.keystore"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/gallery.keystore" >> "$GITHUB_ENV"
+          else
+            echo "No signing key secret: the default debug key is used"
+          fi
+
       - name: Build debug APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :androidApp:assembleDebug

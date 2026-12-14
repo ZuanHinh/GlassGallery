@@ -63,10 +63,13 @@ dependencies {
 android {
     signingConfigs {
         getByName("debug") {
-            storeFile = file("gallery.keystore")
-            storePassword = "LrRSYlpbuZ3kKsXy73cW"
-            keyAlias = "gallery"
-            keyPassword = "LrRSYlpbuZ3kKsXy73cW"
+            val ksEnv = System.getenv("KEYSTORE_FILE")
+            if (ksEnv != null) {
+                storeFile = file(ksEnv)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS") ?: "gallery"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
         }
     }
     defaultConfig {
