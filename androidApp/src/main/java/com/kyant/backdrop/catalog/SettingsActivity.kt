@@ -518,6 +518,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_PREVIEW_PX, 256, 4096, "px"
         ),
         SettingSpec(
+            KEY_V_TABS_W,
+            AppStrings.pick("Độ dài thanh Ảnh / Bộ sưu tập", "Photos / Collections bar width"),
+            AppStrings.pick("độ dài thanh ảnh bộ sưu tập", "photos collections bar width"),
+            AppStrings.pick("Độ dài (dp) của thanh kính Ảnh / Bộ sưu tập trong trang Tìm kiếm. Bóng nổi bên trong dài bằng một nửa thanh.", "Width (dp) of the Photos / Collections glass bar on the Search page. The floating thumb inside is half of it."),
+            DockSettings.DEFAULT_SEARCH_TABS_W, 120, 360, "dp"
+        ),
+        SettingSpec(
             KEY_V_ICON_OCR,
             AppStrings.pick("Cỡ biểu tượng nút nhận dạng chữ", "Text recognition icon size"),
             AppStrings.pick("cỡ icon nhận dạng chữ", "text scan icon size"),
@@ -1206,7 +1213,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT,
-                KEY_V_PREVIEW, KEY_VIEWER_OCR_BTN, KEY_V_ICON_OCR, KEY_V_MID_W, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_PLAY)
+                KEY_V_PREVIEW, KEY_V_TABS_W, KEY_VIEWER_OCR_BTN, KEY_V_ICON_OCR, KEY_V_MID_W, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_PLAY)
         ),
         SettingsGroup(
             AppStrings.pick("Thông tin ảnh", "Photo info"),
@@ -1364,6 +1371,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_VIEWER_OCR_BTN = "viewer_ocr_btn"
         const val KEY_V_ICON_OCR = "viewer_icon_ocr_dp"
         const val KEY_V_PREVIEW = "viewer_preview_px"
+        const val KEY_V_TABS_W = "search_tabs_width_dp"
         const val KEY_V_MID_H = "viewer_mid_h_dp"
         const val KEY_I_SPLIT = "viewer_info_split_percent"
         const val KEY_I_PAD = "viewer_info_pad_dp"

@@ -169,7 +169,9 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                 .clickable(interactionSource = null, indication = null) { }
         ) {
             Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(bg)) {
-                if (query.isBlank()) {
+                if (tab == 1) {
+                    // Collections: an empty page for now
+                } else if (query.isBlank()) {
                     Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                             .padding(top = headerBottom, bottom = bottomPad, start = 20.dp, end = 20.dp)
@@ -205,7 +207,7 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                             )
                         }
                     }
-                } else if (tab == 0) {
+                } else {
                     SearchResultsView(
                         query = query,
                         controller = controller,
@@ -272,11 +274,12 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                 onTabSelected = { tab = it },
                 backdrop = backdrop,
                 tabsCount = 2,
+                selectedColor = { fg },
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .statusBarsPadding()
                     .padding(start = 20.dp, top = 16.dp + 41.dp + 10.dp)
-                    .width(250.dp)
+                    .width(DockSettings.searchTabsWidth.dp)
             ) {
                 listOf(AppStrings.pick("Ảnh", "Photos"), AppStrings.pick("Bộ sưu tập", "Collections")).forEachIndexed { i, label ->
                     LiquidBottomTab({ tab = i }) {

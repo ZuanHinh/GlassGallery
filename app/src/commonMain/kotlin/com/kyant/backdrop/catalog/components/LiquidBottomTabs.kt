@@ -72,6 +72,8 @@ fun LiquidBottomTabs(
     darkProgress: () -> Float = { 0f },
     /** 0..1: makes the blue selected icon slightly see-through so bright photos lift it. */
     selectedIconFade: () -> Float = { 0f },
+    /** When set, the selected tab is drawn in this colour instead of the blue accent. */
+    selectedColor: (() -> Color)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val isLightTheme = !isSystemInDarkTheme()
@@ -279,7 +281,7 @@ fun LiquidBottomTabs(
                     .padding(horizontal = 4f.dp)
                     .graphicsLayer {
                         colorFilter = ColorFilter.tint(
-                            androidx.compose.ui.graphics.lerp(
+                            selectedColor?.invoke() ?: androidx.compose.ui.graphics.lerp(
                                 accentNow(), Color.White, DockSettings.tabLiftPercent / 100f * selectedIconFade()
                             ).copy(alpha = 1f - DockSettings.tabFadePercent / 100f * selectedIconFade())
                         )

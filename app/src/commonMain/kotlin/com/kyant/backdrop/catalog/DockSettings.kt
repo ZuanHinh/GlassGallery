@@ -81,6 +81,7 @@ object DockSettings {
     const val DEFAULT_VIEWER_OCR_BTN = 47
     const val DEFAULT_VIEWER_ICON_OCR = 23
     const val DEFAULT_VIEWER_PREVIEW_PX = 1280
+    const val DEFAULT_SEARCH_TABS_W = 230
     const val DEFAULT_VIEWER_MID_H = 0
     const val DEFAULT_VIEWER_INFO_SPLIT = 50
     const val DEFAULT_VIEWER_INFO_PAD_DP = 16
@@ -321,6 +322,7 @@ object DockSettings {
     var viewerPlayWidthPercent by mutableFloatStateOf(DEFAULT_VIEWER_PLAY_WIDTH_PERCENT.toFloat())
     var viewerMidGap by mutableFloatStateOf(DEFAULT_VIEWER_MID_GAP.toFloat())
     var viewerPreviewPx by mutableFloatStateOf(DEFAULT_VIEWER_PREVIEW_PX.toFloat())
+    var searchTabsWidth by mutableFloatStateOf(DEFAULT_SEARCH_TABS_W.toFloat())
     var viewerIconOcr by mutableFloatStateOf(DEFAULT_VIEWER_ICON_OCR.toFloat())
     var shareBgScale by mutableFloatStateOf(DEFAULT_SHARE_BG_SCALE.toFloat())
     var shareBgCorner by mutableFloatStateOf(DEFAULT_SHARE_BG_CORNER.toFloat())

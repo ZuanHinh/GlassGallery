@@ -298,6 +298,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         tween(AnimCurves.keywordSheet.durationMs, easing = AnimCurves.keywordSheet.easing()),
         label = "kw"
     )
+    // How far the keyword page is pulled down by the back gesture (px)
+    var kwDrag by remember(req) { mutableFloatStateOf(0f) }
     // The info of the photos around this one is ready before it is swiped in
     LaunchedEffect(req, index, info > 0.01f) {
         if (info > 0.01f) {
@@ -644,6 +646,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         scrollJob[0] = scope.launch {
             animate(infoScroll, 0f, animationSpec = tween(AnimCurves.keywordSheet.durationMs, easing = AnimCurves.keywordSheet.easing())) { v, _ -> infoScroll = v }
         }
+        kwDrag = 0f
         kwOpen = true
     }
     fun closeKeywords(save: Boolean) {
@@ -663,7 +666,9 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     // Back button / back gesture
     SideEffect {
         controller.viewerBackProgress = { p, fromLeft ->
-            if (!closing && !busy && info < 0.01f) {
+            if (kwOpen) {
+                kwDrag = p * DockSettings.shareBackPull / 100f * box.height
+            } else if (!closing && !busy && info < 0.01f) {
                 dScale = 1f - 0.25f * p
                 dX = (if (fromLeft) 1f else -1f) * p * with(density) { 28.dp.toPx() }
                 dY = p * with(density) { 20.dp.toPx() }
@@ -671,7 +676,12 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             }
         }
         controller.viewerBackCancel = {
-            if (!closing) {
+            if (kwOpen) {
+                val from0 = kwDrag
+                scope.launch {
+                    animate(from0, 0f, animationSpec = tween(AnimCurves.shareBack.durationMs, easing = AnimCurves.shareBack.easing())) { v, _ -> kwDrag = v }
+                }
+            } else if (!closing) {
                 val x0 = dX; val y0 = dY; val s0 = dScale; val p0 = dP
                 scope.launch {
                     animate(1f, 0f, animationSpec = tween(AnimCurves.viewerBack.durationMs, easing = AnimCurves.viewerBack.easing())) { v, _ ->
@@ -1020,6 +1030,17 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             },
                             onDoubleTap = { p ->
                                 if (closing || t < 1f || busy || info > 0.05f) return@detectTapGestures
+                                if (zoom > 1.02f && !immersive) {
+                                    // Zoomed with the buttons showing: a double tap zooms back out
+                                    val z0 = zoom; val px0 = panX; val py0 = panY
+                                    scope.launch {
+                                        animate(0f, 1f, animationSpec = tween(AnimCurves.viewerDoubleTap.durationMs, easing = AnimCurves.viewerDoubleTap.easing())) { v, _ ->
+                                            zoom = z0 + (1f - z0) * v
+                                            panX = px0 * (1f - v); panY = py0 * (1f - v)
+                                        }
+                                    }
+                                    return@detectTapGestures
+                                }
                                 if (immersive) {
                                     immersive = false
                                 } else {
@@ -1835,7 +1856,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 Modifier
                     .fillMaxSize()
                     .padding(top = topInset + 8.dp)
-                    .graphicsLayer { translationY = (1f - kwP) * size.height }
+                    .graphicsLayer { translationY = (1f - kwP) * size.height + kwDrag }
                     .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                     .drawBehind { drawRect(sheetBg) }
                     .pointerInput(Unit) { detectTapGestures { } }
@@ -1847,7 +1868,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         GlassButton(
                             Modifier.size(btn.dp),
                             onClick = { closeKeywords(true) },
-                            tint = Color(0xFF0A84FF).copy(alpha = (1f - DockSettings.viewerFillTransparency / 100f).coerceIn(0f, 1f))
+                            // Solid: the photo behind the page must not show through the button
+                            tint = Color(0xFF0A84FF)
                         ) { Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) }
                     }
                 }
