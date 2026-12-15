@@ -333,12 +333,19 @@ internal object SearchIndex {
                 }
                 var failed = false
                 if (flags and 1 == 0) {
-                    if (labeler == null) {
+                    // Videos are not labelled (the crash that was seen came from a video's picture), and the
+                    // labeller is only ever given a plain software picture
+                    val plain = try {
+                        if (bmp.config == Bitmap.Config.ARGB_8888) bmp else bmp.copy(Bitmap.Config.ARGB_8888, false)
+                    } catch (_: Throwable) {
+                        null
+                    }
+                    if (labeler == null || p.isVideo || plain == null) {
                         flags = flags or 1
                     } else {
                         mark("label|$key")
                         try {
-                            val res = labeler.process(InputImage.fromBitmap(bmp, 0)).awaitSearch()
+                            val res = labeler.process(InputImage.fromBitmap(plain, 0)).awaitSearch()
                             labels = res.joinToString("|") { it.text.lowercase() }
                             flags = flags or 1
                             failures = 0
