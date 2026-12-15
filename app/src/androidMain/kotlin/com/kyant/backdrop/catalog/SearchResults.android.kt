@@ -218,6 +218,8 @@ actual fun SearchResultsView(
     textColor: Color,
     onCount: (Int) -> Unit,
     onOpened: () -> Unit,
+    underY: Float,
+    onPhotosUnder: (Boolean) -> Unit,
     modifier: Modifier
 ) {
     val context = LocalContext.current
@@ -233,6 +235,12 @@ actual fun SearchResultsView(
     }
     val list = rememberLazyListState()
     LaunchedEffect(query) { list.scrollToItem(0) }
+    // Tells the page when a photo has come up under the two buttons beside the title
+    LaunchedEffect(list, underY) {
+        snapshotFlow { list.layoutInfo.visibleItemsInfo.any { it.index >= 1 && it.offset < underY && it.offset + it.size > 0 } }
+            .distinctUntilChanged()
+            .collect { onPhotosUnder(it) }
+    }
     var cols by remember { mutableIntStateOf(5) }
     val level = levelForColumns(cols)
     val top = remember(results) { results.take(9) }
@@ -345,41 +353,57 @@ private fun SearchRecentCard(q: String, controller: PhotoGridController, onClick
             if (b != null) { thumbCache.put(cacheKey(p.id, 1), b); thumbVersion.intValue++ }
         }
     }
+    val gapPx = with(LocalDensity.current) { 6.dp.toPx() }
+    val radiusPx = with(LocalDensity.current) { 16.dp.toPx() }
     Box(
         Modifier
             .fillMaxWidth()
-            .height(110.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF2C2C2E))
+            .layout { measurable, constraints ->
+                // Three square tiles side by side: the card is exactly one tile high
+                val w = constraints.maxWidth
+                val h = ((w - 2 * gapPx) / 3f).roundToInt().coerceAtLeast(1)
+                val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
+                layout(w, h) { placeable.place(0, 0) }
+            }
             .clickable(onClick = onClick)
             .drawBehind {
                 thumbVersion.intValue
-                val n = found.size.coerceAtLeast(1)
-                val cw = size.width / n
-                for ((i, p) in found.withIndex()) {
-                    val img = cachedThumb(p.id, 1) ?: continue
-                    val scale = max(cw / img.width, size.height / img.height)
-                    val sw = (cw / scale).roundToInt().coerceIn(1, img.width)
-                    val sh = (size.height / scale).roundToInt().coerceIn(1, img.height)
-                    drawImage(
-                        img,
-                        IntOffset((img.width - sw) / 2, (img.height - sh) / 2), IntSize(sw, sh),
-                        IntOffset((i * cw).roundToInt(), 0), IntSize(cw.roundToInt() + 1, size.height.roundToInt()),
-                        filterQuality = FilterQuality.Low
-                    )
+                val tile = (size.width - 2 * gapPx) / 3f
+                for (i in 0 until 3) {
+                    val x = i * (tile + gapPx)
+                    val p = found.getOrNull(i)
+                    val path = Path().apply { addRoundRect(RoundRect(x, 0f, x + tile, tile, CornerRadius(radiusPx))) }
+                    clipPath(path) {
+                        drawRect(Color(0xFF2C2C2E).copy(alpha = if (p == null && found.isNotEmpty()) 0.0f else 1f), Offset(x, 0f), androidx.compose.ui.geometry.Size(tile, tile))
+                        val img = if (p == null) null else cachedThumb(p.id, 1)
+                        if (img != null) {
+                            val scale = max(tile / img.width, tile / img.height)
+                            val sw = (tile / scale).roundToInt().coerceIn(1, img.width)
+                            val sh = (tile / scale).roundToInt().coerceIn(1, img.height)
+                            drawImage(
+                                img,
+                                IntOffset((img.width - sw) / 2, (img.height - sh) / 2), IntSize(sw, sh),
+                                IntOffset(x.roundToInt(), 0), IntSize(tile.roundToInt() + 1, tile.roundToInt() + 1),
+                                filterQuality = FilterQuality.Low
+                            )
+                        }
+                        // A faint darkening under the words
+                        if (p != null || found.isEmpty()) {
+                            drawRect(
+                                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f)), startY = tile * 0.4f, endY = tile),
+                                Offset(x, 0f), androidx.compose.ui.geometry.Size(tile, tile)
+                            )
+                        }
+                    }
                 }
-                // A faint darkening under the words
-                drawRect(
-                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.10f)), startY = size.height * 0.4f, endY = size.height)
-                )
             },
         contentAlignment = Alignment.BottomStart
     ) {
         BasicText(
-            "“$q”",
+            "\u201C$q\u201D",
             maxLines = 1,
-            style = TextStyle(Color.White, 20.sp, fontFamily = AppFonts.family(600), fontSynthesis = FontSynthesis.None),
-            modifier = Modifier.padding(start = 16.dp, bottom = 12.dp, end = 16.dp)
+            style = TextStyle(Color.White, 18.sp, fontFamily = AppFonts.family(600), fontSynthesis = FontSynthesis.None),
+            modifier = Modifier.padding(start = 12.dp, bottom = 10.dp, end = 12.dp)
         )
     }
 }

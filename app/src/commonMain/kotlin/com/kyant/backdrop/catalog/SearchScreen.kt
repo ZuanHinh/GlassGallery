@@ -114,6 +114,9 @@ expect fun SearchResultsView(
     textColor: Color,
     onCount: (Int) -> Unit,
     onOpened: () -> Unit,
+    /** Y (px) of the bottom of the two buttons beside the title; [onPhotosUnder] tells when a photo is above it. */
+    underY: Float,
+    onPhotosUnder: (Boolean) -> Unit,
     modifier: Modifier
 )
 
@@ -138,6 +141,7 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
         var tab by remember { mutableIntStateOf(0) }
         var hasResults by remember { mutableStateOf(false) }
         var recentsOpen by remember { mutableStateOf(false) }
+        var photosUnder by remember { mutableStateOf(false) }
         val density = LocalDensity.current
         val imeUp = WindowInsets.ime.getBottom(density) > 0
         // The keyboard comes up by itself
@@ -155,8 +159,16 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
         val darkGray = DockSettings.searchDarkLevel / 100f
         val surface = androidx.compose.ui.graphics.lerp(lightSurface, Color(darkGray, darkGray, darkGray, lightSurface.alpha), dark)
         val topLevel = (if (light) DockSettings.topButtonLightLevel else DockSettings.topButtonDarkLevel) / 100f
-        val topSurface = Color(topLevel, topLevel, topLevel).copy(alpha = (1f - DockSettings.topButtonTransparencyPercent / 100f) * 0.8f)
+        // Like the Library page: in light mode the two buttons are clear glass (white) until a photo comes up under them
+        val under = photosUnder && query.isNotBlank() && tab == 0
+        val buttonsAtTop by animateFloatAsState(
+            if (light && !under) 1f else 0f,
+            tween(AnimCurves.headerButtons.durationMs, easing = AnimCurves.headerButtons.easing())
+        )
+        val topTransparency = DockSettings.topButtonTransparencyPercent + (100f - DockSettings.topButtonTransparencyPercent) * buttonsAtTop
+        val topSurface = Color(topLevel, topLevel, topLevel).copy(alpha = (1f - topTransparency / 100f) * 0.8f)
         val btn = DockSettings.topButtonSizeDp
+        val underPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + (16f + 41f / 2f + btn / 2f).dp).toPx() }
         val btnScale = btn / 41f
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottomInset = WindowInsets.ime.union(WindowInsets.navigationBars).asPaddingValues().calculateBottomPadding()
@@ -217,6 +229,8 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                         textColor = fg,
                         onCount = { hasResults = it > 0 },
                         onOpened = { store.add(query) },
+                        underY = underPx,
+                        onPhotosUnder = { photosUnder = it },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
