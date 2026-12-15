@@ -74,6 +74,8 @@ fun LiquidBottomTabs(
     selectedIconFade: () -> Float = { 0f },
     /** When set, the selected tab is drawn in this colour instead of the blue accent. */
     selectedColor: (() -> Color)? = null,
+    /** Height of the whole bar (the dock's is 64dp). */
+    barHeight: androidx.compose.ui.unit.Dp = 64f.dp,
     content: @Composable RowScope.() -> Unit
 ) {
     val isLightTheme = !isSystemInDarkTheme()
@@ -229,7 +231,7 @@ fun LiquidBottomTabs(
                     }
                 )
                 .then(interactiveHighlight.modifier)
-                .height(64f.dp)
+                .height(barHeight)
                 .fillMaxWidth()
                 .padding(4f.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -276,7 +278,7 @@ fun LiquidBottomTabs(
                         }
                     )
                     .then(interactiveHighlight.modifier)
-                    .height(56f.dp)
+                    .height(barHeight - 8f.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 4f.dp)
                     .graphicsLayer {
@@ -357,7 +359,7 @@ fun LiquidBottomTabs(
                         )
                     }
                 )
-                .height(56f.dp)
+                .height(barHeight - 8f.dp)
                 .fillMaxWidth(1f / tabsCount)
         )
     }

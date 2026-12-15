@@ -68,8 +68,8 @@ object DockSettings {
     const val DEFAULT_SHARE_IMG_H = 300
     const val DEFAULT_SHARE_IMG_GAP = 8
     const val DEFAULT_SHARE_CHECK_ICON = 14
-    const val DEFAULT_SHARE_CHECK_SIZE = 28
-    const val DEFAULT_SHARE_CHECK_RING = 2
+    const val DEFAULT_SHARE_CHECK_SIZE = 21
+    const val DEFAULT_SHARE_CHECK_RING = 1
     const val DEFAULT_SHARE_BG_SCALE = 92
     const val DEFAULT_SHARE_BG_CORNER = 40
     const val DEFAULT_SHARE_SHEET_CORNER = 40
@@ -81,16 +81,17 @@ object DockSettings {
     const val DEFAULT_VIEWER_OCR_BTN = 47
     const val DEFAULT_VIEWER_ICON_OCR = 23
     const val DEFAULT_VIEWER_PREVIEW_PX = 1280
-    const val DEFAULT_SEARCH_TABS_W = 230
+    const val DEFAULT_SEARCH_TABS_W = 300
+    const val DEFAULT_SEARCH_TABS_H = 44
     const val DEFAULT_VIEWER_MID_H = 0
     const val DEFAULT_VIEWER_INFO_SPLIT = 50
-    const val DEFAULT_VIEWER_INFO_PAD_DP = 16
+    const val DEFAULT_VIEWER_INFO_PAD_DP = 19
     const val DEFAULT_VIEWER_INFO_GAP_DP = 14
     const val DEFAULT_VIEWER_DIV_DP = 0
     const val DEFAULT_VIEWER_GAP_DATE_DP = 3
     const val DEFAULT_VIEWER_GAP_LENS_DP = 3
     const val DEFAULT_VIEWER_ADD_SIZE = 19
-    const val DEFAULT_VIEWER_ADD_WEIGHT = 500
+    const val DEFAULT_VIEWER_ADD_WEIGHT = 400
     const val DEFAULT_VIEWER_CAPTION_HEIGHT_DP = 52
     const val DEFAULT_VIEWER_CAPTION_CORNER_DP = 26
     const val DEFAULT_VIEWER_CAPTION_SIZE = 19
@@ -102,7 +103,7 @@ object DockSettings {
     const val DEFAULT_VIEWER_INFO_WEIGHT = 500
     const val DEFAULT_VIEWER_INFO_BADGE_SIZE = 14
     const val DEFAULT_VIEWER_CLEAR_ICON_DP = 24
-    const val DEFAULT_VIEWER_CHECK_ICON_DP = 24
+    const val DEFAULT_VIEWER_CHECK_ICON_DP = 27
     const val DEFAULT_VIEWER_FILL_TRANSPARENCY = 10
     const val DEFAULT_VIEWER_BAR_FILL_PERCENT = 55
     const val DEFAULT_HAPTIC_DURATION_MS = 10
@@ -323,6 +324,7 @@ object DockSettings {
     var viewerMidGap by mutableFloatStateOf(DEFAULT_VIEWER_MID_GAP.toFloat())
     var viewerPreviewPx by mutableFloatStateOf(DEFAULT_VIEWER_PREVIEW_PX.toFloat())
     var searchTabsWidth by mutableFloatStateOf(DEFAULT_SEARCH_TABS_W.toFloat())
+    var searchTabsHeight by mutableFloatStateOf(DEFAULT_SEARCH_TABS_H.toFloat())
     var viewerIconOcr by mutableFloatStateOf(DEFAULT_VIEWER_ICON_OCR.toFloat())
     var shareBgScale by mutableFloatStateOf(DEFAULT_SHARE_BG_SCALE.toFloat())
     var shareBgCorner by mutableFloatStateOf(DEFAULT_SHARE_BG_CORNER.toFloat())

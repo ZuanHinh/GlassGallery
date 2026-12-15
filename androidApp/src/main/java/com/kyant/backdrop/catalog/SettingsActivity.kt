@@ -350,13 +350,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_PLAY_WIDTH_PERCENT, 40, 100, "%"
         ),
         SettingSpec(
-            KEY_I_PAD,
-            AppStrings.pick("Lề bảng thông tin", "Info panel margin"),
-            AppStrings.pick("lề bảng", "margin"),
-            AppStrings.pick("Khoảng cách từ mép màn hình tới các ô trong bảng thông tin.", "Distance from the screen edge to the boxes in the info panel."),
-            DockSettings.DEFAULT_VIEWER_INFO_PAD_DP, 0, 40, "dp"
-        ),
-        SettingSpec(
             KEY_I_GAP,
             AppStrings.pick("Khoảng cách giữa các ô trong thông tin ảnh", "Gap between the boxes in photo info"),
             AppStrings.pick("cách các ô", "box gap"),
@@ -404,13 +397,6 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("cỡ chữ nút thêm", "add button text"),
             AppStrings.pick("Cỡ chữ (xanh) của các nút Thêm từ khoá và Thêm vị trí. Chiều cao, bo góc và màu ô giống ô chú thích.", "Text size (blue) of the Add Keywords and Add Location buttons. Height, corners and colour are those of the caption box."),
             DockSettings.DEFAULT_VIEWER_ADD_SIZE, 8, 40, "sp"
-        ),
-        SettingSpec(
-            KEY_I_ADD_WEIGHT,
-            AppStrings.pick("Độ dày chữ nút Thêm từ khoá / Thêm vị trí", "Text weight of Add Keywords / Add Location"),
-            AppStrings.pick("dày chữ nút thêm", "add button weight"),
-            AppStrings.pick("Độ dày chữ của các nút Thêm từ khoá và Thêm vị trí.", "Text weight of the Add Keywords and Add Location buttons."),
-            DockSettings.DEFAULT_VIEWER_ADD_WEIGHT, 100, 900, ""
         ),
         SettingSpec(
             KEY_I_CAP_H,
@@ -497,13 +483,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_FILL_TRANSPARENCY, 0, 100, "%"
         ),
         SettingSpec(
-            KEY_I_CHECK,
-            AppStrings.pick("Cỡ biểu tượng nút tick", "Check icon size"),
-            AppStrings.pick("cỡ nút tick", "check icon"),
-            AppStrings.pick("Cỡ biểu tượng tick bên trong nút kính khi nhập chú thích.", "Size of the check icon inside its glass button while typing a caption."),
-            DockSettings.DEFAULT_VIEWER_CHECK_ICON_DP, 10, 48, "dp"
-        ),
-        SettingSpec(
             KEY_V_MID_GAP,
             AppStrings.pick("Khoảng cách các nút dưới", "Bottom buttons spacing"),
             AppStrings.pick("cách nút dưới", "button spacing"),
@@ -519,10 +498,17 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_V_TABS_W,
-            AppStrings.pick("Độ dài thanh Ảnh / Bộ sưu tập", "Photos / Collections bar width"),
+            AppStrings.pick("Chiều ngang thanh Ảnh / Bộ sưu tập", "Photos / Collections bar width"),
             AppStrings.pick("độ dài thanh ảnh bộ sưu tập", "photos collections bar width"),
-            AppStrings.pick("Độ dài (dp) của thanh kính Ảnh / Bộ sưu tập trong trang Tìm kiếm. Bóng nổi bên trong dài bằng một nửa thanh.", "Width (dp) of the Photos / Collections glass bar on the Search page. The floating thumb inside is half of it."),
-            DockSettings.DEFAULT_SEARCH_TABS_W, 120, 360, "dp"
+            AppStrings.pick("Chiều ngang (dp) của thanh kính Ảnh / Bộ sưu tập trong trang Tìm kiếm, căn giữa màn hình. Bóng nổi bên trong rộng bằng một nửa thanh.", "Width (dp) of the Photos / Collections glass bar on the Search page, centred. The floating thumb inside is half of it."),
+            DockSettings.DEFAULT_SEARCH_TABS_W, 120, 600, "dp"
+        ),
+        SettingSpec(
+            KEY_V_TABS_H,
+            AppStrings.pick("Chiều cao thanh Ảnh / Bộ sưu tập", "Photos / Collections bar height"),
+            AppStrings.pick("chiều cao thanh ảnh bộ sưu tập", "photos collections bar height"),
+            AppStrings.pick("Chiều cao (dp) của thanh kính Ảnh / Bộ sưu tập trong trang Tìm kiếm.", "Height (dp) of the Photos / Collections glass bar on the Search page."),
+            DockSettings.DEFAULT_SEARCH_TABS_H, 28, 80, "dp"
         ),
         SettingSpec(
             KEY_V_ICON_OCR,
@@ -621,27 +607,6 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("cách ảnh lớn", "photo gap"),
             AppStrings.pick("Khoảng cách giữa hai ảnh lớn cạnh nhau.", "Space between neighbouring big photos."),
             DockSettings.DEFAULT_SHARE_IMG_GAP, 0, 40, "dp"
-        ),
-        SettingSpec(
-            KEY_SHARE_CHECK_ICON,
-            AppStrings.pick("Cỡ dấu tick trên ảnh chọn", "Tick size on a picked photo"),
-            AppStrings.pick("cỡ dấu tick", "tick size"),
-            AppStrings.pick("Cỡ dấu tick trắng trong vòng chọn.", "Size of the white tick inside the circle."),
-            DockSettings.DEFAULT_SHARE_CHECK_ICON, 6, 30, "dp"
-        ),
-        SettingSpec(
-            KEY_SHARE_CHECK_SIZE,
-            AppStrings.pick("Cỡ vòng tròn chọn", "Selection circle size"),
-            AppStrings.pick("cỡ vòng chọn", "circle size"),
-            AppStrings.pick("Đường kính vòng tròn chọn ở góc ảnh.", "Diameter of the selection circle at the photo corner."),
-            DockSettings.DEFAULT_SHARE_CHECK_SIZE, 14, 56, "dp"
-        ),
-        SettingSpec(
-            KEY_SHARE_CHECK_RING,
-            AppStrings.pick("Độ dày đường bao vòng chọn", "Selection circle outline"),
-            AppStrings.pick("viền vòng chọn", "circle outline"),
-            AppStrings.pick("Độ dày đường viền trắng bao quanh vòng chọn.", "Thickness of the white outline around the circle."),
-            DockSettings.DEFAULT_SHARE_CHECK_RING, 0, 6, "dp"
         ),
         SettingSpec(
             KEY_V_MID_W,
@@ -1050,20 +1015,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_VIEWER_ICON_PLAY, 10, 48, "dp"
         ),
         SettingSpec(
-            KEY_SHARP10,
-            AppStrings.pick("Độ nét ảnh khi 10 ảnh/hàng", "Photo sharpness at 10 per row"),
-            AppStrings.pick("nét 10 ảnh", "sharp 10"),
-            AppStrings.pick("Độ phân giải ảnh nhỏ so với ô, tính theo %. 100% là vừa khít ô, càng cao càng nét nhưng tốn bộ nhớ hơn. Áp dụng cho ảnh mới tải: tắt hẳn app rồi mở lại để ảnh cũ nét theo.", "Thumbnail resolution compared to its cell, in %. 100% matches the cell; higher is sharper but uses more memory. Applies to newly loaded photos: close the app fully and reopen so the old ones update."),
-            DockSettings.DEFAULT_THUMB_SHARP10, 100, 400, "%"
-        ),
-        SettingSpec(
-            KEY_SHARP20,
-            AppStrings.pick("Độ nét ảnh khi 20 ảnh/hàng", "Photo sharpness at 20 per row"),
-            AppStrings.pick("nét 20 ảnh", "sharp 20"),
-            AppStrings.pick("Độ phân giải ảnh nhỏ so với ô, tính theo %. 100% là vừa khít ô, càng cao càng nét nhưng tốn bộ nhớ hơn. Áp dụng cho ảnh mới tải: tắt hẳn app rồi mở lại để ảnh cũ nét theo.", "Thumbnail resolution compared to its cell, in %. 100% matches the cell; higher is sharper but uses more memory. Applies to newly loaded photos: close the app fully and reopen so the old ones update."),
-            DockSettings.DEFAULT_THUMB_SHARP20, 100, 400, "%"
-        ),
-        SettingSpec(
             KEY_PINCH_DURATION,
             AppStrings.pick("Thời gian đổi lưới khi thu phóng", "Zoom animation duration"),
             AppStrings.pick("thời gian zoom", "zoom time"),
@@ -1197,8 +1148,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Lưới ảnh", "Photo grid"),
             AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
             listOf(
-                KEY_PINCH_SENSITIVITY, KEY_OVERSCROLL_SENSITIVITY, KEY_SHARP10, KEY_SHARP20,
-                KEY_PILL_WEIGHT, KEY_PILL_RADIUS
+                KEY_PINCH_SENSITIVITY, KEY_OVERSCROLL_SENSITIVITY, KEY_PILL_WEIGHT, KEY_PILL_RADIUS
             )
         ),
         SettingsGroup(
@@ -1213,17 +1163,17 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Cỡ, độ dài, độ trong suốt, mờ, kéo giãn, khúc xạ của các nút kính", "Size, width, transparency, blur, stretch, refraction of the glass buttons"),
             listOf(KEY_VIEWER_LIGHT, KEY_VIEWER_DARKC, KEY_VIEWER_RADIUS, KEY_VIEWER_PILL, KEY_VIEWER_LINE_GAP, KEY_VIEWER_L1_WEIGHT, KEY_VIEWER_L1_SIZE, KEY_VIEWER_L2_WEIGHT, KEY_VIEWER_L2_SIZE, KEY_VIEWER_TRANSPARENCY, KEY_VIEWER_BLUR, KEY_VIEWER_DRAG,
                 KEY_VIEWER_REFRACTION, KEY_VIEWER_HIGHLIGHT,
-                KEY_V_PREVIEW, KEY_V_TABS_W, KEY_VIEWER_OCR_BTN, KEY_V_ICON_OCR, KEY_V_MID_W, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_PLAY)
+                KEY_V_PREVIEW, KEY_V_TABS_W, KEY_V_TABS_H, KEY_VIEWER_OCR_BTN, KEY_V_ICON_OCR, KEY_V_MID_W, KEY_V_STRIP_SENS, KEY_V_STRIP_FRIC, KEY_V_STRIP_FLING, KEY_V_SWIPE, KEY_V_DISMISS, KEY_V_SCRUB_HALF, KEY_V_SCRUB_MIN, KEY_V_TIME_SIZE, KEY_V_TIME_WEIGHT, KEY_V_PLAY_W, KEY_V_PLAY_SHIFT, KEY_V_BAR_FILL, KEY_V_TIME_INSET, KEY_V_TIME_Y, KEY_V_BAR_THICK, KEY_V_BAR_THICK_SCRUB, KEY_V_ICON_PLAY)
         ),
         SettingsGroup(
             AppStrings.pick("Thông tin ảnh", "Photo info"),
             AppStrings.pick("Bảng thông tin file, ô chú thích, cỡ chữ, bo góc, nút đóng và tick", "File info panel, caption box, text sizes, corners, close and check buttons"),
-            listOf(KEY_I_PAD, KEY_I_GAP, KEY_I_DIV1, KEY_I_DIV2, KEY_I_DIV3, KEY_I_GAP_DATE, KEY_I_GAP_LENS, KEY_I_ADD_SIZE, KEY_I_ADD_WEIGHT, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_CHECK, KEY_I_FILL_T, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
+            listOf(KEY_I_GAP, KEY_I_DIV1, KEY_I_DIV2, KEY_I_DIV3, KEY_I_GAP_DATE, KEY_I_GAP_LENS, KEY_I_ADD_SIZE, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_FILL_T, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
         ),
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_CHECK_SIZE, KEY_SHARE_CHECK_ICON, KEY_SHARE_CHECK_RING)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1372,6 +1322,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_V_ICON_OCR = "viewer_icon_ocr_dp"
         const val KEY_V_PREVIEW = "viewer_preview_px"
         const val KEY_V_TABS_W = "search_tabs_width_dp"
+        const val KEY_V_TABS_H = "search_tabs_height_dp"
         const val KEY_V_MID_H = "viewer_mid_h_dp"
         const val KEY_I_SPLIT = "viewer_info_split_percent"
         const val KEY_I_PAD = "viewer_info_pad_dp"

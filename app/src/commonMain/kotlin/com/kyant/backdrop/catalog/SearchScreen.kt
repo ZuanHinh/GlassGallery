@@ -160,7 +160,8 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
         val btnScale = btn / 41f
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottomInset = WindowInsets.ime.union(WindowInsets.navigationBars).asPaddingValues().calculateBottomPadding()
-        val headerBottom = statusTop + 16.dp + 41.dp + 10.dp + 64.dp + 8.dp
+        val tabsH = DockSettings.searchTabsHeight.dp
+        val headerBottom = statusTop + 16.dp + 41.dp + 10.dp + tabsH + 8.dp
         val barHeight = DockSettings.viewerButtonDp.dp
         val bottomPad = bottomInset + 12.dp + barHeight + 12.dp
         Box(
@@ -275,10 +276,11 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                 backdrop = backdrop,
                 tabsCount = 2,
                 selectedColor = { fg },
+                barHeight = tabsH,
                 modifier = Modifier
-                    .align(Alignment.TopStart)
+                    .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(start = 20.dp, top = 16.dp + 41.dp + 10.dp)
+                    .padding(top = 16.dp + 41.dp + 10.dp)
                     .width(DockSettings.searchTabsWidth.dp)
             ) {
                 listOf(AppStrings.pick("Ảnh", "Photos"), AppStrings.pick("Bộ sưu tập", "Collections")).forEachIndexed { i, label ->
