@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -129,7 +130,9 @@ class ViewerItem(
     val dateText: String,
     /** e.g. "08:16". */
     val timeText: String,
-    val isVideo: Boolean
+    val isVideo: Boolean,
+    /** A Motion Photo: holding it plays the short video that is inside the picture. */
+    val isMotion: Boolean = false
 )
 
 /** A video player the viewer can drive (the platform provides it). */
@@ -196,6 +199,8 @@ class ViewerRequest(
     /** The grid cell of a photo while it is on screen, else null (x, y, w, h in px). */
     val cellOf: (Int) -> FloatArray?,
     val video: (Int) -> ViewerVideo?,
+    /** The video inside Motion Photo i (silent), ready to play; null when it has none. */
+    val motion: suspend (Int) -> ViewerVideo? = { null },
     /** Short physical vibration, strength 0..100. */
     val haptic: (Float) -> Unit,
     val details: suspend (Int) -> ViewerDetails? = { null },
@@ -406,6 +411,35 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         if (hasF) { kotlinx.coroutines.delay(120); videoReady = true } else videoReady = false
     }
     val videoShown = video != null && videoReady
+
+    // Motion Photo: holding the picture plays the video inside it, fading over the still one
+    var motionVideo by remember(req) { mutableStateOf<ViewerVideo?>(null) }
+    var motionOn by remember(req) { mutableStateOf(false) }
+    val motionHeld = remember(req) { BooleanArray(1) }
+    val holdFlag = remember(req) { BooleanArray(1) }
+    val motionAlpha by androidx.compose.animation.core.animateFloatAsState(
+        if (motionOn && motionVideo?.hasFrame == true) 1f else 0f,
+        tween(220),
+        label = "motion"
+    )
+    LaunchedEffect(motionOn, motionAlpha) {
+        if (!motionOn && motionAlpha <= 0.01f) { motionVideo?.release(); motionVideo = null }
+    }
+    LaunchedEffect(index) { motionHeld[0] = false; motionOn = false }
+    fun startMotion() {
+        motionHeld[0] = true
+        req.haptic(DockSettings.viewerHapticDndPercent)
+        val idx = index
+        scope.launch {
+            val v = req.motion(idx) ?: return@launch
+            if (!motionHeld[0] || index != idx) { v.release(); return@launch }
+            motionVideo?.release()
+            motionVideo = v
+            motionOn = true
+            v.play()
+        }
+    }
+    fun stopMotion() { motionHeld[0] = false; motionOn = false }
 
     // A little vibration each time another photo comes to the front
 
@@ -891,6 +925,24 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     }
                 ) }
             }
+            // The video of a Motion Photo, under the still picture which fades away while it plays
+            motionVideo?.let { mv ->
+                androidx.compose.runtime.key(mv) { mv.Content(
+                    Modifier.graphicsLayer { alpha = shareHide() }.layout { m, c ->
+                        pageRect(index, c.maxWidth.toFloat(), c.maxHeight.toFloat(), videoTmp)
+                        val w = videoTmp[2].roundToInt().coerceAtLeast(1)
+                        val h = videoTmp[3].roundToInt().coerceAtLeast(1)
+                        val p = m.measure(Constraints.fixed(w, h))
+                        val rr = videoTmp[4]
+                        layout(c.maxWidth, c.maxHeight) {
+                            p.placeWithLayer(videoTmp[0].roundToInt(), videoTmp[1].roundToInt()) {
+                                shape = RoundedCornerShape(rr)
+                                clip = rr > 0f
+                            }
+                        }
+                    }
+                ) }
+            }
             // The photos, and the touches on them
             Box(
                 Modifier
@@ -925,10 +977,22 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             var py = 0f
                             var info0 = info
                             var sc0 = infoScroll
+                            holdFlag[0] = false
+                            val canHold = req.item(index).isMotion && zoom <= 1.02f && info < 0.05f
+                            val holdDeadline = down.uptimeMillis + viewConfiguration.longPressTimeoutMillis
+                            var lastMs = down.uptimeMillis
+                            var held = false
                             while (true) {
-                                val ev = awaitPointerEvent()
+                                // A finger that stays down on a Motion Photo plays it
+                                val ev = (if (mode == 0 && canHold && !held)
+                                    withTimeoutOrNull((holdDeadline - lastMs).coerceAtLeast(1L)) { awaitPointerEvent() }
+                                else awaitPointerEvent())
+                                    ?: run { held = true; mode = 8; holdFlag[0] = true; startMotion(); null }
+                                    ?: continue
+                                lastMs = ev.changes.firstOrNull()?.uptimeMillis ?: lastMs
                                 val pressed = ev.changes.count { it.pressed }
                                 if (pressed == 0) break
+                                if (mode == 8) { ev.changes.forEach { it.consume() }; continue }
                                 if (pressed >= 2 && mode != 3 && info < 0.05f) {
                                     // A second finger: pinch. Undo what the first one was doing.
                                     pageOff = 0f
@@ -998,6 +1062,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     }
                                 }
                             }
+                            if (held) stopMotion()
                             when (mode) {
                                 1 -> endPage(tracker.calculateVelocity().x, w)
                                 2 -> endDismiss(tracker.calculateVelocity().y)
@@ -1016,6 +1081,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     .pointerInput(req) {
                         detectTapGestures(
                             onTap = { p ->
+                                if (holdFlag[0]) { holdFlag[0] = false; return@detectTapGestures }
                                 if (!closing && t >= 1f && !busy) {
                                     if (info > 0.5f) {
                                         // Only a tap on the photo above the page closes it
@@ -1071,7 +1137,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             if (i < 0 || i >= req.count) continue
                             if (i != index && t < 1f) continue
                             if (i == index && videoShown) continue
-                            val ha = if (i == index) shareHide() else 1f
+                            val ha = if (i == index) shareHide() * (1f - motionAlpha) else 1f
                             if (ha <= 0.01f) continue
                             val img = bestImg(i) ?: continue
                             pageRect(i, sw0, sh0, pageTmp)
@@ -1575,6 +1641,33 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             }
         }
 
+        // Motion Photo badge under the top row
+        if (curItem.isMotion && topAlpha > 0.01f) {
+            Row(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = topInset + (16f + 41f / 2f + btn / 2f).coerceAtLeast(0f).dp + 12.dp, start = 20.dp)
+                    .graphicsLayer { alpha = topAlpha * (1f - info) }
+            ) {
+                GlassButton(Modifier.height(32.dp), onClick = { }, horizontalPadding = 10.dp) {
+                    Glyph(ViewerMotionPlayIcon, 18.dp)
+                    Spacer(Modifier.width(5.dp))
+                    BasicText(
+                        "Motion Photo",
+                        maxLines = 1,
+                        style = TextStyle(fg, 13.sp, fontFamily = AppFonts.family(500), fontSynthesis = FontSynthesis.None)
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Box(
+                        Modifier.size(12.dp).rotate(90f).paint(
+                            rememberVectorPainter(ViewerChevronIcon),
+                            colorFilter = ColorFilter.tint(fg.copy(alpha = 0.6f)),
+                            contentScale = ContentScale.Fit
+                        )
+                    )
+                }
+            }
+        }
         // Top row: back, date / place, more
         if (topAlpha > 0.01f) Row(
             Modifier

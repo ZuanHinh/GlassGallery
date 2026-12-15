@@ -19,7 +19,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 
 /** Plays one video with the system MediaPlayer on a TextureView. */
-internal class AndroidViewerVideo(private val context: Context, private val uri: Uri) : ViewerVideo {
+internal class AndroidViewerVideo(private val context: Context, private val uri: Uri, private val muted: Boolean = false) : ViewerVideo {
     override var playing by mutableStateOf(false)
         private set
     override var hasFrame by mutableStateOf(false)
@@ -55,6 +55,7 @@ internal class AndroidViewerVideo(private val context: Context, private val uri:
             val mp = MediaPlayer()
             player = mp
             mp.setDataSource(context, uri)
+            if (muted) mp.setVolume(0f, 0f)
             mp.setSurface(s)
             mp.setOnVideoSizeChangedListener { _, w, h -> vw = w; vh = h; view?.post { applyTransform() } }
             mp.setOnPreparedListener {

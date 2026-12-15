@@ -462,3 +462,25 @@ internal val ViewerLocationFillIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+
+/** "motion_play" (Motion Photo): a ring with a play triangle; the triangle is the Material Symbols one. */
+internal val ViewerMotionPlayIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerMotionPlayIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M10.775 15.475l4.6-3.05q.225-.15.225-.425t-.225-.425l-4.6-3.05q-.25-.175-.513-.038T10 8.926v6.15q0 .3.263.438t.512-.038Z"),
+            fill = SolidColor(Color.Black)
+        )
+        addPath(
+            pathData = addPathNodes("M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2ZM12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4Z"),
+            fill = SolidColor(Color.Black),
+            pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+        )
+    }.build()
+}

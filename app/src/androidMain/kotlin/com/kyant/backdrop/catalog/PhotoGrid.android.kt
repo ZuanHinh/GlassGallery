@@ -1465,7 +1465,7 @@ actual fun PhotoGrid(
             startDim = dim,
             item = { i ->
                 val ph = photos[i.coerceIn(0, photos.size - 1)]
-                ViewerItem(ph.aspect, viewerDate(ph.dateMillis), viewerTime(ph.dateMillis), ph.isVideo)
+                ViewerItem(ph.aspect, viewerDate(ph.dateMillis), viewerTime(ph.dateMillis), ph.isVideo, MotionPhotos.isMotion(context, ph))
             },
             image = { i ->
                 photos.getOrNull(i)?.let { cachedThumb(it.id, 0) ?: cachedThumb(it.id, lvl) ?: cachedThumb(it.id, 3) ?: cachedThumb(it.id, 2) ?: cachedThumb(it.id, 1) }
@@ -1496,6 +1496,11 @@ actual fun PhotoGrid(
                 }
             },
             video = { i -> photos.getOrNull(i)?.let { ph -> if (ph.isVideo) AndroidViewerVideo(context, ph.uri) else null } },
+            motion = { i ->
+                photos.getOrNull(i)?.let { ph ->
+                    withContext(Dispatchers.IO) { MotionPhotos.extract(context, ph) }?.let { f -> AndroidViewerVideo(context, Uri.fromFile(f), muted = true) }
+                }
+            },
             haptic = { s -> hapticTick(context, s) },
             details = { i -> photos.getOrNull(i)?.let { ph -> withContext(Dispatchers.IO) { viewerDetails(context, ph) } } },
             caption = { i -> photos.getOrNull(i)?.let { captionPrefs(context).getString(captionKey(it), "") } ?: "" },
