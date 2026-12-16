@@ -208,7 +208,7 @@ fun LiquidBottomTabs(
                         lens(24f.dp.toPx() * r, 24f.dp.toPx() * r)
                     },
                     highlight = { glassHighlight(DockSettings.dockHighlightBrightness / 100f) },
-                    darkHighlight = { glassDarkRim(DockSettings.dockDarkRim / 100f) },
+                    darkHighlight = { glassDarkRim(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f)) },
                     layerBlock = {
                         val progress = dampedDragAnimation.pressProgress
                         val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
@@ -267,7 +267,7 @@ fun LiquidBottomTabs(
                         },
                         darkHighlight = {
                             val progress = dampedDragAnimation.pressProgress
-                            glassDarkRim(DockSettings.dockDarkRim / 100f, progress)
+                            glassDarkRim(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f), progress)
                         },
                         onDrawSurface = {
                             drawRect(thumbContainerNow())
@@ -316,9 +316,14 @@ fun LiquidBottomTabs(
                         val progress = dampedDragAnimation.pressProgress
                         glassHighlight(DockSettings.dockHighlightBrightness / 100f, progress)
                     },
+                    shadow = {
+                        val progress = dampedDragAnimation.pressProgress
+                        val a = com.kyant.backdrop.GlassShadow.alpha * progress
+                        if (a <= 0f) null else Shadow(alpha = a)
+                    },
                     darkHighlight = {
                         val progress = dampedDragAnimation.pressProgress
-                        glassDarkRim(DockSettings.dockDarkRim / 100f, progress)
+                        glassDarkRim(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f), progress)
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress

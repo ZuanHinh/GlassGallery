@@ -133,7 +133,7 @@ fun LiquidButtonPair(
                     }
                 },
                 highlight = { glassHighlight(highlightBrightness) },
-                darkHighlight = { glassDarkRim(highlightDark) },
+                darkHighlight = { glassDarkRim(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)) },
                 onDrawSurface = {
                     if (surfaceColor.isSpecified) drawRect(surfaceColor)
                     if (needsVeil) {

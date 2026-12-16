@@ -42,7 +42,15 @@ import com.kyant.backdrop.shadow.Shadow
 import com.kyant.backdrop.shadow.ShadowElement
 
 private val DefaultHighlight = { Highlight.Default }
-private val DefaultShadow = { Shadow.Default }
+/** App-wide strength of the glass shadow, 0..1 (0 = none). */
+object GlassShadow {
+    var alpha by mutableFloatStateOf(1f)
+}
+
+private val DefaultShadow: () -> Shadow? = {
+    val a = GlassShadow.alpha
+    if (a <= 0f) null else Shadow.Default.copy(alpha = a)
+}
 private val DefaultOnDrawBackdrop: DrawScope.(DrawScope.() -> Unit) -> Unit = { it() }
 
 fun Modifier.drawPlainBackdrop(
@@ -85,7 +93,7 @@ fun Modifier.drawBackdrop(
     shape: () -> Shape,
     effects: BackdropEffectScope.() -> Unit,
     highlight: (() -> Highlight?)? = DefaultHighlight,
-    shadow: (() -> Shadow?)? = null,
+    shadow: (() -> Shadow?)? = DefaultShadow,
     innerShadow: (() -> InnerShadow?)? = null,
     layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
     exportedBackdrop: LayerBackdrop? = null,

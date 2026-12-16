@@ -25,6 +25,8 @@ object DockSettings {
     /** Month pill background opacity: fixed at 85%. */
     const val PILL_OPACITY = 0.85f
     const val DEFAULT_DOCK_DARK_RIM = 35
+    const val DEFAULT_GLASS_SHADOW = 100
+    const val DEFAULT_LIGHT_RIM_SCALE = 50
     const val DEFAULT_BTN_DARK_RIM = 35
     const val DEFAULT_HIGHLIGHT_BRIGHTNESS = 100
     const val DEFAULT_REFRACTION_PERCENT = 100
@@ -239,6 +241,12 @@ object DockSettings {
 
     /** Corner radius of the month pill, in dp. */
     var pillRadiusDp by mutableFloatStateOf(DEFAULT_PILL_RADIUS_DP.toFloat())
+
+    /** Glass shadow strength, percent (0 = none). */
+    var glassShadowPercent by mutableFloatStateOf(DEFAULT_GLASS_SHADOW.toFloat())
+
+    /** In the light theme the dark rim is this percent of its normal strength. */
+    var lightRimScale by mutableFloatStateOf(DEFAULT_LIGHT_RIM_SCALE.toFloat())
 
     /** Dock: dark rim strength, percent. */
     var dockDarkRim by mutableFloatStateOf(DEFAULT_DOCK_DARK_RIM.toFloat())

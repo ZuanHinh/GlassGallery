@@ -931,6 +931,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_BTN_DARK_RIM, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_GLASS_SHADOW,
+            AppStrings.pick("Độ đậm bóng kính", "Glass shadow strength"),
+            AppStrings.pick("bóng kính", "glass shadow"),
+            AppStrings.pick("Bóng mờ quanh mọi Liquid Glass. 0 = không bóng (kiểu iOS 27). Áp dụng khi mở lại app.", "Soft shadow around every Liquid Glass. 0 = none (the iOS 27 look). Applies after reopening the app."),
+            DockSettings.DEFAULT_GLASS_SHADOW, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_LIGHT_RIM_SCALE,
+            AppStrings.pick("Viền đen ở giao diện sáng", "Dark rim in light theme"),
+            AppStrings.pick("viền đen sáng", "light dark rim"),
+            AppStrings.pick("Ở giao diện sáng viền đen chỉ còn bằng phần trăm này của độ đen đã chọn, để kính không bị xám.", "In the light theme the dark rim is only this percent of the chosen strength, so the glass doesn't turn grey."),
+            DockSettings.DEFAULT_LIGHT_RIM_SCALE, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_GLASS_PROFILE,
             "Liquid Glass profile",
             "glass profile",
@@ -1207,6 +1221,7 @@ class SettingsActivity : ComponentActivity() {
         GlassPreset(
             "iOS 27",
             mapOf(
+                KEY_GLASS_SHADOW to 0,
                 KEY_DOCK_HL_BRIGHTNESS to 70, KEY_DOCK_DARK_RIM to 55,
                 KEY_BTN_HL_BRIGHTNESS to 70, KEY_BTN_DARK_RIM to 55,
                 KEY_VIEWER_HIGHLIGHT to 70, KEY_HOLD_MENU_HL to 70,
@@ -1220,7 +1235,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Liquid Glass", "Liquid Glass"),
             AppStrings.pick("Chọn kiểu iOS 26 hoặc iOS 27, chỉnh viền sáng, viền đen, khúc xạ", "Pick the iOS 26 or iOS 27 look, tune light rim, dark rim and refraction"),
-            listOf(KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
+            listOf(KEY_GLASS_SHADOW, KEY_LIGHT_RIM_SCALE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
                 KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
             profilePicker = true
         ),
@@ -1380,6 +1395,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_DOCK_DARK_RIM = "dock_dark_rim"
         const val KEY_BTN_DARK_RIM = "btn_dark_rim"
         const val KEY_GLASS_PROFILE = "glass_profile"
+        const val KEY_GLASS_SHADOW = "glass_shadow"
+        const val KEY_LIGHT_RIM_SCALE = "light_rim_scale"
         const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"
         const val KEY_DOCK_REFRACTION = "dock_refraction"
         const val KEY_BTN_HL_BRIGHTNESS = "btn_hl_brightness"

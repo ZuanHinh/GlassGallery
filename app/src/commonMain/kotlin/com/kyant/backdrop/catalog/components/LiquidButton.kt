@@ -85,7 +85,7 @@ fun LiquidButton(
                     lens(12f.dp.toPx() * refraction, 24f.dp.toPx() * refraction)
                 },
                 highlight = { glassHighlight(highlightBrightness) },
-                darkHighlight = { glassDarkRim(highlightDark) },
+                darkHighlight = { glassDarkRim(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)) },
                 layerBlock = if (isInteractive) {
                     {
                         val width = size.width

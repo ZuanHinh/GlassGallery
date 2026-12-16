@@ -98,6 +98,13 @@ class MainActivity : ComponentActivity() {
         DockSettings.topButtonDarkLevel = prefs.getInt(
             SettingsActivity.KEY_TOP_BUTTON_DARK_LEVEL, DockSettings.DEFAULT_TOP_BUTTON_DARK_LEVEL
         ).toFloat()
+        DockSettings.glassShadowPercent = prefs.getInt(
+            SettingsActivity.KEY_GLASS_SHADOW, DockSettings.DEFAULT_GLASS_SHADOW
+        ).toFloat()
+        com.kyant.backdrop.GlassShadow.alpha = DockSettings.glassShadowPercent / 100f
+        DockSettings.lightRimScale = prefs.getInt(
+            SettingsActivity.KEY_LIGHT_RIM_SCALE, DockSettings.DEFAULT_LIGHT_RIM_SCALE
+        ).toFloat()
         DockSettings.dockDarkRim = prefs.getInt(
             SettingsActivity.KEY_DOCK_DARK_RIM, DockSettings.DEFAULT_DOCK_DARK_RIM
         ).toFloat()

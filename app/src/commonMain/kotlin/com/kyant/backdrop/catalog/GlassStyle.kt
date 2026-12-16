@@ -32,7 +32,8 @@ fun glassDarkRim(darkness: Float, alpha: Float = 1f): Highlight? {
         style = HighlightStyle.Default(
             color = Color.Black.copy(alpha = (0.5f * darkness).coerceIn(0f, 1f)),
             blendMode = BlendMode.SrcOver,
-            angle = GLASS_DARK_ANGLE
+            angle = GLASS_DARK_ANGLE,
+            falloff = 2.5f
         )
     )
 }
