@@ -78,6 +78,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.blur
+import androidx.compose.ui.graphics.RectangleShape
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.components.LiquidButton
 import kotlinx.coroutines.launch
@@ -202,6 +205,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
     val sheetBg = if (light) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
     val fg = if (light) Color.Black else Color.White
     val sheetBackdrop = rememberLayerBackdrop()
+    val contentBackdrop = rememberLayerBackdrop()
     val glass = if (light) Color.White.copy(alpha = 0.85f) else Color(0xFF3A3A3C).copy(alpha = 0.85f)
 
     Box(Modifier.fillMaxSize().onSizeChanged { root = it }) {
@@ -246,7 +250,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 var d = dy
                 if (d < 0f) { // finger up: first undo a pull of the sheet, then scroll
                     if (drag > 0f) { val u = minOf(drag, -d); drag -= u; d += u }
-                    if (d < 0f && maxS >= 1f) raw = (raw - d).coerceAtMost(maxS + 800f)
+                    if (d < 0f) raw = (raw - d).coerceAtMost(maxS + 800f)
                 } else if (d > 0f) {
                     if (raw > 0f) { val u = minOf(raw, d); raw -= u; d -= u }
                     if (d > 0f) drag += d
@@ -273,6 +277,14 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 }
             }
 
+            val dragMod = Modifier.draggable(
+                state = rememberDraggableState { dragBy(it) },
+                orientation = Orientation.Vertical,
+                onDragStopped = { endDrag(it) }
+            )
+            // Where the sheet's top edge is on the screen (px)
+            val sheetTop = WindowInsets.statusBars.getTop(density).toFloat() +
+                with(density) { DockSettings.shareTop.dp.toPx() } + (1f - p) * sheetH + dragY
             Box(
                 Modifier
                     .fillMaxSize()
@@ -281,15 +293,24 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     .onSizeChanged { sheetH = it.height.toFloat().coerceAtLeast(1f) }
                     .graphicsLayer { translationY = (1f - p) * size.height + dragY }
                     .clip(RoundedCornerShape(topStart = sr.dp, topEnd = sr.dp))
-                    .draggable(
-                        state = rememberDraggableState { dragBy(it) },
-                        orientation = Orientation.Vertical,
-                        onDragStopped = { endDrag(it) }
-                    )
+                    .then(dragMod)
             ) {
                 Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop)) {
                     Box(Modifier.fillMaxSize().background(sheetBg))
                 }
+            }
+
+            // Everything that scrolls: the pictures and the lists. One layer, so the header can blur it
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { compositingStrategy = if (st > 0.5f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+                    .drawWithContent {
+                        drawContent()
+                        if (st > 0.5f) fadeTop(sheetTop + headerPx, fadePx)
+                    }
+                    .layerBackdrop(contentBackdrop)
+            ) {
                 // What scrolls under the header: the apps, the round actions and the list. It fades away
                 // under the header edge; past the end it can be pulled over (the header stays still)
                 run {
@@ -311,17 +332,12 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     val canWallpaper = picks.size == 1 && !picks[0].isVideo
                     Column(
                         Modifier
-                            .align(Alignment.TopStart)
-                            .fillMaxWidth()
+                            .offset { IntOffset(0, (sheetTop - st).roundToInt()) }
+                            // As tall as it needs, even past the screen, so it can be measured and scrolled
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .width(with(density) { root.width.toDp() })
                             .onSizeChanged { contentH = it.height.toFloat() }
-                            .graphicsLayer {
-                                translationY = -st
-                                compositingStrategy = if (st > 0.5f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-                            }
-                            .drawWithContent {
-                                drawContent()
-                                if (st > 0.5f) fadeTop(headerPx + st, fadePx)
-                            }
+                            .then(dragMod)
                     ) {
                         // Room for the header and the big pictures (they are drawn on their own)
                         Spacer(Modifier.height(pad * 2 + closeSize * 2 + DockSettings.shareImgH.dp + DockSettings.shareAppTop.dp))
@@ -435,88 +451,6 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                         Spacer(Modifier.height(32.dp))
                     }
                 }
-                // Title block: the first picked photo, how many are picked, and the Options button
-                val pickedItems = picked.sorted().mapNotNull { provider(it) }
-                val firstPicked = pickedItems.firstOrNull()
-                Row(
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .fillMaxWidth()
-                        .padding(start = pad, top = pad, end = pad + closeSize + 12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    val tm = Modifier.size(closeSize * 2).clip(RoundedCornerShape(DockSettings.shareThumbR.dp))
-                    val ti = firstPicked?.image
-                    if (ti != null) Image(ti, null, tm, contentScale = ContentScale.Crop)
-                    else Box(tm.background(fg.copy(alpha = 0.1f)))
-                    val n = pickedItems.size
-                    val allVideo = n > 0 && pickedItems.all { it.isVideo }
-                    val allPhoto = n > 0 && pickedItems.none { it.isVideo }
-                    val title = when {
-                        n == 0 -> AppStrings.pick("Chưa chọn mục nào", "No Items Selected")
-                        allVideo -> AppStrings.pick("Đã chọn $n video", if (n == 1) "1 Video Selected" else "$n Videos Selected")
-                        allPhoto -> AppStrings.pick("Đã chọn $n ảnh", if (n == 1) "1 Photo Selected" else "$n Photos Selected")
-                        else -> AppStrings.pick("Đã chọn $n mục", "$n Items Selected")
-                    }
-                    Column(
-                        Modifier.padding(start = 16.dp).height(closeSize * 2),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        BasicText(
-                            title, maxLines = 1,
-                            style = TextStyle(fg, 17.sp, fontFamily = AppFonts.family(600), fontSynthesis = FontSynthesis.None)
-                        )
-                        if (n == 1 && (ShareSheetState.hasLocation || ShareSheetState.duration != null) && picked == setOf(ShareSheetState.start)) {
-                            val sub = TextStyle(fg.copy(alpha = 0.55f), 15.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                ShareSheetState.duration?.let {
-                                    BasicText(if (ShareSheetState.hasLocation) "$it • " else it, maxLines = 1, style = sub)
-                                }
-                                if (ShareSheetState.hasLocation) {
-                                    Ico(ViewerLocationFillIcon, 14.dp, fg.copy(alpha = 0.55f))
-                                    BasicText(
-                                        AppStrings.pick("Có thông tin vị trí", "Has location info"),
-                                        maxLines = 1, modifier = Modifier.padding(start = 4.dp), style = sub
-                                    )
-                                }
-                            }
-                        }
-                        LiquidButton(
-                            onClick = { },
-                            backdrop = sheetBackdrop,
-                            modifier = Modifier.height(DockSettings.shareOptH.dp),
-                            surfaceColor = glass,
-                            blurDp = DockSettings.viewerBlurDp,
-                            horizontalPadding = 16.dp,
-                            highlightAngle = DockSettings.buttonHighlightAngle,
-                            highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
-                            refraction = DockSettings.viewerRefractionPercent / 100f,
-                            dampingRatio = DockSettings.buttonDampingRatio,
-                            dragLimit = DockSettings.viewerDragLimitDp.dp
-                        ) {
-                            BasicText(
-                                AppStrings.pick("Tùy chọn", "Options"), maxLines = 1,
-                                style = TextStyle(fg, 17.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
-                            )
-                            Box(Modifier.padding(start = 2.dp)) { Ico(ViewerChevronIcon, 14.dp, fg.copy(alpha = 0.5f)) }
-                        }
-                    }
-                }
-                // Close, the same distance from the top and the right edge
-                LiquidButton(
-                    onClick = { ShareSheetState.hide() },
-                    backdrop = sheetBackdrop,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = pad, end = pad).size(closeSize),
-                    surfaceColor = glass,
-                    blurDp = DockSettings.viewerBlurDp,
-                    horizontalPadding = 0.dp,
-                    highlightAngle = DockSettings.buttonHighlightAngle,
-                    highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
-                    refraction = DockSettings.viewerRefractionPercent / 100f,
-                    dampingRatio = DockSettings.buttonDampingRatio,
-                    dragLimit = DockSettings.viewerDragLimitDp.dp
-                ) { Ico(ViewerClearIcon, DockSettings.shareCloseIcon.dp, fg) }
-            }
 
             // The big pictures: all as tall as each other, each as wide as its own shape. The shared one
             // flies in from where it was, the others slide in from the sides; swipe to move along
@@ -550,11 +484,6 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     Modifier
                         .offset { IntOffset(0, fy.roundToInt()) }
                         .size(with(density) { root.width.toDp() }, with(density) { hPx.toDp() })
-                        .graphicsLayer { compositingStrategy = if (st > 0.5f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-                        .drawWithContent {
-                            drawContent()
-                            if (st > 0.5f) fadeTop(st, fadePx)
-                        }
                         .pointerInput(count) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -664,6 +593,132 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                         }
                     }
                 }
+            }
+            }
+
+            // Blurred content under the header (the same blur as the Library's title), only while scrolled
+            if (st > 0.5f) {
+                val bandH = headerPx + fadePx
+                val bandA = (st / with(density) { 24.dp.toPx() }).coerceIn(0f, 1f)
+                Box(
+                    Modifier
+                        .offset { IntOffset(0, sheetTop.roundToInt()) }
+                        .size(with(density) { root.width.toDp() }, with(density) { bandH.toDp() })
+                        .graphicsLayer { alpha = bandA; compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                Brush.verticalGradient(
+                                    0f to Color.Black,
+                                    (headerPx / bandH) to Color.Black,
+                                    1f to Color.Transparent
+                                ),
+                                blendMode = BlendMode.DstIn
+                            )
+                        }
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .drawPlainBackdrop(
+                                backdrop = contentBackdrop,
+                                shape = { RectangleShape },
+                                effects = { blur(DockSettings.headerBlurDp.dp.toPx()) }
+                            )
+                    )
+                    Box(Modifier.fillMaxSize().background(sheetBg.copy(alpha = 0.25f)))
+                }
+            }
+
+            // The header stays still: close button, picked photo, count and Options
+            Box(
+                Modifier
+                    .offset { IntOffset(0, sheetTop.roundToInt()) }
+                    .fillMaxWidth()
+                    .height(pad * 2 + closeSize * 2)
+                    .then(dragMod)
+            ) {
+                // Title block: the first picked photo, how many are picked, and the Options button
+                val pickedItems = picked.sorted().mapNotNull { provider(it) }
+                val firstPicked = pickedItems.firstOrNull()
+                Row(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .padding(start = pad, top = pad, end = pad + closeSize + 12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    val tm = Modifier.size(closeSize * 2).clip(RoundedCornerShape(DockSettings.shareThumbR.dp))
+                    val ti = firstPicked?.image
+                    if (ti != null) Image(ti, null, tm, contentScale = ContentScale.Crop)
+                    else Box(tm.background(fg.copy(alpha = 0.1f)))
+                    val n = pickedItems.size
+                    val allVideo = n > 0 && pickedItems.all { it.isVideo }
+                    val allPhoto = n > 0 && pickedItems.none { it.isVideo }
+                    val title = when {
+                        n == 0 -> AppStrings.pick("Chưa chọn mục nào", "No Items Selected")
+                        allVideo -> AppStrings.pick("Đã chọn $n video", if (n == 1) "1 Video Selected" else "$n Videos Selected")
+                        allPhoto -> AppStrings.pick("Đã chọn $n ảnh", if (n == 1) "1 Photo Selected" else "$n Photos Selected")
+                        else -> AppStrings.pick("Đã chọn $n mục", "$n Items Selected")
+                    }
+                    Column(
+                        Modifier.padding(start = 16.dp).height(closeSize * 2),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        BasicText(
+                            title, maxLines = 1,
+                            style = TextStyle(fg, 17.sp, fontFamily = AppFonts.family(600), fontSynthesis = FontSynthesis.None)
+                        )
+                        if (n == 1 && (ShareSheetState.hasLocation || ShareSheetState.duration != null) && picked == setOf(ShareSheetState.start)) {
+                            val sub = TextStyle(fg.copy(alpha = 0.55f), 15.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ShareSheetState.duration?.let {
+                                    BasicText(if (ShareSheetState.hasLocation) "$it • " else it, maxLines = 1, style = sub)
+                                }
+                                if (ShareSheetState.hasLocation) {
+                                    Ico(ViewerLocationFillIcon, 14.dp, fg.copy(alpha = 0.55f))
+                                    BasicText(
+                                        AppStrings.pick("Có thông tin vị trí", "Has location info"),
+                                        maxLines = 1, modifier = Modifier.padding(start = 4.dp), style = sub
+                                    )
+                                }
+                            }
+                        }
+                        LiquidButton(
+                            onClick = { },
+                            backdrop = sheetBackdrop,
+                            modifier = Modifier.height(DockSettings.shareOptH.dp),
+                            surfaceColor = glass,
+                            blurDp = DockSettings.viewerBlurDp,
+                            horizontalPadding = 16.dp,
+                            highlightAngle = DockSettings.buttonHighlightAngle,
+                            highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
+                            refraction = DockSettings.viewerRefractionPercent / 100f,
+                            dampingRatio = DockSettings.buttonDampingRatio,
+                            dragLimit = DockSettings.viewerDragLimitDp.dp
+                        ) {
+                            BasicText(
+                                AppStrings.pick("Tùy chọn", "Options"), maxLines = 1,
+                                style = TextStyle(fg, 17.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
+                            )
+                            Box(Modifier.padding(start = 2.dp)) { Ico(ViewerChevronIcon, 14.dp, fg.copy(alpha = 0.5f)) }
+                        }
+                    }
+                }
+                // Close, the same distance from the top and the right edge
+                LiquidButton(
+                    onClick = { ShareSheetState.hide() },
+                    backdrop = sheetBackdrop,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = pad, end = pad).size(closeSize),
+                    surfaceColor = glass,
+                    blurDp = DockSettings.viewerBlurDp,
+                    horizontalPadding = 0.dp,
+                    highlightAngle = DockSettings.buttonHighlightAngle,
+                    highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
+                    refraction = DockSettings.viewerRefractionPercent / 100f,
+                    dampingRatio = DockSettings.buttonDampingRatio,
+                    dragLimit = DockSettings.viewerDragLimitDp.dp
+                ) { Ico(ViewerClearIcon, DockSettings.shareCloseIcon.dp, fg) }
             }
         }
     }

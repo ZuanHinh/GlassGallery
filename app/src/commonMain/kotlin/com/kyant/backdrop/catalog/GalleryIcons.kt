@@ -523,47 +523,34 @@ internal val ViewerLiveIcon: ImageVector by lazy {
     }.build()
 }
 
-
-/** "doc_on_doc": two sheets, drawn as outlines. */
+/** "doc_on_doc" from Cupertino Icons. */
 internal val ViewerCopyDocIcon: ImageVector by lazy {
     ImageVector.Builder(
         name = "ViewerCopyDocIcon",
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f
+        viewportWidth = 512f,
+        viewportHeight = 512f
     ).apply {
         addPath(
-            pathData = addPathNodes("M8.5 7V5.5A2.5 2.5 0 0 1 11 3H18.5A2.5 2.5 0 0 1 21 5.5V14.5A2.5 2.5 0 0 1 18.5 17H17"),
-            stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
-            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
-        )
-        addPath(
-            pathData = addPathNodes("M6.5 7.5H13.5A2.5 2.5 0 0 1 16 10V19.5A2.5 2.5 0 0 1 13.5 22H6.5A2.5 2.5 0 0 1 4 19.5V10A2.5 2.5 0 0 1 6.5 7.5Z"),
-            stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
-            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
+            pathData = addPathNodes("M107.5 512Q45.5 512 45.5 449V164Q45.5 101 107.5 101H147.5V63Q147.5 0 209.5 0H292.5Q324.5 0 344.5 20L446.5 124Q466.5 145 466.5 180V348Q466.5 411 404.5 411H365.5V449Q365.5 512 303.5 512ZM365.5 286V379H402.5Q434.5 379 434.5 348V172H330.5Q296.5 172 296.5 138V32H211.5Q179.5 32 179.5 64V101H184.5Q216.5 101 234.5 120L345.5 233Q365.5 254 365.5 286ZM335.5 143H427.5L325.5 39V133Q325.5 143 335.5 143ZM109.5 480H300.5Q332.5 480 332.5 448V288H217.5Q179.5 288 179.5 250V133H109.5Q77.5 133 77.5 164V448Q77.5 480 109.5 480ZM221.5 257H326.5L210.5 139V246Q210.5 257 221.5 257Z"),
+            fill = SolidColor(Color.Black)
         )
     }.build()
 }
 
-/** "device_phone_portrait": a phone, drawn as an outline. */
+/** "device_phone_portrait" from Cupertino Icons. */
 internal val ViewerPhoneIcon: ImageVector by lazy {
     ImageVector.Builder(
         name = "ViewerPhoneIcon",
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f
+        viewportWidth = 512f,
+        viewportHeight = 512f
     ).apply {
         addPath(
-            pathData = addPathNodes("M8.5 2.5H15.5A3 3 0 0 1 18.5 5.5V18.5A3 3 0 0 1 15.5 21.5H8.5A3 3 0 0 1 5.5 18.5V5.5A3 3 0 0 1 8.5 2.5Z"),
-            stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
-            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
-        )
-        addPath(
-            pathData = addPathNodes("M10.5 18.6H13.5"),
-            stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
-            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round
+            pathData = addPathNodes("M165 91V448Q165 457 174 457H338Q347 457 347 448V91Q347 82 338 82H174Q165 82 165 91ZM165 18H347Q362 18 373 29Q384 40 384 55V457Q384 472 373 483Q362 494 347 494H165Q150 494 139 483Q128 472 128 457V55Q128 40 139 29Q150 18 165 18ZM242 46Q238 46 238 50Q238 55 242 55H288Q293 55 293 50Q293 46 288 46ZM229 50Q229 46 224 46Q219 46 219 50Q219 55 224 55Q229 55 229 50ZM210 421H302Q311 421 311 430Q311 439 302 439H210Q201 439 201 430Q201 421 210 421Z"),
+            fill = SolidColor(Color.Black)
         )
     }.build()
 }
