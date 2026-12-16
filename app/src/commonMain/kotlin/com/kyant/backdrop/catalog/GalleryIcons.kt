@@ -522,3 +522,48 @@ internal val ViewerLiveIcon: ImageVector by lazy {
         addPath(pathData = addPathNodes("M12 9.6A2.4 2.4 0 1 0 12 14.4A2.4 2.4 0 1 0 12 9.6Z"), fill = SolidColor(Color.Black))
     }.build()
 }
+
+
+/** "doc_on_doc": two sheets, drawn as outlines. */
+internal val ViewerCopyDocIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerCopyDocIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M8.5 7V5.5A2.5 2.5 0 0 1 11 3H18.5A2.5 2.5 0 0 1 21 5.5V14.5A2.5 2.5 0 0 1 18.5 17H17"),
+            stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+        addPath(
+            pathData = addPathNodes("M6.5 7.5H13.5A2.5 2.5 0 0 1 16 10V19.5A2.5 2.5 0 0 1 13.5 22H6.5A2.5 2.5 0 0 1 4 19.5V10A2.5 2.5 0 0 1 6.5 7.5Z"),
+            stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+    }.build()
+}
+
+/** "device_phone_portrait": a phone, drawn as an outline. */
+internal val ViewerPhoneIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerPhoneIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M8.5 2.5H15.5A3 3 0 0 1 18.5 5.5V18.5A3 3 0 0 1 15.5 21.5H8.5A3 3 0 0 1 5.5 18.5V5.5A3 3 0 0 1 8.5 2.5Z"),
+            stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+        addPath(
+            pathData = addPathNodes("M10.5 18.6H13.5"),
+            stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+    }.build()
+}

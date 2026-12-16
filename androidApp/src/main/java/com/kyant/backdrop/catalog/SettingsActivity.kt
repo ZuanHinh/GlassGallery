@@ -644,6 +644,48 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SHARE_APP_CORNER, 0, 50, "%"
         ),
         SettingSpec(
+            KEY_SHARE_LABEL_WEIGHT,
+            AppStrings.pick("Độ dày chữ tên ứng dụng và tác vụ", "App and action name weight"),
+            AppStrings.pick("độ dày tên app", "độ dày tên app"),
+            AppStrings.pick("Độ dày chữ tên dưới biểu tượng ứng dụng, tác vụ và chữ trong thẻ tùy chọn của bảng chia sẻ.", "Weight of the names under the app and action icons and of the text in the options card."),
+            DockSettings.DEFAULT_SHARE_LABEL_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_SHARE_LABEL_LIGHT,
+            AppStrings.pick("Độ sáng chữ tên (giao diện sáng)", "Name text brightness (light theme)"),
+            AppStrings.pick("sáng chữ tên", "sáng chữ tên"),
+            AppStrings.pick("0% là đen tuyền, tăng lên thì chữ xám dần. Giao diện tối luôn là chữ trắng.", "0% is pure black; higher makes the text greyer. The dark theme is always white."),
+            DockSettings.DEFAULT_SHARE_LABEL_LIGHT, 0, 60, "%"
+        ),
+        SettingSpec(
+            KEY_SHARE_DIV_THICK,
+            AppStrings.pick("Độ dày thanh ngăn ngang", "Divider thickness"),
+            AppStrings.pick("dày thanh ngăn", "dày thanh ngăn"),
+            AppStrings.pick("Độ dày các thanh ngăn mỏng trong bảng chia sẻ, tính bằng điểm ảnh.", "Thickness of the thin dividers in the share sheet, in pixels."),
+            DockSettings.DEFAULT_SHARE_DIV_THICK, 1, 8, "px"
+        ),
+        SettingSpec(
+            KEY_SHARE_ROW_GAP,
+            AppStrings.pick("Khoảng cách quanh thanh ngăn", "Space around the dividers"),
+            AppStrings.pick("cách thanh ngăn", "cách thanh ngăn"),
+            AppStrings.pick("Khoảng trống trên và dưới mỗi thanh ngăn, tức khoảng cách giữa hàng ứng dụng và hàng tác vụ.", "Space above and below each divider, i.e. between the app row and the action row."),
+            DockSettings.DEFAULT_SHARE_ROW_GAP, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_FADE,
+            AppStrings.pick("Độ dài lớp làm mờ dưới tiêu đề", "Fade length under the header"),
+            AppStrings.pick("mờ dưới tiêu đề", "mờ dưới tiêu đề"),
+            AppStrings.pick("Khi cuộn, nội dung trườn lên dưới nút đóng mờ dần trong khoảng này. 0 là cắt thẳng.", "When you scroll, content sliding under the header fades out over this length. 0 is a hard cut."),
+            DockSettings.DEFAULT_SHARE_FADE, 0, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_CARD_CORNER,
+            AppStrings.pick("Bo góc thẻ tùy chọn", "Options card corner"),
+            AppStrings.pick("bo thẻ tùy chọn", "bo thẻ tùy chọn"),
+            AppStrings.pick("Độ bo góc của thẻ chứa các tùy chọn như Dùng làm hình nền.", "Corner of the card holding options like Use as Wallpaper."),
+            DockSettings.DEFAULT_SHARE_CARD_CORNER, 0, 40, "dp"
+        ),
+        SettingSpec(
             KEY_V_MID_W,
             AppStrings.pick("Độ dài thanh kính cụm giữa", "Middle glass bar length"),
             AppStrings.pick("dài cụm giữa", "middle length"),
@@ -1215,7 +1257,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, KEY_SHARE_FADE, KEY_SHARE_CARD_CORNER)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1355,6 +1397,12 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_SHARE_APP_TOP = "share_app_top"
         const val KEY_SHARE_APP_LABEL = "share_app_label"
         const val KEY_SHARE_APP_CORNER = "share_app_corner"
+        const val KEY_SHARE_LABEL_WEIGHT = "share_label_weight"
+        const val KEY_SHARE_LABEL_LIGHT = "share_label_light"
+        const val KEY_SHARE_DIV_THICK = "share_div_thick"
+        const val KEY_SHARE_ROW_GAP = "share_row_gap"
+        const val KEY_SHARE_FADE = "share_fade"
+        const val KEY_SHARE_CARD_CORNER = "share_card_corner"
         const val KEY_SHARE_CHECK_ICON = "share_check_icon"
         const val KEY_SHARE_CHECK_SIZE = "share_check_size"
         const val KEY_SHARE_CHECK_RING = "share_check_ring"

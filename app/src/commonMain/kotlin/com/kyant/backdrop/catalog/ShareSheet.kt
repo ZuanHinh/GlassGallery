@@ -8,6 +8,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -46,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
@@ -101,6 +115,10 @@ object ShareSheetState {
     var onShow: (Boolean) -> Unit = { }
     /** Set by the phone side: send the picked photos to this app. */
     var onApp: (ShareApp, Set<Int>) -> Unit = { _, _ -> }
+    /** Set by the phone side: a round action (ACTION_COPY, ACTION_WALLPAPER) on the picked photos. */
+    var onAction: (Int, Set<Int>) -> Unit = { _, _ -> }
+    const val ACTION_COPY = 0
+    const val ACTION_WALLPAPER = 1
 
     fun show(count: Int, start: Int, provider: (Int) -> ShareItem?, from: FloatArray? = null, target: (Int) -> Any? = { null }) {
         this.target = target
@@ -144,6 +162,17 @@ private fun Ico(icon: ImageVector, size: androidx.compose.ui.unit.Dp, tint: Colo
     )
 }
 
+/** Fades what is above [y0] away and, over [fadeH] below it, brings it back: the soft edge under the sheet's header. */
+private fun DrawScope.fadeTop(y0: Float, fadeH: Float) {
+    val h = maxOf(fadeH, 1f)
+    drawRect(
+        brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = y0, endY = y0 + h),
+        topLeft = Offset.Zero,
+        size = Size(size.width, y0 + h),
+        blendMode = BlendMode.DstIn
+    )
+}
+
 /**
  * Wraps the whole app. The share sheet rises over it from the bottom (the status bar is left
  * free); the shared picture flies from where it was into the sheet and its neighbours slide in.
@@ -157,6 +186,10 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
     var drag by remember { mutableFloatStateOf(0f) }
     var sheetH by remember { mutableFloatStateOf(1f) }
     var root by remember { mutableStateOf(IntSize.Zero) }
+    // The content under the header scrolls: [raw] is where it is (past the end = pulled over the edge)
+    var raw by remember { mutableFloatStateOf(0f) }
+    var contentH by remember { mutableFloatStateOf(0f) }
+    val scrollJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     val posJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     val cv = if (!open && ShareSheetState.backClose) AnimCurves.shareBack else AnimCurves.shareSheet
     val p by animateFloatAsState(
@@ -164,7 +197,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
         tween(cv.durationMs, easing = cv.easing())
     )
     SideEffect { ShareSheetState.progress = p }
-    if (p <= 0.001f && drag != 0f) drag = 0f
+    if (p <= 0.001f && (drag != 0f || raw != 0f)) { drag = 0f; raw = 0f }
 
     val sheetBg = if (light) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
     val fg = if (light) Color.Black else Color.White
@@ -201,6 +234,44 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
             val provider = ShareSheetState.provider
             val picked = ShareSheetState.picked
             val dragY = drag * p
+            val headerPx = with(density) { (pad * 2 + closeSize * 2).toPx() }
+            val fadePx = with(density) { DockSettings.shareFade.dp.toPx() }
+            val maxS = (contentH - sheetH).coerceAtLeast(0f)
+            val scrollPx = raw.coerceIn(0f, maxS)
+            val overPx = (raw - maxS).coerceIn(0f, 800f) * 0.5f
+            val st = scrollPx + overPx
+
+            fun dragBy(dy: Float) {
+                scrollJob[0]?.cancel()
+                var d = dy
+                if (d < 0f) { // finger up: first undo a pull of the sheet, then scroll
+                    if (drag > 0f) { val u = minOf(drag, -d); drag -= u; d += u }
+                    if (d < 0f && maxS >= 1f) raw = (raw - d).coerceAtMost(maxS + 800f)
+                } else if (d > 0f) {
+                    if (raw > 0f) { val u = minOf(raw, d); raw -= u; d -= u }
+                    if (d > 0f) drag += d
+                }
+            }
+            fun endDrag(v: Float) {
+                if (drag > 0f) {
+                    if (drag > sheetH * 0.25f) { ShareSheetState.backClose = true; ShareSheetState.hide() }
+                    else {
+                        val from = drag
+                        scope.launch { animate(from, 0f, animationSpec = tween(200)) { x, _ -> drag = x } }
+                    }
+                    return
+                }
+                scrollJob[0]?.cancel()
+                scrollJob[0] = scope.launch {
+                    if (raw > maxS) {
+                        animate(raw, maxS, animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f)) { x, _ -> raw = x }
+                    } else if (raw > 0f && abs(v) > 50f) {
+                        val a = Animatable(raw)
+                        a.updateBounds(0f, maxS)
+                        a.animateDecay(-v, exponentialDecay<Float>()) { raw = value }
+                    }
+                }
+            }
 
             Box(
                 Modifier
@@ -210,21 +281,159 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     .onSizeChanged { sheetH = it.height.toFloat().coerceAtLeast(1f) }
                     .graphicsLayer { translationY = (1f - p) * size.height + dragY }
                     .clip(RoundedCornerShape(topStart = sr.dp, topEnd = sr.dp))
-                    .pointerInput(Unit) {
-                        detectVerticalDragGestures(
-                            onDragEnd = {
-                                if (drag > sheetH * 0.25f) { ShareSheetState.backClose = true; ShareSheetState.hide() }
-                                else {
-                                    val from = drag
-                                    scope.launch { animate(from, 0f, animationSpec = tween(200)) { v, _ -> drag = v } }
-                                }
-                            },
-                            onDragCancel = { drag = 0f }
-                        ) { _, dy -> drag = (drag + dy).coerceAtLeast(0f) }
-                    }
+                    .draggable(
+                        state = rememberDraggableState { dragBy(it) },
+                        orientation = Orientation.Vertical,
+                        onDragStopped = { endDrag(it) }
+                    )
             ) {
                 Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop)) {
                     Box(Modifier.fillMaxSize().background(sheetBg))
+                }
+                // What scrolls under the header: the apps, the round actions and the list. It fades away
+                // under the header edge; past the end it can be pulled over (the header stays still)
+                run {
+                    val iconDp = DockSettings.shareAppIcon.dp
+                    val labelColor = if (light) {
+                        val g = DockSettings.shareLabelLight / 100f
+                        Color(g, g, g)
+                    } else Color.White
+                    val labelStyle = TextStyle(
+                        labelColor, DockSettings.shareAppLabel.sp,
+                        fontFamily = AppFonts.family(DockSettings.shareLabelWeight.toInt()), fontSynthesis = FontSynthesis.None,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    val rowGap = DockSettings.shareRowGap.dp
+                    val thick = with(density) { DockSettings.shareDivThick.toInt().coerceAtLeast(1).toDp() }
+                    val picks = picked.sorted().mapNotNull { provider(it) }
+                    val onlyPhotos = picks.isNotEmpty() && picks.none { it.isVideo }
+                    val onlyVideos = picks.isNotEmpty() && picks.all { it.isVideo }
+                    val canWallpaper = picks.size == 1 && !picks[0].isVideo
+                    Column(
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .onSizeChanged { contentH = it.height.toFloat() }
+                            .graphicsLayer {
+                                translationY = -st
+                                compositingStrategy = if (st > 0.5f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                            }
+                            .drawWithContent {
+                                drawContent()
+                                if (st > 0.5f) fadeTop(headerPx + st, fadePx)
+                            }
+                    ) {
+                        // Room for the header and the big pictures (they are drawn on their own)
+                        Spacer(Modifier.height(pad * 2 + closeSize * 2 + DockSettings.shareImgH.dp + DockSettings.shareAppTop.dp))
+                        Box(Modifier.padding(horizontal = pad).fillMaxWidth().height(thick).background(fg.copy(alpha = 0.12f)))
+                        Spacer(Modifier.height(rowGap))
+                        if (ShareSheetState.apps.isNotEmpty()) {
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = pad),
+                                horizontalArrangement = Arrangement.spacedBy(DockSettings.shareAppGap.dp)
+                            ) {
+                                for (a in ShareSheetState.apps) {
+                                    Column(
+                                        Modifier
+                                            .width(iconDp + 14.dp)
+                                            .pointerInput(a.id) {
+                                                detectTapGestures {
+                                                    ShareSheetState.onApp(a, ShareSheetState.picked)
+                                                    ShareSheetState.hide()
+                                                }
+                                            },
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        val im = a.icon
+                                        val shape = RoundedCornerShape(iconDp * (DockSettings.shareAppCorner / 100f))
+                                        if (im != null) Image(im, null, Modifier.size(iconDp).clip(shape), contentScale = ContentScale.Crop)
+                                        else Box(Modifier.size(iconDp).clip(shape).background(fg.copy(alpha = 0.1f)))
+                                        BasicText(
+                                            a.label, maxLines = 2,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(top = 6.dp), style = labelStyle
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(rowGap))
+                            Box(Modifier.padding(horizontal = pad).fillMaxWidth().height(thick).background(fg.copy(alpha = 0.12f)))
+                            Spacer(Modifier.height(rowGap))
+                        }
+                        // Round actions: the same size as the app icons, always circles
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = pad),
+                            horizontalArrangement = Arrangement.spacedBy(DockSettings.shareAppGap.dp)
+                        ) {
+                            val copyText = when {
+                                onlyVideos -> AppStrings.pick("Sao chép video", "Copy Video")
+                                onlyPhotos -> AppStrings.pick("Sao chép ảnh", "Copy Photo")
+                                else -> AppStrings.pick("Sao chép", "Copy")
+                            }
+                            Column(
+                                Modifier
+                                    .width(iconDp + 14.dp)
+                                    .pointerInput(Unit) {
+                                        detectTapGestures {
+                                            if (ShareSheetState.picked.isNotEmpty()) {
+                                                ShareSheetState.onAction(ShareSheetState.ACTION_COPY, ShareSheetState.picked)
+                                                ShareSheetState.hide()
+                                            }
+                                        }
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    Modifier.size(iconDp).clip(CircleShape).background(fg.copy(alpha = 0.08f)),
+                                    contentAlignment = Alignment.Center
+                                ) { Ico(ViewerCopyDocIcon, iconDp * 0.42f, labelColor) }
+                                BasicText(
+                                    copyText, maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 6.dp), style = labelStyle
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(rowGap + 6.dp))
+                        // Options in a rounded card (more come later)
+                        Column(
+                            Modifier
+                                .padding(horizontal = pad)
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(DockSettings.shareCardCorner.dp))
+                                .background(fg.copy(alpha = 0.06f))
+                        ) {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp)
+                                    .graphicsLayer { alpha = if (canWallpaper) 1f else 0.4f }
+                                    .pointerInput(canWallpaper) {
+                                        detectTapGestures {
+                                            if (canWallpaper) {
+                                                ShareSheetState.onAction(ShareSheetState.ACTION_WALLPAPER, ShareSheetState.picked)
+                                                ShareSheetState.hide()
+                                            }
+                                        }
+                                    }
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Ico(ViewerPhoneIcon, 24.dp, labelColor)
+                                BasicText(
+                                    AppStrings.pick("Dùng làm hình nền", "Use as Wallpaper"),
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(start = 14.dp),
+                                    style = TextStyle(
+                                        labelColor, 17.sp,
+                                        fontFamily = AppFonts.family(DockSettings.shareLabelWeight.toInt()),
+                                        fontSynthesis = FontSynthesis.None
+                                    )
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(32.dp))
+                    }
                 }
                 // Title block: the first picked photo, how many are picked, and the Options button
                 val pickedItems = picked.sorted().mapNotNull { provider(it) }
@@ -289,51 +498,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                                 AppStrings.pick("Tùy chọn", "Options"), maxLines = 1,
                                 style = TextStyle(fg, 17.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
                             )
-                            Box(Modifier.padding(start = 6.dp)) { Ico(ViewerChevronIcon, 14.dp, fg.copy(alpha = 0.5f)) }
-                        }
-                    }
-                }
-                // The apps: rounded icons like iPhone, Quick Share first, the most used leading
-                val apps = ShareSheetState.apps
-                if (apps.isNotEmpty()) {
-                    val iconDp = DockSettings.shareAppIcon.dp
-                    Row(
-                        Modifier
-                            .align(Alignment.TopStart)
-                            .fillMaxWidth()
-                            .padding(top = pad + closeSize * 2 + pad + DockSettings.shareImgH.dp + DockSettings.shareAppTop.dp)
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = pad),
-                        horizontalArrangement = Arrangement.spacedBy(DockSettings.shareAppGap.dp)
-                    ) {
-                        for (a in apps) {
-                            Column(
-                                Modifier
-                                    .width(iconDp + 14.dp)
-                                    .pointerInput(a.id) {
-                                        detectTapGestures {
-                                            ShareSheetState.onApp(a, ShareSheetState.picked)
-                                            ShareSheetState.hide()
-                                        }
-                                    },
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                val im = a.icon
-                                val shape = RoundedCornerShape(iconDp * (DockSettings.shareAppCorner / 100f))
-                                if (im != null) Image(im, null, Modifier.size(iconDp).clip(shape), contentScale = ContentScale.Crop)
-                                else Box(Modifier.size(iconDp).clip(shape).background(fg.copy(alpha = 0.1f)))
-                                BasicText(
-                                    a.label,
-                                    maxLines = 2,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 6.dp),
-                                    style = TextStyle(
-                                        fg.copy(alpha = 0.8f), DockSettings.shareAppLabel.sp,
-                                        fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                )
-                            }
+                            Box(Modifier.padding(start = 2.dp)) { Ico(ViewerChevronIcon, 14.dp, fg.copy(alpha = 0.5f)) }
                         }
                     }
                 }
@@ -368,7 +533,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 // always when it closes, the row of pictures simply rides with the sheet
                 val frm = ShareSheetState.from
                 val fly = frm != null && open
-                val fy = if (fly) fyFinal + dragY else fyFinal + (1f - p) * sheetH + dragY
+                val fy = (if (fly) fyFinal + dragY else fyFinal + (1f - p) * sheetH + dragY) - st
                 val side = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
                 val bigR = with(density) { 24.dp.toPx() }
                 val pos = ShareSheetState.pos
@@ -385,6 +550,11 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     Modifier
                         .offset { IntOffset(0, fy.roundToInt()) }
                         .size(with(density) { root.width.toDp() }, with(density) { hPx.toDp() })
+                        .graphicsLayer { compositingStrategy = if (st > 0.5f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+                        .drawWithContent {
+                            drawContent()
+                            if (st > 0.5f) fadeTop(st, fadePx)
+                        }
                         .pointerInput(count) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -393,7 +563,9 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                                 val tracker = VelocityTracker()
                                 tracker.addPosition(down.uptimeMillis, down.position)
                                 var dragging = false
+                                var vertical = false
                                 var total = 0f
+                                var totalY = 0f
                                 fun unit(): Float {
                                     val b = ShareSheetState.pos.toInt().coerceIn(0, count - 1)
                                     return (hPx * (ShareSheetState.provider(b)?.aspect ?: 1f)).coerceIn(hPx * 0.3f, maxW) + gapPx
@@ -404,14 +576,24 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                                     if (!c.pressed) break
                                     tracker.addPosition(c.uptimeMillis, c.position)
                                     val dx = c.position.x - c.previousPosition.x
+                                    val dy = c.position.y - c.previousPosition.y
                                     total += dx
-                                    if (!dragging && kotlin.math.abs(total) > slop) dragging = true
-                                    if (dragging) {
+                                    totalY += dy
+                                    if (!dragging && !vertical) {
+                                        if (abs(total) > slop && abs(total) > abs(totalY)) dragging = true
+                                        else if (abs(totalY) > slop && abs(totalY) > abs(total)) vertical = true
+                                    }
+                                    if (vertical) {
+                                        dragBy(dy)
+                                        c.consume()
+                                    } else if (dragging) {
                                         ShareSheetState.pos = (ShareSheetState.pos - dx / unit()).coerceIn(0f, (count - 1).toFloat())
                                         c.consume()
                                     }
                                 }
-                                if (dragging) {
+                                if (vertical) {
+                                    endDrag(tracker.calculateVelocity().y)
+                                } else if (dragging) {
                                     val vx = tracker.calculateVelocity().x
                                     val target = (ShareSheetState.pos - vx / unit() * 0.25f).roundToInt().coerceIn(0, count - 1)
                                     val from = ShareSheetState.pos

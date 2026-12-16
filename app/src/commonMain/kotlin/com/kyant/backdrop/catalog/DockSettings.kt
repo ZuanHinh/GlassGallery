@@ -73,6 +73,12 @@ object DockSettings {
     const val DEFAULT_SHARE_APP_TOP = 16
     const val DEFAULT_SHARE_APP_LABEL = 12
     const val DEFAULT_SHARE_APP_CORNER = 22
+    const val DEFAULT_SHARE_LABEL_WEIGHT = 400
+    const val DEFAULT_SHARE_LABEL_LIGHT = 12
+    const val DEFAULT_SHARE_DIV_THICK = 2
+    const val DEFAULT_SHARE_ROW_GAP = 14
+    const val DEFAULT_SHARE_FADE = 28
+    const val DEFAULT_SHARE_CARD_CORNER = 22
     const val DEFAULT_SHARE_CHECK_ICON = 14
     const val DEFAULT_SHARE_CHECK_SIZE = 21
     const val DEFAULT_SHARE_CHECK_RING = 1
@@ -354,6 +360,12 @@ object DockSettings {
     var shareAppTop by mutableFloatStateOf(DEFAULT_SHARE_APP_TOP.toFloat())
     var shareAppLabel by mutableFloatStateOf(DEFAULT_SHARE_APP_LABEL.toFloat())
     var shareAppCorner by mutableFloatStateOf(DEFAULT_SHARE_APP_CORNER.toFloat())
+    var shareLabelWeight by mutableFloatStateOf(DEFAULT_SHARE_LABEL_WEIGHT.toFloat())
+    var shareLabelLight by mutableFloatStateOf(DEFAULT_SHARE_LABEL_LIGHT.toFloat())
+    var shareDivThick by mutableFloatStateOf(DEFAULT_SHARE_DIV_THICK.toFloat())
+    var shareRowGap by mutableFloatStateOf(DEFAULT_SHARE_ROW_GAP.toFloat())
+    var shareFade by mutableFloatStateOf(DEFAULT_SHARE_FADE.toFloat())
+    var shareCardCorner by mutableFloatStateOf(DEFAULT_SHARE_CARD_CORNER.toFloat())
     var shareCheckIcon by mutableFloatStateOf(DEFAULT_SHARE_CHECK_ICON.toFloat())
     var shareCheckSize by mutableFloatStateOf(DEFAULT_SHARE_CHECK_SIZE.toFloat())
     var shareCheckRing by mutableFloatStateOf(DEFAULT_SHARE_CHECK_RING.toFloat())

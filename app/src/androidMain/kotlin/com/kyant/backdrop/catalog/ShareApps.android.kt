@@ -21,6 +21,7 @@ fun installShareApps(context: Context) {
     val app = context.applicationContext
     ShareSheetState.onShow = { isVideo -> ShareApps.load(app, isVideo) }
     ShareSheetState.onApp = { a, picks -> ShareApps.send(app, a, picks) }
+    ShareSheetState.onAction = { id, picks -> ShareApps.action(app, id, picks) }
 }
 
 /**
@@ -80,6 +81,37 @@ internal object ShareApps {
             d.draw(c)
         }
         return bmp
+    }
+
+    /** The round actions: copy to the clipboard, open the wallpaper setter. */
+    fun action(context: Context, id: Int, picks: Set<Int>) {
+        val photos = picks.sorted().mapNotNull { ShareSheetState.target(it) as? Photo }
+        if (photos.isEmpty()) return
+        try {
+            when (id) {
+                ShareSheetState.ACTION_COPY -> {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    val clip = ClipData.newUri(context.contentResolver, "media", photos[0].uri)
+                    for (i in 1 until photos.size) clip.addItem(ClipData.Item(photos[i].uri))
+                    cm.setPrimaryClip(clip)
+                    android.widget.Toast.makeText(context, AppStrings.pick("Đã sao chép", "Copied"), android.widget.Toast.LENGTH_SHORT).show()
+                }
+                ShareSheetState.ACTION_WALLPAPER -> {
+                    val p = photos[0]
+                    if (p.isVideo) return
+                    val intent = Intent(Intent.ACTION_ATTACH_DATA)
+                        .setDataAndType(p.uri, "image/*")
+                        .putExtra("mimeType", "image/*")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    context.startActivity(
+                        Intent.createChooser(intent, AppStrings.pick("Dùng làm hình nền", "Use as Wallpaper"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
+        } catch (_: Throwable) {
+            android.widget.Toast.makeText(context, AppStrings.pick("Không thực hiện được", "Could not do that"), android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun send(context: Context, app: ShareApp, picks: Set<Int>) {
