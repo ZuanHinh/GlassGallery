@@ -132,7 +132,9 @@ class ViewerItem(
     val timeText: String,
     val isVideo: Boolean,
     /** A Motion Photo: holding it plays the short video that is inside the picture. */
-    val isMotion: Boolean = false
+    val isMotion: Boolean = false,
+    /** An iPhone Live Photo (a Motion Photo whose video is a separate file): shown as "LIVE". */
+    val isLive: Boolean = false
 )
 
 /** A video player the viewer can drive (the platform provides it). */
@@ -203,6 +205,8 @@ class ViewerRequest(
     val motion: suspend (Int) -> ViewerVideo? = { null },
     /** Short physical vibration, strength 0..100. */
     val haptic: (Float) -> Unit,
+    /** What the phone side needs to send photo i from the share sheet (its library entry). */
+    val shareTarget: (Int) -> Any? = { null },
     val details: suspend (Int) -> ViewerDetails? = { null },
     val caption: (Int) -> String = { "" },
     val saveCaption: (Int, String) -> Unit = { _, _ -> },
@@ -1650,10 +1654,10 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     .graphicsLayer { alpha = topAlpha * (1f - info) }
             ) {
                 GlassButton(Modifier.height(32.dp), onClick = { }, horizontalPadding = 10.dp) {
-                    Glyph(ViewerMotionPlayIcon, 18.dp)
+                    Glyph(if (curItem.isLive) ViewerLiveIcon else ViewerMotionPlayIcon, 18.dp)
                     Spacer(Modifier.width(5.dp))
                     BasicText(
-                        "Motion Photo",
+                        if (curItem.isLive) "LIVE" else "Motion Photo",
                         maxLines = 1,
                         style = TextStyle(fg, 13.sp, fontFamily = AppFonts.family(500), fontSynthesis = FontSynthesis.None)
                     )
@@ -1766,7 +1770,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                             ShareSheetState.show(
                                 req.count, index,
                                 { k -> if (k in 0 until req.count) req.item(k).let { ShareItem(bestImg(k), it.isVideo, aspectOf(k)) } else null },
-                                floatArrayOf(ocrTmp[0] + boxOrigin[0], ocrTmp[1] + boxOrigin[1], ocrTmp[2], ocrTmp[3], ocrTmp[4])
+                                floatArrayOf(ocrTmp[0] + boxOrigin[0], ocrTmp[1] + boxOrigin[1], ocrTmp[2], ocrTmp[3], ocrTmp[4]),
+                                req.shareTarget
                             )
                             val d = req.details(cur)
                             if (ShareSheetState.open) {

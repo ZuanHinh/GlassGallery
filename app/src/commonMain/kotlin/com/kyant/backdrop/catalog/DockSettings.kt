@@ -49,6 +49,7 @@ object DockSettings {
     const val DEFAULT_HOLD_DRAG_SPEED_V = 1800
     const val DEFAULT_DEBUG_HUD = 0
     const val DEFAULT_TOUCH_DOTS = 0
+    const val DEFAULT_HIDE_LIVE_VIDEO = 1
     const val DEFAULT_VIEWER_LINE_GAP_DP = 2
     const val DEFAULT_VIEWER_HAPTIC_DND_PERCENT = 70
     const val DEFAULT_VIEWER_TIME_INSET_DP = 0
@@ -67,6 +68,11 @@ object DockSettings {
     const val DEFAULT_SHARE_OPT_H = 40
     const val DEFAULT_SHARE_IMG_H = 300
     const val DEFAULT_SHARE_IMG_GAP = 8
+    const val DEFAULT_SHARE_APP_ICON = 60
+    const val DEFAULT_SHARE_APP_GAP = 8
+    const val DEFAULT_SHARE_APP_TOP = 16
+    const val DEFAULT_SHARE_APP_LABEL = 12
+    const val DEFAULT_SHARE_APP_CORNER = 22
     const val DEFAULT_SHARE_CHECK_ICON = 14
     const val DEFAULT_SHARE_CHECK_SIZE = 21
     const val DEFAULT_SHARE_CHECK_RING = 1
@@ -222,6 +228,9 @@ object DockSettings {
     /** Debug: a red dot follows every finger on the screen. */
     var touchDots by mutableFloatStateOf(0f)
 
+    /** Hide the short .MOV of an iPhone Live Photo from the grid (1 = hide). Read when the library loads. */
+    var hideLiveVideo by mutableFloatStateOf(1f)
+
     /** Corner radius of the month pill, in dp. */
     var pillRadiusDp by mutableFloatStateOf(DEFAULT_PILL_RADIUS_DP.toFloat())
 
@@ -340,6 +349,11 @@ object DockSettings {
     var shareOptH by mutableFloatStateOf(DEFAULT_SHARE_OPT_H.toFloat())
     var shareImgH by mutableFloatStateOf(DEFAULT_SHARE_IMG_H.toFloat())
     var shareImgGap by mutableFloatStateOf(DEFAULT_SHARE_IMG_GAP.toFloat())
+    var shareAppIcon by mutableFloatStateOf(DEFAULT_SHARE_APP_ICON.toFloat())
+    var shareAppGap by mutableFloatStateOf(DEFAULT_SHARE_APP_GAP.toFloat())
+    var shareAppTop by mutableFloatStateOf(DEFAULT_SHARE_APP_TOP.toFloat())
+    var shareAppLabel by mutableFloatStateOf(DEFAULT_SHARE_APP_LABEL.toFloat())
+    var shareAppCorner by mutableFloatStateOf(DEFAULT_SHARE_APP_CORNER.toFloat())
     var shareCheckIcon by mutableFloatStateOf(DEFAULT_SHARE_CHECK_ICON.toFloat())
     var shareCheckSize by mutableFloatStateOf(DEFAULT_SHARE_CHECK_SIZE.toFloat())
     var shareCheckRing by mutableFloatStateOf(DEFAULT_SHARE_CHECK_RING.toFloat())

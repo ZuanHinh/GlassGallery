@@ -609,6 +609,41 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SHARE_IMG_GAP, 0, 40, "dp"
         ),
         SettingSpec(
+            KEY_SHARE_APP_ICON,
+            AppStrings.pick("Cỡ biểu tượng ứng dụng chia sẻ", "Share app icon size"),
+            AppStrings.pick("cỡ app chia sẻ", "share app size"),
+            AppStrings.pick("Cạnh của biểu tượng mỗi ứng dụng trong hàng chia sẻ.", "Side of each app icon in the share row."),
+            DockSettings.DEFAULT_SHARE_APP_ICON, 36, 96, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_APP_GAP,
+            AppStrings.pick("Khoảng cách giữa các ứng dụng", "Gap between share apps"),
+            AppStrings.pick("cách app chia sẻ", "share app gap"),
+            AppStrings.pick("Khoảng trống giữa hai ứng dụng cạnh nhau.", "Space between neighbouring apps."),
+            DockSettings.DEFAULT_SHARE_APP_GAP, 0, 40, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_APP_TOP,
+            AppStrings.pick("Khoảng cách từ ảnh lớn tới hàng ứng dụng", "Gap from big photos to the apps"),
+            AppStrings.pick("cách xuống app", "apps below photos"),
+            AppStrings.pick("Khoảng trống giữa hàng ảnh lớn và hàng ứng dụng chia sẻ.", "Space between the big photos and the app row."),
+            DockSettings.DEFAULT_SHARE_APP_TOP, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_APP_LABEL,
+            AppStrings.pick("Cỡ chữ tên ứng dụng chia sẻ", "Share app name size"),
+            AppStrings.pick("cỡ tên app", "app name size"),
+            AppStrings.pick("Cỡ chữ tên dưới biểu tượng ứng dụng.", "Text size of the name under each app icon."),
+            DockSettings.DEFAULT_SHARE_APP_LABEL, 8, 18, "sp"
+        ),
+        SettingSpec(
+            KEY_SHARE_APP_CORNER,
+            AppStrings.pick("Bo góc biểu tượng ứng dụng chia sẻ", "Share app icon corner"),
+            AppStrings.pick("bo app chia sẻ", "app icon corner"),
+            AppStrings.pick("Độ bo góc theo phần trăm cạnh biểu tượng. Khoảng 22% giống iPhone, 50% là hình tròn.", "Corner as a share of the icon side. About 22% looks like iPhone, 50% is a circle."),
+            DockSettings.DEFAULT_SHARE_APP_CORNER, 0, 50, "%"
+        ),
+        SettingSpec(
             KEY_V_MID_W,
             AppStrings.pick("Độ dài thanh kính cụm giữa", "Middle glass bar length"),
             AppStrings.pick("dài cụm giữa", "middle length"),
@@ -656,6 +691,13 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("sáng dock tối", "dock dark"),
             AppStrings.pick("Độ sáng màu nền thanh dock ở giao diện tối, và khi ảnh trượt phía sau dock ở giao diện sáng.", "Dock background brightness in the dark theme, and when photos pass behind it in the light theme."),
             DockSettings.DEFAULT_DOCK_DARK_LEVEL, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_HIDE_LIVE_VIDEO,
+            AppStrings.pick("Ẩn video của Live Photo khỏi lưới", "Hide Live Photo clips from the grid"),
+            AppStrings.pick("ẩn video live", "hide live clips"),
+            AppStrings.pick("Ảnh Live Photo của iPhone gồm một ảnh và một video .MOV cùng tên. Bật để chỉ hiện ảnh, video đó vẫn phát khi giữ ảnh. Có tác dụng sau khi mở lại ứng dụng.", "An iPhone Live Photo is a picture plus a .MOV of the same name. On: only the picture shows, the clip still plays when you hold it. Takes effect after the app is reopened."),
+            DockSettings.DEFAULT_HIDE_LIVE_VIDEO, 0, 1, ""
         ),
         SettingSpec(
             KEY_TOUCH_DOTS,
@@ -1148,7 +1190,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Lưới ảnh", "Photo grid"),
             AppStrings.pick("Độ nhạy chụm, thời gian đổi lưới, kéo quá mép, khung tháng", "Pinch sensitivity, zoom time, overscroll, month pill"),
             listOf(
-                KEY_PINCH_SENSITIVITY, KEY_OVERSCROLL_SENSITIVITY, KEY_PILL_WEIGHT, KEY_PILL_RADIUS
+                KEY_PINCH_SENSITIVITY, KEY_OVERSCROLL_SENSITIVITY, KEY_PILL_WEIGHT, KEY_PILL_RADIUS, KEY_HIDE_LIVE_VIDEO
             )
         ),
         SettingsGroup(
@@ -1173,7 +1215,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1290,6 +1332,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_TOUCH_DOTS = "touch_dots"
+        const val KEY_HIDE_LIVE_VIDEO = "hide_live_video"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
         const val KEY_V_TIME_INSET = "viewer_time_inset_dp"
         const val KEY_V_TIME_Y = "viewer_time_offset_y_dp"
@@ -1307,6 +1350,11 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_SHARE_OPT_H = "share_opt_h"
         const val KEY_SHARE_IMG_H = "share_img_h"
         const val KEY_SHARE_IMG_GAP = "share_img_gap"
+        const val KEY_SHARE_APP_ICON = "share_app_icon"
+        const val KEY_SHARE_APP_GAP = "share_app_gap"
+        const val KEY_SHARE_APP_TOP = "share_app_top"
+        const val KEY_SHARE_APP_LABEL = "share_app_label"
+        const val KEY_SHARE_APP_CORNER = "share_app_corner"
         const val KEY_SHARE_CHECK_ICON = "share_check_icon"
         const val KEY_SHARE_CHECK_SIZE = "share_check_size"
         const val KEY_SHARE_CHECK_RING = "share_check_ring"

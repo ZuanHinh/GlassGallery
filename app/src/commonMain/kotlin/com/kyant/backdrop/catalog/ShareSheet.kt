@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -69,6 +72,9 @@ import kotlin.math.roundToInt
 
 class ShareItem(val image: ImageBitmap?, val isVideo: Boolean, val aspect: Float)
 
+/** An app the picked photos can be sent to: [id] is how the phone names it, [icon] is a full square. */
+class ShareApp(val id: String, val label: String, val icon: ImageBitmap?)
+
 /** What the share sheet shows and whether it is up. */
 object ShareSheetState {
     var open by mutableStateOf(false)
@@ -87,7 +93,17 @@ object ShareSheetState {
     /** Where the picture was on screen (x, y, w, h, corner radius, all px); null = it just appears. */
     var from: FloatArray? by mutableStateOf(null)
 
-    fun show(count: Int, start: Int, provider: (Int) -> ShareItem?, from: FloatArray? = null) {
+    /** The apps in the row under the pictures (filled in the background after the sheet opens). */
+    var apps: List<ShareApp> by mutableStateOf(emptyList())
+    /** Photo number -> whatever the phone side needs to send it (the library entry). */
+    var target: (Int) -> Any? = { null }
+    /** Set by the phone side: called when the sheet opens, with whether the shared item is a video. */
+    var onShow: (Boolean) -> Unit = { }
+    /** Set by the phone side: send the picked photos to this app. */
+    var onApp: (ShareApp, Set<Int>) -> Unit = { _, _ -> }
+
+    fun show(count: Int, start: Int, provider: (Int) -> ShareItem?, from: FloatArray? = null, target: (Int) -> Any? = { null }) {
+        this.target = target
         this.count = count
         this.start = start
         this.pos = start.toFloat()
@@ -98,6 +114,7 @@ object ShareSheetState {
         this.from = from
         backClose = false
         open = true
+        try { onShow(provider(start)?.isVideo == true) } catch (_: Throwable) { }
     }
 
     /** True while it closes after a back swipe / pull: it then uses the "release" curve. */
@@ -273,6 +290,50 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                                 style = TextStyle(fg, 17.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
                             )
                             Box(Modifier.padding(start = 6.dp)) { Ico(ViewerChevronIcon, 14.dp, fg.copy(alpha = 0.5f)) }
+                        }
+                    }
+                }
+                // The apps: rounded icons like iPhone, Quick Share first, the most used leading
+                val apps = ShareSheetState.apps
+                if (apps.isNotEmpty()) {
+                    val iconDp = DockSettings.shareAppIcon.dp
+                    Row(
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .padding(top = pad + closeSize * 2 + pad + DockSettings.shareImgH.dp + DockSettings.shareAppTop.dp)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = pad),
+                        horizontalArrangement = Arrangement.spacedBy(DockSettings.shareAppGap.dp)
+                    ) {
+                        for (a in apps) {
+                            Column(
+                                Modifier
+                                    .width(iconDp + 14.dp)
+                                    .pointerInput(a.id) {
+                                        detectTapGestures {
+                                            ShareSheetState.onApp(a, ShareSheetState.picked)
+                                            ShareSheetState.hide()
+                                        }
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                val im = a.icon
+                                val shape = RoundedCornerShape(iconDp * (DockSettings.shareAppCorner / 100f))
+                                if (im != null) Image(im, null, Modifier.size(iconDp).clip(shape), contentScale = ContentScale.Crop)
+                                else Box(Modifier.size(iconDp).clip(shape).background(fg.copy(alpha = 0.1f)))
+                                BasicText(
+                                    a.label,
+                                    maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                    style = TextStyle(
+                                        fg.copy(alpha = 0.8f), DockSettings.shareAppLabel.sp,
+                                        fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                )
+                            }
                         }
                     }
                 }

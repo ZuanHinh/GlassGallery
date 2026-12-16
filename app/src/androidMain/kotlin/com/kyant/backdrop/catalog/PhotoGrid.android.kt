@@ -730,10 +730,15 @@ private fun queryPhotos(context: Context): List<Photo> {
         MediaStore.Images.Media.DATE_TAKEN,
         MediaStore.Images.Media.DATE_ADDED,
         MediaStore.Images.Media.WIDTH,
-        MediaStore.Images.Media.HEIGHT
+        MediaStore.Images.Media.HEIGHT,
+        MediaStore.MediaColumns.DISPLAY_NAME,
+        MediaStore.Images.Media.BUCKET_ID
     )
     val sort = "${MediaStore.Images.Media.DATE_ADDED} ASC, ${MediaStore.Images.Media._ID} ASC"
     val result = ArrayList<Photo>()
+    // Live Photos (iPhone): a picture and a short .MOV of the same name in the same folder
+    val stillsByName = HashMap<String, Photo>()
+    val liveClips = ArrayList<Triple<String, Photo, Long>>()
     try {
         context.contentResolver.query(collection, projection, null, null, sort)?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
@@ -742,20 +747,29 @@ private fun queryPhotos(context: Context): List<Photo> {
             val addedCol = c.getColumnIndex(MediaStore.Images.Media.DATE_ADDED)
             val widthCol = c.getColumnIndex(MediaStore.Images.Media.WIDTH)
             val heightCol = c.getColumnIndex(MediaStore.Images.Media.HEIGHT)
+            val nameCol = c.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+            val bucketCol = c.getColumnIndex(MediaStore.Images.Media.BUCKET_ID)
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
-                result.add(
-                    Photo(
-                        id,
-                        ContentUris.withAppendedId(collection, id),
-                        if (orientationCol >= 0) c.getInt(orientationCol) else 0,
-                        // Date taken if known, otherwise the date it was added
-                        (if (takenCol >= 0) c.getLong(takenCol) else 0L).takeIf { it > 0 }
-                            ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L),
-                        if (widthCol >= 0) c.getInt(widthCol) else 0,
-                        if (heightCol >= 0) c.getInt(heightCol) else 0
-                    )
+                val still = Photo(
+                    id,
+                    ContentUris.withAppendedId(collection, id),
+                    if (orientationCol >= 0) c.getInt(orientationCol) else 0,
+                    // Date taken if known, otherwise the date it was added
+                    (if (takenCol >= 0) c.getLong(takenCol) else 0L).takeIf { it > 0 }
+                        ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L),
+                    if (widthCol >= 0) c.getInt(widthCol) else 0,
+                    if (heightCol >= 0) c.getInt(heightCol) else 0
                 )
+                result.add(still)
+                if (nameCol >= 0) {
+                    val name = c.getString(nameCol)
+                    val ext = name?.substringAfterLast('.', "")?.lowercase()
+                    if (name != null && (ext == "heic" || ext == "heif" || ext == "jpg" || ext == "jpeg")) {
+                        val bucket = if (bucketCol >= 0) c.getString(bucketCol) else ""
+                        stillsByName[bucket + "|" + name.substringBeforeLast('.').lowercase()] = still
+                    }
+                }
             }
         }
     } catch (_: Exception) {
@@ -769,6 +783,9 @@ private fun queryPhotos(context: Context): List<Photo> {
             add(MediaStore.Video.Media.DATE_ADDED)
             add(MediaStore.Video.Media.WIDTH)
             add(MediaStore.Video.Media.HEIGHT)
+            add(MediaStore.MediaColumns.DISPLAY_NAME)
+            add(MediaStore.Video.Media.BUCKET_ID)
+            add(MediaStore.Video.Media.DURATION)
             if (Build.VERSION.SDK_INT >= 30) add(MediaStore.MediaColumns.ORIENTATION)
         }.toTypedArray()
         context.contentResolver.query(vc, vp, null, null, null)?.use { c ->
@@ -778,24 +795,44 @@ private fun queryPhotos(context: Context): List<Photo> {
             val widthCol = c.getColumnIndex(MediaStore.Video.Media.WIDTH)
             val heightCol = c.getColumnIndex(MediaStore.Video.Media.HEIGHT)
             val orientationCol = c.getColumnIndex(MediaStore.MediaColumns.ORIENTATION)
+            val nameCol = c.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+            val bucketCol = c.getColumnIndex(MediaStore.Video.Media.BUCKET_ID)
+            val durCol = c.getColumnIndex(MediaStore.Video.Media.DURATION)
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
-                result.add(
-                    Photo(
-                        id,
-                        ContentUris.withAppendedId(vc, id),
-                        if (orientationCol >= 0) c.getInt(orientationCol) else 0,
-                        (if (takenCol >= 0) c.getLong(takenCol) else 0L).takeIf { it > 0 }
-                            ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L),
-                        if (widthCol >= 0) c.getInt(widthCol) else 0,
-                        if (heightCol >= 0) c.getInt(heightCol) else 0,
-                        true
-                    )
+                val clip = Photo(
+                    id,
+                    ContentUris.withAppendedId(vc, id),
+                    if (orientationCol >= 0) c.getInt(orientationCol) else 0,
+                    (if (takenCol >= 0) c.getLong(takenCol) else 0L).takeIf { it > 0 }
+                        ?: ((if (addedCol >= 0) c.getLong(addedCol) else 0L) * 1000L),
+                    if (widthCol >= 0) c.getInt(widthCol) else 0,
+                    if (heightCol >= 0) c.getInt(heightCol) else 0,
+                    true
                 )
+                result.add(clip)
+                if (nameCol >= 0) {
+                    val name = c.getString(nameCol)
+                    if (name != null && name.substringAfterLast('.', "").equals("mov", ignoreCase = true)) {
+                        val bucket = if (bucketCol >= 0) c.getString(bucketCol) else ""
+                        liveClips.add(Triple(bucket + "|" + name.substringBeforeLast('.').lowercase(), clip, if (durCol >= 0) c.getLong(durCol) else 0L))
+                    }
+                }
             }
         }
     } catch (_: Exception) {
     }
+    // Pair each short .MOV with the picture of the same name beside it
+    val pairs = HashMap<String, Photo>()
+    val pairedClips = HashSet<Photo>()
+    for ((key, clip, durMs) in liveClips) {
+        val still = stillsByName[key] ?: continue
+        if (durMs > 6000L) continue // a Live Photo clip is a few seconds long
+        pairs[captionKey(still)] = clip
+        pairedClips.add(clip)
+    }
+    LivePhotos.videoOf = pairs
+    if (DockSettings.hideLiveVideo > 0.5f && pairedClips.isNotEmpty()) result.removeAll(pairedClips)
     // Oldest to newest by the date the photo was taken (MediaStore's own order mixes years)
     result.sortWith(compareBy<Photo>({ it.dateMillis }, { it.id }))
     return result
@@ -1465,7 +1502,7 @@ actual fun PhotoGrid(
             startDim = dim,
             item = { i ->
                 val ph = photos[i.coerceIn(0, photos.size - 1)]
-                ViewerItem(ph.aspect, viewerDate(ph.dateMillis), viewerTime(ph.dateMillis), ph.isVideo, MotionPhotos.isMotion(context, ph))
+                ViewerItem(ph.aspect, viewerDate(ph.dateMillis), viewerTime(ph.dateMillis), ph.isVideo, MotionPhotos.isMotion(context, ph), MotionPhotos.isLive(ph))
             },
             image = { i ->
                 photos.getOrNull(i)?.let { cachedThumb(it.id, 0) ?: cachedThumb(it.id, lvl) ?: cachedThumb(it.id, 3) ?: cachedThumb(it.id, 2) ?: cachedThumb(it.id, 1) }
@@ -1497,11 +1534,10 @@ actual fun PhotoGrid(
             },
             video = { i -> photos.getOrNull(i)?.let { ph -> if (ph.isVideo) AndroidViewerVideo(context, ph.uri) else null } },
             motion = { i ->
-                photos.getOrNull(i)?.let { ph ->
-                    withContext(Dispatchers.IO) { MotionPhotos.extract(context, ph) }?.let { f -> AndroidViewerVideo(context, Uri.fromFile(f), muted = true) }
-                }
+                photos.getOrNull(i)?.let { ph -> withContext(Dispatchers.IO) { MotionPhotos.open(context, ph) } }
             },
             haptic = { s -> hapticTick(context, s) },
+            shareTarget = { i -> photos.getOrNull(i) },
             details = { i -> photos.getOrNull(i)?.let { ph -> withContext(Dispatchers.IO) { viewerDetails(context, ph) } } },
             caption = { i -> photos.getOrNull(i)?.let { captionPrefs(context).getString(captionKey(it), "") } ?: "" },
             mapImage = { la, lo, w, h -> withContext(Dispatchers.IO) { fetchMapImage(context, la, lo, w, h) } },
@@ -1600,7 +1636,7 @@ actual fun PhotoGrid(
                 val hi = holdIdx
                 ShareSheetState.show(photos.size, hi, { k ->
                     photos.getOrNull(k)?.let { pk -> ShareItem(cachedThumb(pk.id, 0) ?: cachedThumb(pk.id, 2), pk.isVideo, pk.aspect) }
-                })
+                }, null, { k -> photos.getOrNull(k) })
                 scope.launch {
                     val d = withContext(Dispatchers.IO) { viewerDetails(context, ph) }
                     if (ShareSheetState.open) {

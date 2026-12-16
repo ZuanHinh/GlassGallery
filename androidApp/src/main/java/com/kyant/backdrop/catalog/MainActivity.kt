@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
 
         // Pretendard (variable font): one file, any weight
         installAppFonts(this)
+        installShareApps(this)
 
         // The status bar icons follow the title colour
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
         ).toFloat()
         DockSettings.boldText = android.os.Build.VERSION.SDK_INT >= 31 && resources.configuration.fontWeightAdjustment > 0
         DockSettings.touchDots = prefs.getInt(SettingsActivity.KEY_TOUCH_DOTS, DockSettings.DEFAULT_TOUCH_DOTS).toFloat()
+        DockSettings.hideLiveVideo = prefs.getInt(SettingsActivity.KEY_HIDE_LIVE_VIDEO, DockSettings.DEFAULT_HIDE_LIVE_VIDEO).toFloat()
         DockSettings.pillRadiusDp = prefs.getInt(
             SettingsActivity.KEY_PILL_RADIUS, DockSettings.DEFAULT_PILL_RADIUS_DP
         ).toFloat()
@@ -234,6 +236,11 @@ class MainActivity : ComponentActivity() {
         DockSettings.shareOptH = prefs.getInt(SettingsActivity.KEY_SHARE_OPT_H, DockSettings.DEFAULT_SHARE_OPT_H).toFloat()
         DockSettings.shareImgH = prefs.getInt(SettingsActivity.KEY_SHARE_IMG_H, DockSettings.DEFAULT_SHARE_IMG_H).toFloat()
         DockSettings.shareImgGap = prefs.getInt(SettingsActivity.KEY_SHARE_IMG_GAP, DockSettings.DEFAULT_SHARE_IMG_GAP).toFloat()
+        DockSettings.shareAppIcon = prefs.getInt(SettingsActivity.KEY_SHARE_APP_ICON, DockSettings.DEFAULT_SHARE_APP_ICON).toFloat()
+        DockSettings.shareAppGap = prefs.getInt(SettingsActivity.KEY_SHARE_APP_GAP, DockSettings.DEFAULT_SHARE_APP_GAP).toFloat()
+        DockSettings.shareAppTop = prefs.getInt(SettingsActivity.KEY_SHARE_APP_TOP, DockSettings.DEFAULT_SHARE_APP_TOP).toFloat()
+        DockSettings.shareAppLabel = prefs.getInt(SettingsActivity.KEY_SHARE_APP_LABEL, DockSettings.DEFAULT_SHARE_APP_LABEL).toFloat()
+        DockSettings.shareAppCorner = prefs.getInt(SettingsActivity.KEY_SHARE_APP_CORNER, DockSettings.DEFAULT_SHARE_APP_CORNER).toFloat()
         DockSettings.viewerMidW = prefs.getInt(SettingsActivity.KEY_V_MID_W, DockSettings.DEFAULT_VIEWER_MID_W).toFloat()
         DockSettings.viewerMidH = DockSettings.DEFAULT_VIEWER_MID_H.toFloat()
         DockSettings.viewerPlayShiftDp = prefs.getInt(SettingsActivity.KEY_V_PLAY_SHIFT, DockSettings.DEFAULT_VIEWER_PLAY_SHIFT_DP).toFloat()
