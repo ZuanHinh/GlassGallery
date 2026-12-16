@@ -484,3 +484,41 @@ internal val ViewerMotionPlayIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+
+/** The Live Photo mark: a dashed outer ring, a ring and a dot. */
+internal val ViewerLiveIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerLiveIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        // Dashed outer ring: 12 short curved bars
+        val ro = 10.8
+        val ri = 9.4
+        fun pt(r: Double, deg: Double): String {
+            val a = Math.toRadians(deg)
+            return "${"%.3f".format(java.util.Locale.US, 12.0 + r * Math.cos(a))} ${"%.3f".format(java.util.Locale.US, 12.0 + r * Math.sin(a))}"
+        }
+        val d = StringBuilder()
+        for (i in 0 until 12) {
+            val a0 = i * 30.0 + 5.0
+            val a1 = i * 30.0 + 25.0
+            val am = (a0 + a1) / 2
+            d.append("M").append(pt(ro, a0))
+                .append(" L").append(pt(ro, am)).append(" L").append(pt(ro, a1))
+                .append(" L").append(pt(ri, a1)).append(" L").append(pt(ri, am)).append(" L").append(pt(ri, a0)).append("Z")
+        }
+        addPath(pathData = addPathNodes(d.toString()), fill = SolidColor(Color.Black))
+        // Middle ring
+        addPath(
+            pathData = addPathNodes("M12 5.2A6.8 6.8 0 1 0 12 18.8A6.8 6.8 0 1 0 12 5.2ZM12 6.6A5.4 5.4 0 1 1 12 17.4A5.4 5.4 0 1 1 12 6.6Z"),
+            fill = SolidColor(Color.Black),
+            pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+        )
+        // Dot
+        addPath(pathData = addPathNodes("M12 9.6A2.4 2.4 0 1 0 12 14.4A2.4 2.4 0 1 0 12 9.6Z"), fill = SolidColor(Color.Black))
+    }.build()
+}

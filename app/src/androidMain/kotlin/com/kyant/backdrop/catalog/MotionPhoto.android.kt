@@ -140,6 +140,17 @@ import java.util.concurrent.ConcurrentHashMap
 internal class MotionInfo(val start: Long, val length: Long)
 
 /**
+ * iPhone Live Photos: a picture (HEIC or JPEG) and a short .MOV of the same name in the same folder.
+ * [videoOf] maps a picture (by its caption key) to its clip; it is filled when the library is read.
+ */
+internal object LivePhotos {
+    @Volatile
+    var videoOf: Map<String, Photo> = emptyMap()
+
+    fun videoFor(p: Photo): Photo? = if (p.isVideo) null else videoOf[captionKey(p)]
+}
+
+/**
  * Motion Photos (Google Camera, Samsung and others) are a JPEG with a short mp4 video glued to the
  * end. The picture's XMP says so and says how long the video is.
  */
@@ -154,6 +165,7 @@ internal object MotionPhotos {
     fun isMotion(context: Context, p: Photo): Boolean {
         version.intValue // read: whoever asks is told again when something new is known
         if (p.isVideo) return false
+        if (LivePhotos.videoFor(p) != null) return true
         val key = captionKey(p)
         known[key]?.let { return it.start >= 0 }
         if (asked.add(key)) {
@@ -165,6 +177,31 @@ internal object MotionPhotos {
             }
         }
         return false
+    }
+
+    /** True for an iPhone Live Photo (its clip is a separate file). */
+    fun isLive(p: Photo): Boolean = LivePhotos.videoFor(p) != null
+
+    /** The silent video to play when the photo is held: the paired clip, or the one inside the file. */
+    fun open(context: Context, p: Photo): AndroidViewerVideo? {
+        LivePhotos.videoFor(p)?.let { return AndroidViewerVideo(context, it.uri, muted = true) }
+        return extract(context, p)?.let { f -> AndroidViewerVideo(context, Uri.fromFile(f), muted = true) }
+    }
+
+    /** The last 64 KB of the file as text (old Samsung Motion Photos list "MotionPhoto_Data" there). */
+    private fun tailText(context: Context, p: Photo, total: Long): String {
+        val n = minOf(total, 65536L).toInt()
+        return try {
+            context.contentResolver.openInputStream(p.uri)?.use { s ->
+                skipFully(s, total - n)
+                val b = ByteArray(n)
+                var k = 0
+                while (k < n) { val r = s.read(b, k, n - k); if (r <= 0) break; k += r }
+                String(b, 0, k, Charsets.ISO_8859_1)
+            } ?: ""
+        } catch (_: Throwable) {
+            ""
+        }
     }
 
     private fun skipFully(s: InputStream, n: Long) {
@@ -222,9 +259,14 @@ internal object MotionPhotos {
         } ?: return null
         val flagged = head.contains("MotionPhoto=\"1\"") || head.contains("MotionPhoto>1<") ||
             head.contains("MicroVideo=\"1\"") || head.contains("MicroVideo>1<")
-        if (!flagged) return null
         val total = cr.openAssetFileDescriptor(p.uri, "r")?.use { it.length } ?: return null
         if (total <= 0) return null
+        if (!flagged) {
+            // Older Samsung phones: no XMP, but the end of the file names the video ("MotionPhoto_Data")
+            if (!tailText(context, p, total).contains("MotionPhoto_Data")) return null
+            val at = scanForFtyp(context, p)
+            return if (at in 1 until total) MotionInfo(at, total - at) else null
+        }
         var length = -1L
         for (m in Regex("<Container:Item[^>]*>").findAll(head)) {
             val el = m.value
