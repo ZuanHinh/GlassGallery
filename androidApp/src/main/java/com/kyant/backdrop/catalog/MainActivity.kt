@@ -98,8 +98,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.topButtonDarkLevel = prefs.getInt(
             SettingsActivity.KEY_TOP_BUTTON_DARK_LEVEL, DockSettings.DEFAULT_TOP_BUTTON_DARK_LEVEL
         ).toFloat()
-        DockSettings.dockHighlightAngle = prefs.getInt(
-            SettingsActivity.KEY_DOCK_HL_ANGLE, DockSettings.DEFAULT_HIGHLIGHT_ANGLE
+        DockSettings.dockDarkRim = prefs.getInt(
+            SettingsActivity.KEY_DOCK_DARK_RIM, DockSettings.DEFAULT_DOCK_DARK_RIM
         ).toFloat()
         DockSettings.dockHighlightBrightness = prefs.getInt(
             SettingsActivity.KEY_DOCK_HL_BRIGHTNESS, DockSettings.DEFAULT_HIGHLIGHT_BRIGHTNESS
@@ -107,8 +107,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.dockRefractionPercent = prefs.getInt(
             SettingsActivity.KEY_DOCK_REFRACTION, DockSettings.DEFAULT_REFRACTION_PERCENT
         ).toFloat()
-        DockSettings.buttonHighlightAngle = prefs.getInt(
-            SettingsActivity.KEY_BTN_HL_ANGLE, DockSettings.DEFAULT_HIGHLIGHT_ANGLE
+        DockSettings.buttonDarkRim = prefs.getInt(
+            SettingsActivity.KEY_BTN_DARK_RIM, DockSettings.DEFAULT_BTN_DARK_RIM
         ).toFloat()
         DockSettings.buttonHighlightBrightness = prefs.getInt(
             SettingsActivity.KEY_BTN_HL_BRIGHTNESS, DockSettings.DEFAULT_HIGHLIGHT_BRIGHTNESS
@@ -287,7 +287,6 @@ class MainActivity : ComponentActivity() {
         DockSettings.holdDragResistPercent = prefs.getInt(SettingsActivity.KEY_HOLD_DRAG_RESIST, DockSettings.DEFAULT_HOLD_DRAG_RESIST_V).toFloat()
         DockSettings.holdDragSpeedDpS = prefs.getInt(SettingsActivity.KEY_HOLD_DRAG_SPEED, DockSettings.DEFAULT_HOLD_DRAG_SPEED_V).toFloat()
         DockSettings.holdMenuHlPercent = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_HL, DockSettings.DEFAULT_HOLD_MENU_HL_V).toFloat()
-        DockSettings.holdMenuAngle = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_ANGLE, DockSettings.DEFAULT_HOLD_MENU_ANGLE_V).toFloat()
         DockSettings.holdMenuRefractPercent = prefs.getInt(SettingsActivity.KEY_HOLD_MENU_REFRACT, DockSettings.DEFAULT_HOLD_MENU_REFRACT_V).toFloat()
         DockSettings.holdReturnMs = prefs.getInt(SettingsActivity.KEY_HOLD_RET_MS, DockSettings.DEFAULT_HOLD_RET_MS_V).toFloat()
         DockSettings.holdRetX1 = prefs.getInt(SettingsActivity.KEY_HOLD_RET_X1, DockSettings.DEFAULT_HOLD_RET_X1_V).toFloat()

@@ -51,6 +51,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.catalog.glassHighlight
+import com.kyant.backdrop.catalog.glassDarkRim
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
@@ -206,12 +207,8 @@ fun LiquidBottomTabs(
                         val r = DockSettings.dockRefractionPercent / 100f
                         lens(24f.dp.toPx() * r, 24f.dp.toPx() * r)
                     },
-                    highlight = {
-                        glassHighlight(
-                            DockSettings.dockHighlightAngle,
-                            DockSettings.dockHighlightBrightness / 100f
-                        )
-                    },
+                    highlight = { glassHighlight(DockSettings.dockHighlightBrightness / 100f) },
+                    darkHighlight = { glassDarkRim(DockSettings.dockDarkRim / 100f) },
                     layerBlock = {
                         val progress = dampedDragAnimation.pressProgress
                         val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
@@ -266,11 +263,11 @@ fun LiquidBottomTabs(
                         },
                         highlight = {
                             val progress = dampedDragAnimation.pressProgress
-                            glassHighlight(
-                                DockSettings.dockHighlightAngle,
-                                DockSettings.dockHighlightBrightness / 100f,
-                                progress
-                            )
+                            glassHighlight(DockSettings.dockHighlightBrightness / 100f, progress)
+                        },
+                        darkHighlight = {
+                            val progress = dampedDragAnimation.pressProgress
+                            glassDarkRim(DockSettings.dockDarkRim / 100f, progress)
                         },
                         onDrawSurface = {
                             drawRect(thumbContainerNow())
@@ -317,15 +314,11 @@ fun LiquidBottomTabs(
                     },
                     highlight = {
                         val progress = dampedDragAnimation.pressProgress
-                        glassHighlight(
-                            DockSettings.dockHighlightAngle,
-                            DockSettings.dockHighlightBrightness / 100f,
-                            progress
-                        )
+                        glassHighlight(DockSettings.dockHighlightBrightness / 100f, progress)
                     },
-                    shadow = {
+                    darkHighlight = {
                         val progress = dampedDragAnimation.pressProgress
-                        Shadow(alpha = progress)
+                        glassDarkRim(DockSettings.dockDarkRim / 100f, progress)
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress

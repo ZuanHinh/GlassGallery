@@ -68,7 +68,9 @@ fun SettingsScreen(
     onChange: (SettingSpec, Int) -> Unit,
     licenses: List<LicenseEntry>,
     groups: List<SettingsGroup>,
-    nav: SettingsNav
+    nav: SettingsNav,
+    presets: List<GlassPreset> = emptyList(),
+    presetKey: String = ""
 ) {
     val dark = isSystemInDarkTheme()
     val background = if (dark) Color(0xFF121212) else Color.White
@@ -82,6 +84,37 @@ fun SettingsScreen(
     }
     val bold = AppFonts.family(700)
     val regular = AppFonts.family(400)
+
+    // The value a setting returns to: the active Liquid Glass look if it defines one, else the built-in default
+    fun resetTarget(spec: SettingSpec): Int {
+        val preset = presets.getOrNull(values[presetKey] ?: 0)
+        return (preset?.values?.get(spec.key) ?: spec.default).coerceIn(spec.min, spec.max)
+    }
+    fun resetOne(spec: SettingSpec) {
+        val n = resetTarget(spec)
+        if (values[spec.key] != n) {
+            values[spec.key] = n
+            onChange(spec, n)
+        }
+    }
+    fun resetKeys(keys: List<String>) {
+        keys.forEach { k -> specs.firstOrNull { it.key == k }?.let { resetOne(it) } }
+    }
+    fun applyPreset(index: Int) {
+        val preset = presets.getOrNull(index) ?: return
+        specs.firstOrNull { it.key == presetKey }?.let {
+            values[it.key] = index
+            onChange(it, index)
+        }
+        // Every key any look touches: a look that doesn't set one returns it to its built-in default
+        presets.flatMap { it.values.keys }.distinct().forEach { k ->
+            specs.firstOrNull { it.key == k }?.let { s ->
+                val n = (preset.values[k] ?: s.default).coerceIn(s.min, s.max)
+                values[k] = n
+                onChange(s, n)
+            }
+        }
+    }
 
     val rowColor = if (dark) Color(0xFF444444) else Color(0xFFE9E9EE)
     val chevronColor = if (dark) Color(0xFF9A9A9A) else Color(0xFFB0B0B5)
@@ -103,7 +136,7 @@ fun SettingsScreen(
                             style = TextStyle(textColor, 24.sp, fontFamily = bold)
                         )
                         BasicText(
-                            AppStrings.pick("Số liệu hiện tại: ", "Current values: ") + specs.joinToString(", ") {
+                            AppStrings.pick("Số liệu hiện tại: ", "Current values: ") + specs.filter { !it.key.startsWith("glass_") }.joinToString(", ") {
                                 "${it.short} ${values[it.key]}${it.unit}"
                             },
                             modifier = Modifier.padding(top = 12.dp),
@@ -124,6 +157,18 @@ fun SettingsScreen(
                                 )
                             }
                         }
+
+                        BasicText(
+                            AppStrings.pick("Đặt lại tất cả cài đặt", "Reset all settings"),
+                            modifier = Modifier
+                                .padding(top = 24.dp)
+                                .clickable {
+                                    // back to the first look, then every setting to that look's value
+                                    specs.firstOrNull { it.key == presetKey }?.let { resetOne(it) }
+                                    resetKeys(specs.map { it.key })
+                                },
+                            style = TextStyle(accent, 17.sp, fontFamily = regular)
+                        )
 
                         // Licences: one rounded row that opens its own page
                         Box(Modifier.padding(top = 40.dp)) {
@@ -161,6 +206,46 @@ fun SettingsScreen(
                             modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
                             style = TextStyle(textColor, 28.sp, fontFamily = bold)
                         )
+                        if (g?.profilePicker == true && presets.isNotEmpty()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                val active = values[presetKey] ?: 0
+                                presets.forEachIndexed { pi, preset ->
+                                    val on = pi == active
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(if (on) accent else rowColor)
+                                            .clickable { applyPreset(pi) }
+                                            .padding(vertical = 14.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        BasicText(
+                                            preset.name,
+                                            style = TextStyle(if (on) Color.White else textColor, 17.sp, fontFamily = bold)
+                                        )
+                                    }
+                                }
+                            }
+                            BasicText(
+                                AppStrings.pick(
+                                    "Chọn kiểu sẽ ghi các giá trị của kiểu đó vào những thanh bên dưới. Bạn vẫn chỉnh từng thanh được, và \"Đặt lại\" đưa về giá trị của kiểu đang chọn.",
+                                    "Picking a look writes its values into the sliders below. You can still change each one, and \"Reset\" returns it to the picked look's value."
+                                ),
+                                modifier = Modifier.padding(top = 10.dp).alpha(0.7f),
+                                style = TextStyle(textColor, 13.sp, fontFamily = regular)
+                            )
+                        }
+                        if (g != null && g.keys.isNotEmpty()) {
+                            BasicText(
+                                AppStrings.pick("Đặt lại cả nhóm này", "Reset this whole group"),
+                                modifier = Modifier.padding(top = 14.dp).clickable { resetKeys(g.keys) },
+                                style = TextStyle(accent, 16.sp, fontFamily = regular)
+                            )
+                        }
                         if (g?.curveKeys != null) {
                             val ks = g.curveKeys.mapNotNull { k -> specs.firstOrNull { it.key == k } }
                             if (ks.size == 4) {
@@ -187,10 +272,19 @@ fun SettingsScreen(
                             modifier = Modifier.padding(end = 12.dp),
                             style = TextStyle(textColor, 18.sp, fontFamily = bold)
                         )
-                        BasicText(
-                            if (spec.min == 0 && spec.max == 1) AppStrings.pick(if (current == 1) "Bật" else "Tắt", if (current == 1) "On" else "Off") else "$current${spec.unit}",
-                            style = TextStyle(accent, 16.sp, fontFamily = regular)
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            if (current != resetTarget(spec)) {
+                                BasicText(
+                                    AppStrings.pick("Đặt lại", "Reset"),
+                                    modifier = Modifier.clickable { resetOne(spec) },
+                                    style = TextStyle(accent, 16.sp, fontFamily = bold)
+                                )
+                            }
+                            BasicText(
+                                if (spec.min == 0 && spec.max == 1) AppStrings.pick(if (current == 1) "Bật" else "Tắt", if (current == 1) "On" else "Off") else "$current${spec.unit}",
+                                style = TextStyle(accent, 16.sp, fontFamily = regular)
+                            )
+                        }
                     }
                     if (spec.min == 0 && spec.max == 1) {
                         val on = current == 1
@@ -231,7 +325,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp)
                     )
                     BasicText(
-                        "${spec.hint} ${AppStrings.pick("Mặc định", "Default")}: ${spec.default}${spec.unit}.",
+                        "${spec.hint} ${AppStrings.pick("Mặc định", "Default")}: ${resetTarget(spec)}${spec.unit}.",
                         modifier = Modifier.alpha(0.7f),
                         style = TextStyle(textColor, 13.sp, fontFamily = regular)
                     )

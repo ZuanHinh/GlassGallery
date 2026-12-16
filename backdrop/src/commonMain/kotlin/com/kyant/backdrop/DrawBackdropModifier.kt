@@ -85,14 +85,15 @@ fun Modifier.drawBackdrop(
     shape: () -> Shape,
     effects: BackdropEffectScope.() -> Unit,
     highlight: (() -> Highlight?)? = DefaultHighlight,
-    shadow: (() -> Shadow?)? = DefaultShadow,
+    shadow: (() -> Shadow?)? = null,
     innerShadow: (() -> InnerShadow?)? = null,
     layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
     exportedBackdrop: LayerBackdrop? = null,
     onDrawBehind: (DrawScope.() -> Unit)? = null,
     onDrawBackdrop: DrawScope.(drawBackdrop: DrawScope.() -> Unit) -> Unit = DefaultOnDrawBackdrop,
     onDrawSurface: (DrawScope.() -> Unit)? = null,
-    onDrawFront: (DrawScope.() -> Unit)? = null
+    onDrawFront: (DrawScope.() -> Unit)? = null,
+    darkHighlight: (() -> Highlight?)? = null
 ): Modifier {
     val shapeProvider = ShapeProvider(shape)
     return this
@@ -128,6 +129,16 @@ fun Modifier.drawBackdrop(
                 HighlightElement(
                     shapeProvider = shapeProvider,
                     highlight = highlight
+                )
+            } else {
+                Modifier
+            }
+        )
+        .then(
+            if (darkHighlight != null) {
+                HighlightElement(
+                    shapeProvider = shapeProvider,
+                    highlight = darkHighlight
                 )
             } else {
                 Modifier

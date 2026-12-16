@@ -119,7 +119,8 @@ fun HoldMenu(backdrop: Backdrop, modifier: Modifier, hover: () -> Int) {
                 blur(DockSettings.holdMenuBlurDp.dp.toPx())
                 lens(10.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f, 20.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f)
             },
-            highlight = { glassHighlight(DockSettings.holdMenuAngle, DockSettings.holdMenuHlPercent / 100f) },
+            highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f) },
+            darkHighlight = { glassDarkRim(DockSettings.buttonDarkRim / 100f) },
             onDrawSurface = { drawRect(surface) }
         )
     ) {

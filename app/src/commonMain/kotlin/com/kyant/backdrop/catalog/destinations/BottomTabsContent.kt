@@ -352,7 +352,6 @@ private fun BottomTabsContentInner() {
             secondHorizontalPadding = if (selectedTabIndex == 0) (16f * btnScale).dp else 0f.dp,
             surfaceColor = topButtonSurface,
             blurDp = DockSettings.topButtonBlurDp,
-            highlightAngle = DockSettings.buttonHighlightAngle,
             highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
             refraction = DockSettings.buttonRefractionPercent / 100f,
             dampingRatio = DockSettings.buttonDampingRatio,
@@ -518,7 +517,6 @@ private fun BottomTabsContentInner() {
             dampingRatio = DockSettings.buttonDampingRatio,
             dragLimit = DockSettings.buttonDragLimitDp.dp,
             blurDp = DockSettings.searchBlurDp,
-            highlightAngle = DockSettings.buttonHighlightAngle,
             highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
             refraction = DockSettings.buttonRefractionPercent / 100f
         ) {

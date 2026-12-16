@@ -34,5 +34,10 @@ class SettingsGroup(
     /** x1, y1, x2, y2 keys: shown as a square pad with two draggable handles instead of sliders */
     val curveKeys: List<String>? = null,
     /** Several named curve pads on one page: (title, x1 y1 x2 y2 keys) */
-    val curveSets: List<Pair<String, List<String>>> = emptyList()
+    val curveSets: List<Pair<String, List<String>>> = emptyList(),
+    /** Show the Liquid Glass profile picker (iOS 26 / iOS 27) at the top of the page */
+    val profilePicker: Boolean = false
 )
+
+/** A named look: choosing it writes these values. */
+class GlassPreset(val name: String, val values: Map<String, Int>)

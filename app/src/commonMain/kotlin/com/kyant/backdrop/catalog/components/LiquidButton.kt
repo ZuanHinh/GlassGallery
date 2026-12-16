@@ -30,6 +30,8 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.catalog.glassHighlight
+import com.kyant.backdrop.catalog.glassDarkRim
+import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.shapes.Capsule
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -47,8 +49,8 @@ fun LiquidButton(
     surfaceColor: Color = Color.Unspecified,
     blurDp: Float = 2f,
     horizontalPadding: Dp = 16f.dp,
-    highlightAngle: Float = 45f,
     highlightBrightness: Float = 1f,
+    highlightDark: Float = DockSettings.buttonDarkRim / 100f,
     refraction: Float = 1f,
     /** 0 = normal style, 1 = dark style (light mode while photos pass behind the dock). */
     darkProgress: () -> Float = { 0f },
@@ -82,7 +84,8 @@ fun LiquidButton(
                     if (blurDp > 0f) blur(blurDp.dp.toPx())
                     lens(12f.dp.toPx() * refraction, 24f.dp.toPx() * refraction)
                 },
-                highlight = { glassHighlight(highlightAngle, highlightBrightness) },
+                highlight = { glassHighlight(highlightBrightness) },
+                darkHighlight = { glassDarkRim(highlightDark) },
                 layerBlock = if (isInteractive) {
                     {
                         val width = size.width

@@ -833,13 +833,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HOLD_MENU_HL_V, 0, 200, "%"
         ),
         SettingSpec(
-            KEY_HOLD_MENU_ANGLE,
-            AppStrings.pick("Góc viền sáng bảng", "Menu rim angle"),
-            AppStrings.pick("góc viền bảng", "menu angle"),
-            AppStrings.pick("0–360°. 45 = chéo (mặc định), 90 / 270 = dọc, 0 / 180 = ngang.", "0–360°. 45 = diagonal (default), 90 / 270 = vertical, 0 / 180 = horizontal."),
-            DockSettings.DEFAULT_HOLD_MENU_ANGLE_V, 0, 360, "°"
-        ),
-        SettingSpec(
             KEY_HOLD_MENU_REFRACT,
             AppStrings.pick("Khúc xạ bảng tùy chọn", "Menu refraction"),
             AppStrings.pick("khúc xạ bảng", "menu refraction"),
@@ -917,13 +910,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SEARCH_BLUR_DP, 0, 30, "dp"
         ),
         SettingSpec(
-            KEY_DOCK_HL_ANGLE,
-            AppStrings.pick("Góc viền sáng – thanh dock", "Rim light angle – Dock"),
-            AppStrings.pick("góc sáng dock", "dock angle"),
-            AppStrings.pick("0–360°. 45 = chéo (mặc định), 90 hoặc 270 = dọc (trên/dưới), 0 hoặc 180 = ngang.", "0–360°. 45 = diagonal (default), 90 or 270 = vertical (top/bottom), 0 or 180 = horizontal."),
-            DockSettings.DEFAULT_HIGHLIGHT_ANGLE, 0, 360, "°"
-        ),
-        SettingSpec(
             KEY_DOCK_HL_BRIGHTNESS,
             AppStrings.pick("Độ sáng viền sáng – thanh dock", "Rim light brightness – Dock"),
             AppStrings.pick("độ sáng dock", "dock bright"),
@@ -931,18 +917,32 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HIGHLIGHT_BRIGHTNESS, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_DOCK_DARK_RIM,
+            AppStrings.pick("Độ đen viền đen – thanh dock", "Dark rim strength – Dock"),
+            AppStrings.pick("viền đen dock", "dock dark rim"),
+            AppStrings.pick("Viền đen ở hai cạnh trái và phải (góc 180°). 0 = tắt. Máy Android 12 trở xuống không có viền đen.", "Dark rim on the left and right edges (180°). 0 = off. Not shown on Android 12 and below."),
+            DockSettings.DEFAULT_DOCK_DARK_RIM, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_BTN_DARK_RIM,
+            AppStrings.pick("Độ đen viền đen – nút kính", "Dark rim strength – Glass buttons"),
+            AppStrings.pick("viền đen nút", "btn dark rim"),
+            AppStrings.pick("Viền đen ở hai cạnh trái và phải của nút tìm kiếm, nút cạnh tiêu đề, nút trong trình xem, bảng chia sẻ và bảng ấn giữ. 0 = tắt.", "Dark rim on the left and right edges of the search button, title buttons, viewer buttons, share sheet and hold menu. 0 = off."),
+            DockSettings.DEFAULT_BTN_DARK_RIM, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_GLASS_PROFILE,
+            "Liquid Glass profile",
+            "glass profile",
+            "",
+            0, 0, 1, ""
+        ),
+        SettingSpec(
             KEY_DOCK_REFRACTION,
             AppStrings.pick("Độ khúc xạ – thanh dock", "Refraction strength – Dock"),
             AppStrings.pick("khúc xạ dock", "dock refraction"),
             AppStrings.pick("100% = như hiện tại. 0 = không khúc xạ, 200 = mạnh gấp đôi.", "100% = current look. 0 = none, 200 = twice as strong."),
             DockSettings.DEFAULT_REFRACTION_PERCENT, 0, 200, "%"
-        ),
-        SettingSpec(
-            KEY_BTN_HL_ANGLE,
-            AppStrings.pick("Góc viền sáng – nút (tìm kiếm + cạnh tiêu đề)", "Rim light angle – Buttons (search + next to title)"),
-            AppStrings.pick("góc sáng nút", "btn angle"),
-            AppStrings.pick("0–360°. 45 = chéo (mặc định), 90 hoặc 270 = dọc (trên/dưới), 0 hoặc 180 = ngang.", "0–360°. 45 = diagonal (default), 90 or 270 = vertical (top/bottom), 0 or 180 = horizontal."),
-            DockSettings.DEFAULT_HIGHLIGHT_ANGLE, 0, 360, "°"
         ),
         SettingSpec(
             KEY_BTN_HL_BRIGHTNESS,
@@ -1199,7 +1199,31 @@ class SettingsActivity : ComponentActivity() {
         )
     }
 
+
+    /** Liquid Glass looks. Choosing one writes these values; each can still be changed or reset by hand. */
+    private fun buildPresets() = listOf(
+        // iOS 26 = the built-in defaults, so it sets nothing itself
+        GlassPreset("iOS 26", emptyMap()),
+        GlassPreset(
+            "iOS 27",
+            mapOf(
+                KEY_DOCK_HL_BRIGHTNESS to 70, KEY_DOCK_DARK_RIM to 55,
+                KEY_BTN_HL_BRIGHTNESS to 70, KEY_BTN_DARK_RIM to 55,
+                KEY_VIEWER_HIGHLIGHT to 70, KEY_HOLD_MENU_HL to 70,
+                KEY_DOCK_REFRACTION to 70, KEY_BTN_REFRACTION to 70,
+                KEY_VIEWER_REFRACTION to 70, KEY_HOLD_MENU_REFRACT to 70
+            )
+        )
+    )
+
     private fun buildGroups() = listOf(
+        SettingsGroup(
+            AppStrings.pick("Liquid Glass", "Liquid Glass"),
+            AppStrings.pick("Chọn kiểu iOS 26 hoặc iOS 27, chỉnh viền sáng, viền đen, khúc xạ", "Pick the iOS 26 or iOS 27 look, tune light rim, dark rim and refraction"),
+            listOf(KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
+                KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
+            profilePicker = true
+        ),
         SettingsGroup(
             AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
             AppStrings.pick("Mỗi animation có một đường cong riêng: trình xem ảnh, ấn giữ, tiêu đề, dock, thanh cuộn", "Every animation has its own curve: viewer, hold, header, dock, scroll bar"),
@@ -1211,7 +1235,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
             listOf(
                 KEY_DOCK_TRANSPARENCY, KEY_V_DOCK_LIGHT, KEY_V_DOCK_DARK, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE,
-                KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_ANGLE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_REFRACTION
+                KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_DOCK_REFRACTION
             )
         ),
         SettingsGroup(
@@ -1224,7 +1248,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Nút tìm kiếm và 2 nút cạnh tiêu đề", "Search button and the two title buttons"),
             listOf(
                 KEY_SEARCH_TRANSPARENCY, KEY_SEARCH_LIGHT_LEVEL, KEY_SEARCH_DARK_LEVEL, KEY_SEARCH_BLUR, KEY_TOP_BUTTON_TRANSPARENCY, KEY_TOP_BUTTON_BLUR,
-                KEY_TOP_BUTTON_LIGHT_LEVEL, KEY_TOP_BUTTON_DARK_LEVEL, KEY_BTN_HL_ANGLE, KEY_BTN_HL_BRIGHTNESS,
+                KEY_TOP_BUTTON_LIGHT_LEVEL, KEY_TOP_BUTTON_DARK_LEVEL, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM,
                 KEY_BTN_REFRACTION, KEY_BUTTON_DRAG_LIMIT, KEY_BUTTON_BOUNCE
             )
         ),
@@ -1240,7 +1264,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ phóng to, độ tối xung quanh, rung, thời gian giữ, bo góc", "Zoom, dimming, shake, press time, corner radius"),
             listOf(KEY_HOLD_SCALE, KEY_HOLD_MARGIN, KEY_HOLD_DIM, KEY_HOLD_MS, KEY_HOLD_RADIUS,
                 KEY_HOLD_MENU_BLUR, KEY_HOLD_MENU_LIGHT, KEY_HOLD_MENU_DARK, KEY_HOLD_DRAG_RESIST, KEY_HOLD_DRAG_SPEED,
-                KEY_HOLD_MENU_HL, KEY_HOLD_MENU_ANGLE, KEY_HOLD_MENU_REFRACT)
+                KEY_HOLD_MENU_HL, KEY_HOLD_MENU_REFRACT)
         ),
         SettingsGroup(
             AppStrings.pick("Trình xem ảnh", "Photo viewer"),
@@ -1337,6 +1361,8 @@ class SettingsActivity : ComponentActivity() {
                 onChange = { spec, value -> prefs.edit().putInt(spec.key, value).apply() },
                 licenses = licenses,
                 groups = buildGroups(),
+                presets = buildPresets(),
+                presetKey = KEY_GLASS_PROFILE,
                 nav = nav
             )
         }
@@ -1351,16 +1377,16 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_LABEL_SIZE = "label_size_sp"
         const val KEY_HEADER_BLUR = "header_blur_dp"
         const val KEY_SUBTITLE_SIZE = "subtitle_size_sp"
-        const val KEY_DOCK_HL_ANGLE = "dock_hl_angle"
+        const val KEY_DOCK_DARK_RIM = "dock_dark_rim"
+        const val KEY_BTN_DARK_RIM = "btn_dark_rim"
+        const val KEY_GLASS_PROFILE = "glass_profile"
         const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"
         const val KEY_DOCK_REFRACTION = "dock_refraction"
-        const val KEY_BTN_HL_ANGLE = "btn_hl_angle"
         const val KEY_BTN_HL_BRIGHTNESS = "btn_hl_brightness"
         const val KEY_BTN_REFRACTION = "btn_refraction"
         const val KEY_PILL_WEIGHT = "pill_weight"
         const val KEY_TAB_FADE = "tab_fade_percent"
         const val KEY_HOLD_MENU_HL = "hold_menu_hl"
-        const val KEY_HOLD_MENU_ANGLE = "hold_menu_angle"
         const val KEY_HOLD_MENU_REFRACT = "hold_menu_refract"
         const val KEY_HOLD_RET_MS = "hold_ret_ms"
         const val KEY_HOLD_RET_X1 = "hold_ret_x1"

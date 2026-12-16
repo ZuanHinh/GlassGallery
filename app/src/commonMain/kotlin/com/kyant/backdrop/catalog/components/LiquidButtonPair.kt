@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.catalog.glassHighlight
+import com.kyant.backdrop.catalog.glassDarkRim
+import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -74,8 +76,8 @@ fun LiquidButtonPair(
     secondHorizontalPadding: Dp = 0.dp,
     surfaceColor: Color = Color.Unspecified,
     blurDp: Float = 2f,
-    highlightAngle: Float = 45f,
     highlightBrightness: Float = 1f,
+    highlightDark: Float = DockSettings.buttonDarkRim / 100f,
     refraction: Float = 1f,
     /** Spring damping on release: 0.5 = original bounce, 1 = none. */
     dampingRatio: Float = 0.5f,
@@ -130,7 +132,8 @@ fun LiquidButtonPair(
                         }
                     }
                 },
-                highlight = { glassHighlight(highlightAngle, highlightBrightness) },
+                highlight = { glassHighlight(highlightBrightness) },
+                darkHighlight = { glassDarkRim(highlightDark) },
                 onDrawSurface = {
                     if (surfaceColor.isSpecified) drawRect(surfaceColor)
                     if (needsVeil) {

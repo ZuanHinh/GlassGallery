@@ -840,7 +840,6 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             surfaceColor = tint ?: surface,
             blurDp = DockSettings.viewerBlurDp,
             horizontalPadding = horizontalPadding,
-            highlightAngle = DockSettings.buttonHighlightAngle,
             highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
             refraction = DockSettings.viewerRefractionPercent / 100f,
             dampingRatio = DockSettings.buttonDampingRatio,

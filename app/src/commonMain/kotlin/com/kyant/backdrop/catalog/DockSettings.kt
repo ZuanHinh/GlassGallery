@@ -24,7 +24,8 @@ object DockSettings {
     const val DEFAULT_PILL_RADIUS_DP = 10
     /** Month pill background opacity: fixed at 85%. */
     const val PILL_OPACITY = 0.85f
-    const val DEFAULT_HIGHLIGHT_ANGLE = 45
+    const val DEFAULT_DOCK_DARK_RIM = 35
+    const val DEFAULT_BTN_DARK_RIM = 35
     const val DEFAULT_HIGHLIGHT_BRIGHTNESS = 100
     const val DEFAULT_REFRACTION_PERCENT = 100
     const val DEFAULT_PILL_WEIGHT = 500
@@ -35,7 +36,6 @@ object DockSettings {
     const val DEFAULT_HOLD_SHAKE_PERCENT = 100
     const val DEFAULT_HOLD_MS = 400
     const val DEFAULT_HOLD_MENU_HL_V = 100
-    const val DEFAULT_HOLD_MENU_ANGLE_V = 45
     const val DEFAULT_HOLD_MENU_REFRACT_V = 100
     const val DEFAULT_HOLD_RET_MS_V = 450
     const val DEFAULT_HOLD_RET_X1_V = 20
@@ -240,8 +240,8 @@ object DockSettings {
     /** Corner radius of the month pill, in dp. */
     var pillRadiusDp by mutableFloatStateOf(DEFAULT_PILL_RADIUS_DP.toFloat())
 
-    /** Dock: direction of the rim light in degrees. */
-    var dockHighlightAngle by mutableFloatStateOf(DEFAULT_HIGHLIGHT_ANGLE.toFloat())
+    /** Dock: dark rim strength, percent. */
+    var dockDarkRim by mutableFloatStateOf(DEFAULT_DOCK_DARK_RIM.toFloat())
 
     /** Dock: rim light brightness, percent (100 = default). */
     var dockHighlightBrightness by mutableFloatStateOf(DEFAULT_HIGHLIGHT_BRIGHTNESS.toFloat())
@@ -249,8 +249,8 @@ object DockSettings {
     /** Dock: refraction strength, percent (100 = default). */
     var dockRefractionPercent by mutableFloatStateOf(DEFAULT_REFRACTION_PERCENT.toFloat())
 
-    /** Buttons (search, and the two next to the title): rim light direction. */
-    var buttonHighlightAngle by mutableFloatStateOf(DEFAULT_HIGHLIGHT_ANGLE.toFloat())
+    /** Buttons (search, title buttons, viewer, share sheet, menu): dark rim strength, percent. */
+    var buttonDarkRim by mutableFloatStateOf(DEFAULT_BTN_DARK_RIM.toFloat())
 
     /** Buttons: rim light brightness, percent. */
     var buttonHighlightBrightness by mutableFloatStateOf(DEFAULT_HIGHLIGHT_BRIGHTNESS.toFloat())
@@ -412,7 +412,6 @@ object DockSettings {
     var holdDragResistPercent by mutableFloatStateOf(DEFAULT_HOLD_DRAG_RESIST_V.toFloat())
     var holdDragSpeedDpS by mutableFloatStateOf(DEFAULT_HOLD_DRAG_SPEED_V.toFloat())
     var holdMenuHlPercent by mutableFloatStateOf(DEFAULT_HOLD_MENU_HL_V.toFloat())
-    var holdMenuAngle by mutableFloatStateOf(DEFAULT_HOLD_MENU_ANGLE_V.toFloat())
     var holdMenuRefractPercent by mutableFloatStateOf(DEFAULT_HOLD_MENU_REFRACT_V.toFloat())
     var holdReturnMs by mutableFloatStateOf(DEFAULT_HOLD_RET_MS_V.toFloat())
     var holdRetX1 by mutableFloatStateOf(DEFAULT_HOLD_RET_X1_V.toFloat())

@@ -1,17 +1,38 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.highlight.HighlightStyle
+import com.kyant.backdrop.isRuntimeShaderSupported
 
-/**
- * Rim light of the glass. [angle] is the direction the light comes from (45 = diagonal,
- * 90 = vertical, 0 = horizontal), [brightness] 0..1 scales how bright it is.
- */
-fun glassHighlight(angle: Float, brightness: Float, alpha: Float = 1f): Highlight = Highlight(
+/** Liquid Glass 2.0: the light rim always sits at 90 degrees (top and bottom edges). */
+const val GLASS_LIGHT_ANGLE = 90f
+
+/** ...and the dark rim at 180 degrees (left and right edges). */
+const val GLASS_DARK_ANGLE = 180f
+
+/** Light rim of the glass; [brightness] 0..1 scales how bright it is. */
+fun glassHighlight(brightness: Float, alpha: Float = 1f): Highlight = Highlight(
     alpha = alpha,
     style = HighlightStyle.Default(
         color = Color.White.copy(alpha = (0.5f * brightness).coerceIn(0f, 1f)),
-        angle = angle
+        angle = GLASS_LIGHT_ANGLE
     )
 )
+
+/**
+ * Dark rim of the glass; [darkness] 0..1 scales how dark it is. It needs the edge shader, so
+ * on phones without runtime shaders (Android 12 and below) there is no dark rim.
+ */
+fun glassDarkRim(darkness: Float, alpha: Float = 1f): Highlight? {
+    if (darkness <= 0f || !isRuntimeShaderSupported()) return null
+    return Highlight(
+        alpha = alpha,
+        style = HighlightStyle.Default(
+            color = Color.Black.copy(alpha = (0.5f * darkness).coerceIn(0f, 1f)),
+            blendMode = BlendMode.SrcOver,
+            angle = GLASS_DARK_ANGLE
+        )
+    )
+}
