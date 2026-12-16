@@ -37,3 +37,8 @@ fun glassDarkRim(darkness: Float, alpha: Float = 1f): Highlight? {
         )
     )
 }
+
+/** Sets the app-wide glass shadow strength (percent, 0 = no shadow). */
+fun setGlassShadow(percent: Float) {
+    com.kyant.backdrop.GlassShadow.alpha = percent / 100f
+}

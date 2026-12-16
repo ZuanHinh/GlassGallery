@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
         DockSettings.glassShadowPercent = prefs.getInt(
             SettingsActivity.KEY_GLASS_SHADOW, DockSettings.DEFAULT_GLASS_SHADOW
         ).toFloat()
-        com.kyant.backdrop.GlassShadow.alpha = DockSettings.glassShadowPercent / 100f
+        setGlassShadow(DockSettings.glassShadowPercent)
         DockSettings.lightRimScale = prefs.getInt(
             SettingsActivity.KEY_LIGHT_RIM_SCALE, DockSettings.DEFAULT_LIGHT_RIM_SCALE
         ).toFloat()
