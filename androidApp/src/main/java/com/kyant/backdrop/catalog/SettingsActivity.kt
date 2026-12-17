@@ -3,6 +3,8 @@ package com.kyant.backdrop.catalog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 
@@ -763,6 +765,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_THUMB_BLACK_DARK, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_ACCOUNT_TOP,
+            AppStrings.pick("Vị trí bảng tài khoản", "Account sheet position"),
+            AppStrings.pick("vị trí tài khoản", "account sheet top"),
+            AppStrings.pick("Bảng tài khoản (nút hình người ở Bộ sưu tập) bắt đầu cách phía trên bao nhiêu phần trăm chiều cao màn hình. Áp dụng khi mở lại app.", "How far down the account sheet (the person button in Collections) starts, as a percent of the screen height. Applies after reopening the app."),
+            DockSettings.DEFAULT_ACCOUNT_TOP, 0, 40, "%"
+        ),
+        SettingSpec(
             KEY_DEBUG_CLOSE_NOTE,
             AppStrings.pick("Thông báo khi đóng trình xem ảnh", "Note when the photo viewer closes"),
             AppStrings.pick("thông báo đóng", "close note"),
@@ -1282,6 +1291,11 @@ class SettingsActivity : ComponentActivity() {
             profilePicker = true
         ),
         SettingsGroup(
+            AppStrings.pick("Bảng tài khoản", "Account sheet"),
+            AppStrings.pick("Bảng mở bằng nút hình người ở Bộ sưu tập", "Opened by the person button in Collections"),
+            listOf(KEY_ACCOUNT_TOP)
+        ),
+        SettingsGroup(
             AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
             AppStrings.pick("Mỗi animation có một đường cong riêng: trình xem ảnh, ấn giữ, tiêu đề, dock, thanh cuộn", "Every animation has its own curve: viewer, hold, header, dock, scroll bar"),
             emptyList(),
@@ -1402,16 +1416,29 @@ class SettingsActivity : ComponentActivity() {
         )
 
         val nav = SettingsNav()
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (!nav.back()) {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        })
 
         setContent {
+            // On a sub-page the back gesture pulls the page back, then goes up one level. On the main page
+            // no callback is registered, so Android's own predictive back animation closes the activity.
+            androidx.activity.compose.PredictiveBackHandler(enabled = nav.page != SettingsPage.Main) { progress ->
+                try {
+                    progress.collect { e -> nav.backProgress = e.progress }
+                    nav.back()
+                    nav.backProgress = 0f
+                } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                    nav.backProgress = 0f
+                    throw e
+                }
+            }
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.graphicsLayer {
+                    val pr = nav.backProgress
+                    scaleX = 1f - 0.08f * pr
+                    scaleY = 1f - 0.08f * pr
+                    translationX = pr * 24.dp.toPx()
+                    alpha = 1f - 0.3f * pr
+                }
+            ) {
             SettingsScreen(
                 specs = buildSpecs(),
                 initial = { prefs.getInt(it.key, it.default) },
@@ -1441,6 +1468,7 @@ class SettingsActivity : ComponentActivity() {
                 },
                 nav = nav
             )
+            }
         }
     }
 
@@ -1481,6 +1509,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_TOUCH_DOTS = "touch_dots"
         const val KEY_THUMB_BLACK = "thumb_black"
+        const val KEY_ACCOUNT_TOP = "account_top"
         const val KEY_THUMB_BLACK_ALPHA = "thumb_black_alpha"
         const val KEY_THUMB_BLACK_DARK = "thumb_black_dark"
         const val KEY_DEBUG_CLOSE_NOTE = "debug_close_note"

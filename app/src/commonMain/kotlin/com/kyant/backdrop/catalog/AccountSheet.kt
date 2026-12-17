@@ -1,6 +1,12 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,14 +105,40 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
             .pointerInput(Unit) { detectTapGestures { onClose() } }
     )
     val sheetBackdrop = rememberLayerBackdrop()
+    val scope = rememberCoroutineScope()
+    var lastDy by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(open) { if (open) drag = 0f }
+    BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
+    val topPad = 8.dp + maxHeight * (DockSettings.accountTop / 100f)
     Box(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .padding(top = 8.dp)
+            .padding(top = topPad)
             .graphicsLayer { translationY = (1f - p) * size.height + drag }
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
             .pointerInput(Unit) { detectTapGestures { } }
+            .pointerInput(Unit) {
+                // Swipe down to close: follows the finger, a short pull springs back, a pull or a flick closes
+                detectVerticalDragGestures(
+                    onDragStart = { lastDy = 0f },
+                    onVerticalDrag = { change, dy ->
+                        change.consume()
+                        lastDy = dy
+                        drag = (drag + dy).coerceAtLeast(0f)
+                    },
+                    onDragEnd = {
+                        if (drag > size.height * 0.18f || lastDy > 24f) {
+                            onClose()
+                        } else {
+                            val from0 = drag
+                            scope.launch {
+                                animate(from0, 0f, animationSpec = tween(AnimCurves.shareBack.durationMs, easing = AnimCurves.shareBack.easing())) { v, _ -> drag = v }
+                            }
+                        }
+                    },
+                    onDragCancel = { drag = 0f }
+                )
+            }
     ) {
         Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop).background(sheetBg))
         Column(
@@ -193,6 +225,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 )
             )
         }
+    }
     }
     SheetBackHandler(
         open,

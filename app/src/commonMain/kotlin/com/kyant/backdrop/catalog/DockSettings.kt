@@ -28,6 +28,7 @@ object DockSettings {
     const val DEFAULT_GLASS_SHADOW = 100
     const val DEFAULT_LIGHT_RIM_SCALE = 100
     const val DEFAULT_DARK_RIM_TOP = 35
+    const val DEFAULT_ACCOUNT_TOP = 10
     const val DEFAULT_THUMB_BLACK = 0
     const val DEFAULT_THUMB_BLACK_ALPHA = 90
     const val DEFAULT_THUMB_BLACK_DARK = 90
@@ -264,6 +265,9 @@ object DockSettings {
 
     /** Debug: show a note each time the photo viewer closes and why. */
     var debugCloseNote by mutableFloatStateOf(DEFAULT_DEBUG_CLOSE_NOTE.toFloat())
+
+    /** How far down the account sheet starts, percent of the screen height. */
+    var accountTop by mutableFloatStateOf(DEFAULT_ACCOUNT_TOP.toFloat())
 
     /** Dark rim width, dp. */
     var darkRimWidth by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH / 10f)

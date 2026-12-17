@@ -1,6 +1,7 @@
 package com.kyant.backdrop.catalog
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -14,6 +15,9 @@ sealed interface SettingsPage {
 /** Which page of the settings is open: settings, list of licences, or one licence. */
 class SettingsNav {
     var page: SettingsPage by mutableStateOf(SettingsPage.Main)
+
+    /** How far the back gesture has pulled the page (0..1) */
+    var backProgress by mutableFloatStateOf(0f)
 
     /** Goes one level back. Returns false when already on the main page. */
     fun back(): Boolean = when (page) {
