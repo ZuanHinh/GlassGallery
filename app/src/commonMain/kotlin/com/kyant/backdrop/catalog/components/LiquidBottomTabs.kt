@@ -257,6 +257,12 @@ fun LiquidBottomTabs(
                         backdrop = backdrop,
                         shape = { Capsule() },
                         effects = {
+                            // Black thumb: darken the page seen through the capsule first so it reads as true
+                            // black yet keeps a little see-through. This is the backdrop only: the labels are
+                            // drawn on top of it, so they keep their colour.
+                            if (DockSettings.thumbBlack > 0.5f) {
+                                colorControls(brightness = -DockSettings.thumbBlackDark / 100f, saturation = 0f)
+                            }
                             val progress = dampedDragAnimation.pressProgress
                             vibrancy()
                             blur(DockSettings.thumbBlurDp.dp.toPx())
@@ -313,11 +319,6 @@ fun LiquidBottomTabs(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { Capsule() },
                     effects = {
-                        // Black thumb: darken what is seen through it first, so it reads as true black
-                        // yet still has a little see-through left (a plain black layer over a white page is only dark grey)
-                        if (DockSettings.thumbBlack > 0.5f) {
-                            colorControls(brightness = -DockSettings.thumbBlackDark / 100f, saturation = 0f)
-                        }
                         val progress = dampedDragAnimation.pressProgress
                         val r = DockSettings.dockRefractionPercent / 100f
                         lens(
@@ -362,21 +363,17 @@ fun LiquidBottomTabs(
                         scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
                     },
                     onDrawSurface = {
-                        if (DockSettings.thumbBlack > 0.5f) {
-                            drawRect(Color.Black.copy(alpha = DockSettings.thumbBlackAlpha / 100f))
-                        } else {
-                            val progress = dampedDragAnimation.pressProgress
-                            drawRect(
-                                mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
-                                alpha = 1f - progress
+                        val progress = dampedDragAnimation.pressProgress
+                        drawRect(
+                            mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
+                            alpha = 1f - progress
+                        )
+                        drawRect(
+                            mix(
+                                Color.Black.copy(alpha = 0.03f * progress * thumbEffectFactor),
+                                Color.White.copy(alpha = 0.1f * progress * thumbEffectFactor)
                             )
-                            drawRect(
-                                mix(
-                                    Color.Black.copy(alpha = 0.03f * progress * thumbEffectFactor),
-                                    Color.White.copy(alpha = 0.1f * progress * thumbEffectFactor)
-                                )
-                            )
-                        }
+                        )
                     }
                 )
                 .height(barHeight - 8f.dp)
