@@ -1420,6 +1420,25 @@ class SettingsActivity : ComponentActivity() {
                 groups = buildGroups(),
                 presets = buildPresets(),
                 presetKey = KEY_GLASS_PROFILE,
+                profileStore = object : ProfileStore {
+                    override fun save(profile: Int, values: Map<String, Int>) {
+                        prefs.edit().apply {
+                            values.forEach { (k, v) -> putInt("profile_${profile}_$k", v) }
+                            putBoolean("profile_${profile}_saved", true)
+                        }.apply()
+                    }
+                    override fun load(profile: Int, keys: List<String>): Map<String, Int>? {
+                        if (!prefs.getBoolean("profile_${profile}_saved", false)) return null
+                        return keys.mapNotNull { k ->
+                            if (prefs.contains("profile_${profile}_$k")) k to prefs.getInt("profile_${profile}_$k", 0) else null
+                        }.toMap()
+                    }
+                    override fun clear() {
+                        val e = prefs.edit()
+                        prefs.all.keys.filter { it.startsWith("profile_") }.forEach { e.remove(it) }
+                        e.apply()
+                    }
+                },
                 nav = nav
             )
         }

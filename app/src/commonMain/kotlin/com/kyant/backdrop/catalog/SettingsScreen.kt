@@ -70,7 +70,8 @@ fun SettingsScreen(
     groups: List<SettingsGroup>,
     nav: SettingsNav,
     presets: List<GlassPreset> = emptyList(),
-    presetKey: String = ""
+    presetKey: String = "",
+    profileStore: ProfileStore? = null
 ) {
     val dark = isSystemInDarkTheme()
     val background = if (dark) Color(0xFF121212) else Color.White
@@ -102,16 +103,25 @@ fun SettingsScreen(
     }
     fun applyPreset(index: Int) {
         val preset = presets.getOrNull(index) ?: return
+        val old = values[presetKey] ?: 0
+        // The sliders on the Liquid Glass page belong to the look: keep what was set under the one we leave
+        val ownKeys = groups.firstOrNull { it.profilePicker }?.keys.orEmpty()
+        if (old != index) {
+            profileStore?.save(old, ownKeys.mapNotNull { k -> values[k]?.let { k to it } }.toMap())
+        }
+        val saved = if (old != index) profileStore?.load(index, ownKeys) else null
         specs.firstOrNull { it.key == presetKey }?.let {
             values[it.key] = index
             onChange(it, index)
         }
-        // Every key any look touches: a look that doesn't set one returns it to its built-in default
-        presets.flatMap { it.values.keys }.distinct().forEach { k ->
+        // Saved values of the look we enter win; otherwise the look's own value, else the built-in default
+        (ownKeys + presets.flatMap { it.values.keys }).distinct().forEach { k ->
             specs.firstOrNull { it.key == k }?.let { s ->
-                val n = (preset.values[k] ?: s.default).coerceIn(s.min, s.max)
-                values[k] = n
-                onChange(s, n)
+                val n = (saved?.get(k) ?: preset.values[k] ?: s.default).coerceIn(s.min, s.max)
+                if (values[k] != n) {
+                    values[k] = n
+                    onChange(s, n)
+                }
             }
         }
     }
@@ -164,6 +174,7 @@ fun SettingsScreen(
                                 .padding(top = 24.dp)
                                 .clickable {
                                     // back to the first look, then every setting to that look's value
+                                    profileStore?.clear()
                                     specs.firstOrNull { it.key == presetKey }?.let { resetOne(it) }
                                     resetKeys(specs.map { it.key })
                                 },

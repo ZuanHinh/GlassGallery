@@ -41,3 +41,10 @@ class SettingsGroup(
 
 /** A named look: choosing it writes these values. */
 class GlassPreset(val name: String, val values: Map<String, Int>)
+
+/** Remembers what the user set under each Liquid Glass look, so switching looks doesn't lose it. */
+interface ProfileStore {
+    fun save(profile: Int, values: Map<String, Int>)
+    fun load(profile: Int, keys: List<String>): Map<String, Int>?
+    fun clear()
+}
