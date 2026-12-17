@@ -28,6 +28,8 @@ object DockSettings {
     const val DEFAULT_GLASS_SHADOW = 100
     const val DEFAULT_LIGHT_RIM_SCALE = 100
     const val DEFAULT_DARK_RIM_TOP = 35
+    /** Dark rim width in tenths of a dp. */
+    const val DEFAULT_DARK_RIM_WIDTH = 15
     const val DEFAULT_BTN_DARK_RIM = 35
     const val DEFAULT_HIGHLIGHT_BRIGHTNESS = 100
     const val DEFAULT_REFRACTION_PERCENT = 100
@@ -60,7 +62,8 @@ object DockSettings {
     const val DEFAULT_VIEWER_BAR_THICK_DP = 4
     const val DEFAULT_VIEWER_BAR_THICK_SCRUB_DP = 10
     const val DEFAULT_VIEWER_STRIP_CENTER = 1
-    const val DEFAULT_DOCK_LIGHT_LEVEL = 98
+    // 72%: at 10% opacity it tints a white background to #F8F8F8, so the dock never turns pure white
+    const val DEFAULT_DOCK_LIGHT_LEVEL = 72
     const val DEFAULT_DOCK_DARK_LEVEL = 17
     const val DEFAULT_VIEWER_PLAY_WIDTH_PERCENT = 76
     const val DEFAULT_VIEWER_PLAY_SHIFT_DP = 2
@@ -245,6 +248,9 @@ object DockSettings {
 
     /** Glass shadow strength, percent (0 = none). */
     var glassShadowPercent by mutableFloatStateOf(DEFAULT_GLASS_SHADOW.toFloat())
+
+    /** Dark rim width, dp. */
+    var darkRimWidth by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH / 10f)
 
     /** Dark rim on the top and bottom edges, percent of the side rim's strength. */
     var darkRimTopPercent by mutableFloatStateOf(DEFAULT_DARK_RIM_TOP.toFloat())

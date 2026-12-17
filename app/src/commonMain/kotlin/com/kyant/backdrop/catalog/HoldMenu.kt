@@ -122,7 +122,10 @@ fun HoldMenu(backdrop: Backdrop, modifier: Modifier, hover: () -> Int) {
             highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f) },
             darkHighlight = { glassDarkRim(DockSettings.buttonDarkRim / 100f) },
             darkHighlight2 = { glassDarkRimTop(DockSettings.buttonDarkRim / 100f) },
-            onDrawSurface = { drawRect(surface) }
+            onDrawSurface = {
+                if (!dark) drawRect(glassLightTint())
+                drawRect(surface)
+            }
         )
     ) {
         // A plain soft pad under the finger (not glass), following it from entry to entry

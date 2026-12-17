@@ -32,6 +32,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.catalog.glassDarkRim
 import com.kyant.backdrop.catalog.glassDarkRimTop
+import com.kyant.backdrop.catalog.glassLightTint
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.shapes.Capsule
 import kotlin.math.abs
@@ -117,6 +118,7 @@ fun LiquidButton(
                     null
                 },
                 onDrawSurface = {
+                    if (!systemDark) drawRect(glassLightTint())
                     if (tint.isSpecified) {
                         drawRect(tint, blendMode = BlendMode.Hue)
                         drawRect(tint.copy(alpha = 0.75f))

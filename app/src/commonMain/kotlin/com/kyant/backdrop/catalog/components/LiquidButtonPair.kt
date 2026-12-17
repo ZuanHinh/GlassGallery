@@ -40,6 +40,7 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.catalog.glassDarkRim
 import com.kyant.backdrop.catalog.glassDarkRimTop
+import com.kyant.backdrop.catalog.glassLightTint
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import com.kyant.backdrop.drawBackdrop
@@ -137,6 +138,7 @@ fun LiquidButtonPair(
                 darkHighlight = { glassDarkRim(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)) },
                 darkHighlight2 = { glassDarkRimTop(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)) },
                 onDrawSurface = {
+                    if (!systemDark) drawRect(glassLightTint())
                     if (surfaceColor.isSpecified) drawRect(surfaceColor)
                     if (needsVeil) {
                         drawRect(

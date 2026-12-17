@@ -2,6 +2,7 @@ package com.kyant.backdrop.catalog
 
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.highlight.HighlightStyle
 import com.kyant.backdrop.isRuntimeShaderSupported
@@ -27,7 +28,12 @@ fun glassHighlight(brightness: Float, alpha: Float = 1f): Highlight = Highlight(
  */
 fun glassDarkRim(darkness: Float, alpha: Float = 1f, angle: Float = GLASS_DARK_ANGLE): Highlight? {
     if (darkness <= 0f || !isRuntimeShaderSupported()) return null
+    // A wide, soft stroke: a thin hard line lands on different pixels at the left and right edge
+    // (the glass sits on half-pixels), which made one side look darker than the other.
+    val w = DockSettings.darkRimWidth.dp
     return Highlight(
+        width = w,
+        blurRadius = w,
         alpha = alpha,
         style = HighlightStyle.Default(
             color = Color.Black.copy(alpha = (0.5f * darkness).coerceIn(0f, 1f)),
@@ -40,6 +46,15 @@ fun glassDarkRim(darkness: Float, alpha: Float = 1f, angle: Float = GLASS_DARK_A
 /** The fainter dark rim on the top and bottom edges (90°): a percent of the side rim's strength. */
 fun glassDarkRimTop(darkness: Float, alpha: Float = 1f): Highlight? =
     glassDarkRim(darkness * DockSettings.darkRimTopPercent / 100f, alpha, GLASS_LIGHT_ANGLE)
+
+/**
+ * The tint every Liquid Glass gets in the light theme: the same grey and opacity as the dock, so
+ * on a white page no glass turns pure white. It follows the dock's brightness and transparency settings.
+ */
+fun glassLightTint(): Color {
+    val l = DockSettings.dockLightLevel / 100f
+    return Color(l, l, l, DockSettings.containerAlpha)
+}
 
 /** Sets the app-wide glass shadow strength (percent, 0 = no shadow). */
 fun setGlassShadow(percent: Float) {

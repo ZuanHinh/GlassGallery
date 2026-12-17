@@ -945,6 +945,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_LIGHT_RIM_SCALE, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_DARK_RIM_WIDTH,
+            AppStrings.pick("Độ rộng viền đen", "Dark rim width"),
+            AppStrings.pick("rộng viền đen", "dark rim width"),
+            AppStrings.pick("Tính bằng 0,1dp (15 = 1,5dp). Rộng hơn thì viền mềm và hai bên đều nhau hơn; hẹp thì sắc nét hơn.", "In 0.1dp units (15 = 1.5dp). Wider is softer and more even left to right; narrower is crisper."),
+            DockSettings.DEFAULT_DARK_RIM_WIDTH, 3, 40, ""
+        ),
+        SettingSpec(
             KEY_DARK_RIM_TOP,
             AppStrings.pick("Viền đen cạnh trên/dưới (90°)", "Dark rim on top/bottom (90°)"),
             AppStrings.pick("viền đen 90°", "dark rim 90°"),
@@ -1242,7 +1249,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Liquid Glass", "Liquid Glass"),
             AppStrings.pick("Chọn kiểu iOS 26 hoặc iOS 27, chỉnh viền sáng, viền đen, khúc xạ", "Pick the iOS 26 or iOS 27 look, tune light rim, dark rim and refraction"),
-            listOf(KEY_GLASS_SHADOW, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
+            listOf(KEY_GLASS_SHADOW, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
                 KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
             profilePicker = true
         ),
@@ -1404,6 +1411,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_GLASS_PROFILE = "glass_profile"
         const val KEY_GLASS_SHADOW = "glass_shadow"
         const val KEY_DARK_RIM_TOP = "dark_rim_top"
+        const val KEY_DARK_RIM_WIDTH = "dark_rim_width"
         const val KEY_LIGHT_RIM_SCALE = "light_rim_scale"
         const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"
         const val KEY_DOCK_REFRACTION = "dock_refraction"
