@@ -89,6 +89,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.thumbBlackAlpha = prefs.getInt(
             SettingsActivity.KEY_THUMB_BLACK_ALPHA, DockSettings.DEFAULT_THUMB_BLACK_ALPHA
         ).toFloat()
+        DockSettings.thumbBlackDark = prefs.getInt(
+            SettingsActivity.KEY_THUMB_BLACK_DARK, DockSettings.DEFAULT_THUMB_BLACK_DARK
+        ).toFloat()
         DockSettings.debugCloseNote = prefs.getInt(
             SettingsActivity.KEY_DEBUG_CLOSE_NOTE, DockSettings.DEFAULT_DEBUG_CLOSE_NOTE
         ).toFloat()

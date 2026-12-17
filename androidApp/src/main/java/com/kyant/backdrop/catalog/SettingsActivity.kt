@@ -756,6 +756,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_THUMB_BLACK_ALPHA, 0, 100, "%"
         ),
         SettingSpec(
+            KEY_THUMB_BLACK_DARK,
+            AppStrings.pick("Độ tối nền xuyên qua kính đen", "Darkening behind the black glass"),
+            AppStrings.pick("tối nền kính đen", "black glass darkening"),
+            AppStrings.pick("Làm tối hình nhìn xuyên qua viên kính đen trước khi phủ đen, để nó ra đen tuyền mà vẫn còn chút trong suốt. 0 = không làm tối.", "Darkens what is seen through the black glass before the black is laid on, so it reads as true black yet keeps a little see-through. 0 = no darkening."),
+            DockSettings.DEFAULT_THUMB_BLACK_DARK, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_DEBUG_CLOSE_NOTE,
             AppStrings.pick("Thông báo khi đóng trình xem ảnh", "Note when the photo viewer closes"),
             AppStrings.pick("thông báo đóng", "close note"),
@@ -1270,7 +1277,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Liquid Glass", "Liquid Glass"),
             AppStrings.pick("Chọn kiểu iOS 26 hoặc iOS 27, chỉnh viền sáng, viền đen, khúc xạ", "Pick the iOS 26 or iOS 27 look, tune light rim, dark rim and refraction"),
-            listOf(KEY_GLASS_SHADOW, KEY_THUMB_BLACK, KEY_THUMB_BLACK_ALPHA, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
+            listOf(KEY_GLASS_SHADOW, KEY_THUMB_BLACK, KEY_THUMB_BLACK_ALPHA, KEY_THUMB_BLACK_DARK, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
                 KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
             profilePicker = true
         ),
@@ -1456,6 +1463,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_TOUCH_DOTS = "touch_dots"
         const val KEY_THUMB_BLACK = "thumb_black"
         const val KEY_THUMB_BLACK_ALPHA = "thumb_black_alpha"
+        const val KEY_THUMB_BLACK_DARK = "thumb_black_dark"
         const val KEY_DEBUG_CLOSE_NOTE = "debug_close_note"
         const val KEY_HIDE_LIVE_VIDEO = "hide_live_video"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"

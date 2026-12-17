@@ -47,6 +47,7 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.isRenderEffectSupported
 import com.kyant.backdrop.isRuntimeShaderSupported
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
@@ -312,6 +313,11 @@ fun LiquidBottomTabs(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { Capsule() },
                     effects = {
+                        // Black thumb: darken what is seen through it first, so it reads as true black
+                        // yet still has a little see-through left (a plain black layer over a white page is only dark grey)
+                        if (DockSettings.thumbBlack > 0.5f) {
+                            colorControls(brightness = -DockSettings.thumbBlackDark / 100f, saturation = 0f)
+                        }
                         val progress = dampedDragAnimation.pressProgress
                         val r = DockSettings.dockRefractionPercent / 100f
                         lens(
@@ -356,17 +362,21 @@ fun LiquidBottomTabs(
                         scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
                     },
                     onDrawSurface = {
-                        val progress = dampedDragAnimation.pressProgress
-                        drawRect(
-                            mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
-                            alpha = 1f - progress
-                        )
-                        drawRect(
-                            mix(
-                                Color.Black.copy(alpha = 0.03f * progress * thumbEffectFactor),
-                                Color.White.copy(alpha = 0.1f * progress * thumbEffectFactor)
+                        if (DockSettings.thumbBlack > 0.5f) {
+                            drawRect(Color.Black.copy(alpha = DockSettings.thumbBlackAlpha / 100f))
+                        } else {
+                            val progress = dampedDragAnimation.pressProgress
+                            drawRect(
+                                mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
+                                alpha = 1f - progress
                             )
-                        )
+                            drawRect(
+                                mix(
+                                    Color.Black.copy(alpha = 0.03f * progress * thumbEffectFactor),
+                                    Color.White.copy(alpha = 0.1f * progress * thumbEffectFactor)
+                                )
+                            )
+                        }
                     }
                 )
                 .height(barHeight - 8f.dp)

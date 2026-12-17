@@ -30,6 +30,7 @@ object DockSettings {
     const val DEFAULT_DARK_RIM_TOP = 35
     const val DEFAULT_THUMB_BLACK = 0
     const val DEFAULT_THUMB_BLACK_ALPHA = 90
+    const val DEFAULT_THUMB_BLACK_DARK = 90
     const val DEFAULT_DEBUG_CLOSE_NOTE = 0
     /** Dark rim width in tenths of a dp. */
     const val DEFAULT_DARK_RIM_WIDTH = 15
@@ -257,6 +258,9 @@ object DockSettings {
 
     /** Opacity of the black thumb, percent. */
     var thumbBlackAlpha by mutableFloatStateOf(DEFAULT_THUMB_BLACK_ALPHA.toFloat())
+
+    /** How much the picture seen through the black thumb is darkened first, percent. */
+    var thumbBlackDark by mutableFloatStateOf(DEFAULT_THUMB_BLACK_DARK.toFloat())
 
     /** Debug: show a note each time the photo viewer closes and why. */
     var debugCloseNote by mutableFloatStateOf(DEFAULT_DEBUG_CLOSE_NOTE.toFloat())
