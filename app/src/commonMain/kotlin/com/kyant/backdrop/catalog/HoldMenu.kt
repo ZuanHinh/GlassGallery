@@ -121,6 +121,7 @@ fun HoldMenu(backdrop: Backdrop, modifier: Modifier, hover: () -> Int) {
             },
             highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f) },
             darkHighlight = { glassDarkRim(DockSettings.buttonDarkRim / 100f) },
+            darkHighlight2 = { glassDarkRimTop(DockSettings.buttonDarkRim / 100f) },
             onDrawSurface = { drawRect(surface) }
         )
     ) {

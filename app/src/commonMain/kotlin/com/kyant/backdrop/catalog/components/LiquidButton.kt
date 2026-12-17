@@ -31,6 +31,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.catalog.glassDarkRim
+import com.kyant.backdrop.catalog.glassDarkRimTop
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.shapes.Capsule
 import kotlin.math.abs
@@ -86,6 +87,7 @@ fun LiquidButton(
                 },
                 highlight = { glassHighlight(highlightBrightness) },
                 darkHighlight = { glassDarkRim(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)) },
+                darkHighlight2 = { glassDarkRimTop(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)) },
                 layerBlock = if (isInteractive) {
                     {
                         val width = size.width

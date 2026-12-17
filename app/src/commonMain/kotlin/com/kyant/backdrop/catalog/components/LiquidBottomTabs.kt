@@ -52,6 +52,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.catalog.glassDarkRim
+import com.kyant.backdrop.catalog.glassDarkRimTop
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
@@ -209,6 +210,7 @@ fun LiquidBottomTabs(
                     },
                     highlight = { glassHighlight(DockSettings.dockHighlightBrightness / 100f) },
                     darkHighlight = { glassDarkRim(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f)) },
+                    darkHighlight2 = { glassDarkRimTop(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f)) },
                     layerBlock = {
                         val progress = dampedDragAnimation.pressProgress
                         val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
@@ -269,6 +271,10 @@ fun LiquidBottomTabs(
                             val progress = dampedDragAnimation.pressProgress
                             glassDarkRim(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f), progress)
                         },
+                        darkHighlight2 = {
+                            val progress = dampedDragAnimation.pressProgress
+                            glassDarkRimTop(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f), progress)
+                        },
                         onDrawSurface = {
                             drawRect(thumbContainerNow())
                             drawRect(thumbLift)
@@ -324,6 +330,10 @@ fun LiquidBottomTabs(
                     darkHighlight = {
                         val progress = dampedDragAnimation.pressProgress
                         glassDarkRim(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f), progress)
+                    },
+                    darkHighlight2 = {
+                        val progress = dampedDragAnimation.pressProgress
+                        glassDarkRimTop(DockSettings.dockDarkRim / 100f * (if (isLightTheme) DockSettings.lightRimScale / 100f else 1f), progress)
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress

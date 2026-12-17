@@ -941,8 +941,15 @@ class SettingsActivity : ComponentActivity() {
             KEY_LIGHT_RIM_SCALE,
             AppStrings.pick("Viền đen ở giao diện sáng", "Dark rim in light theme"),
             AppStrings.pick("viền đen sáng", "light dark rim"),
-            AppStrings.pick("Ở giao diện sáng viền đen chỉ còn bằng phần trăm này của độ đen đã chọn, để kính không bị xám.", "In the light theme the dark rim is only this percent of the chosen strength, so the glass doesn't turn grey."),
+            AppStrings.pick("100% = như giao diện tối. Giảm xuống nếu thấy viền đen lấn quá nhiều ở giao diện sáng.", "100% = same as the dark theme. Lower it if the dark rim feels too heavy in the light theme."),
             DockSettings.DEFAULT_LIGHT_RIM_SCALE, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_DARK_RIM_TOP,
+            AppStrings.pick("Viền đen cạnh trên/dưới (90°)", "Dark rim on top/bottom (90°)"),
+            AppStrings.pick("viền đen 90°", "dark rim 90°"),
+            AppStrings.pick("Độ đen của viền ở cạnh trên và dưới, tính theo phần trăm của viền đen hai bên (180°). 0 = không có.", "Darkness of the top and bottom edges as a percent of the side (180°) dark rim. 0 = none."),
+            DockSettings.DEFAULT_DARK_RIM_TOP, 0, 100, "%"
         ),
         SettingSpec(
             KEY_GLASS_PROFILE,
@@ -1235,7 +1242,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Liquid Glass", "Liquid Glass"),
             AppStrings.pick("Chọn kiểu iOS 26 hoặc iOS 27, chỉnh viền sáng, viền đen, khúc xạ", "Pick the iOS 26 or iOS 27 look, tune light rim, dark rim and refraction"),
-            listOf(KEY_GLASS_SHADOW, KEY_LIGHT_RIM_SCALE, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
+            listOf(KEY_GLASS_SHADOW, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
                 KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
             profilePicker = true
         ),
@@ -1396,6 +1403,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_DARK_RIM = "btn_dark_rim"
         const val KEY_GLASS_PROFILE = "glass_profile"
         const val KEY_GLASS_SHADOW = "glass_shadow"
+        const val KEY_DARK_RIM_TOP = "dark_rim_top"
         const val KEY_LIGHT_RIM_SCALE = "light_rim_scale"
         const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"
         const val KEY_DOCK_REFRACTION = "dock_refraction"

@@ -25,18 +25,21 @@ fun glassHighlight(brightness: Float, alpha: Float = 1f): Highlight = Highlight(
  * Dark rim of the glass; [darkness] 0..1 scales how dark it is. It needs the edge shader, so
  * on phones without runtime shaders (Android 12 and below) there is no dark rim.
  */
-fun glassDarkRim(darkness: Float, alpha: Float = 1f): Highlight? {
+fun glassDarkRim(darkness: Float, alpha: Float = 1f, angle: Float = GLASS_DARK_ANGLE): Highlight? {
     if (darkness <= 0f || !isRuntimeShaderSupported()) return null
     return Highlight(
         alpha = alpha,
         style = HighlightStyle.Default(
             color = Color.Black.copy(alpha = (0.5f * darkness).coerceIn(0f, 1f)),
             blendMode = BlendMode.SrcOver,
-            angle = GLASS_DARK_ANGLE,
-            falloff = 2.5f
+            angle = angle
         )
     )
 }
+
+/** The fainter dark rim on the top and bottom edges (90°): a percent of the side rim's strength. */
+fun glassDarkRimTop(darkness: Float, alpha: Float = 1f): Highlight? =
+    glassDarkRim(darkness * DockSettings.darkRimTopPercent / 100f, alpha, GLASS_LIGHT_ANGLE)
 
 /** Sets the app-wide glass shadow strength (percent, 0 = no shadow). */
 fun setGlassShadow(percent: Float) {

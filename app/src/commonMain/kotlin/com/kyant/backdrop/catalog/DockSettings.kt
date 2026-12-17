@@ -26,7 +26,8 @@ object DockSettings {
     const val PILL_OPACITY = 0.85f
     const val DEFAULT_DOCK_DARK_RIM = 35
     const val DEFAULT_GLASS_SHADOW = 100
-    const val DEFAULT_LIGHT_RIM_SCALE = 50
+    const val DEFAULT_LIGHT_RIM_SCALE = 100
+    const val DEFAULT_DARK_RIM_TOP = 35
     const val DEFAULT_BTN_DARK_RIM = 35
     const val DEFAULT_HIGHLIGHT_BRIGHTNESS = 100
     const val DEFAULT_REFRACTION_PERCENT = 100
@@ -244,6 +245,9 @@ object DockSettings {
 
     /** Glass shadow strength, percent (0 = none). */
     var glassShadowPercent by mutableFloatStateOf(DEFAULT_GLASS_SHADOW.toFloat())
+
+    /** Dark rim on the top and bottom edges, percent of the side rim's strength. */
+    var darkRimTopPercent by mutableFloatStateOf(DEFAULT_DARK_RIM_TOP.toFloat())
 
     /** In the light theme the dark rim is this percent of its normal strength. */
     var lightRimScale by mutableFloatStateOf(DEFAULT_LIGHT_RIM_SCALE.toFloat())

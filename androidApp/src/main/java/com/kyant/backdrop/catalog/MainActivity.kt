@@ -102,6 +102,9 @@ class MainActivity : ComponentActivity() {
             SettingsActivity.KEY_GLASS_SHADOW, DockSettings.DEFAULT_GLASS_SHADOW
         ).toFloat()
         setGlassShadow(DockSettings.glassShadowPercent)
+        DockSettings.darkRimTopPercent = prefs.getInt(
+            SettingsActivity.KEY_DARK_RIM_TOP, DockSettings.DEFAULT_DARK_RIM_TOP
+        ).toFloat()
         DockSettings.lightRimScale = prefs.getInt(
             SettingsActivity.KEY_LIGHT_RIM_SCALE, DockSettings.DEFAULT_LIGHT_RIM_SCALE
         ).toFloat()
