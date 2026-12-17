@@ -742,6 +742,27 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_HIDE_LIVE_VIDEO, 0, 1, ""
         ),
         SettingSpec(
+            KEY_THUMB_BLACK,
+            AppStrings.pick("Viên kính nổi màu đen", "Black floating glass"),
+            AppStrings.pick("kính nổi đen", "black thumb"),
+            AppStrings.pick("Bật để viên kính nổi trên dock (tab đang chọn) và trên thanh Ảnh / Bộ sưu tập trong Tìm kiếm có màu đen (kiểu iOS 27). Giữ độ trong suốt khi ảnh trượt phía sau.", "Turn on to make the floating glass on the dock (selected tab) and on the Photos / Collections slider in Search black (the iOS 27 look). It stays see-through when photos slide behind."),
+            DockSettings.DEFAULT_THUMB_BLACK, 0, 1, ""
+        ),
+        SettingSpec(
+            KEY_THUMB_BLACK_ALPHA,
+            AppStrings.pick("Độ đậm viên kính đen", "Black thumb opacity"),
+            AppStrings.pick("đậm kính đen", "black thumb opacity"),
+            AppStrings.pick("100% = đen tuyền, thấp hơn thì nhìn xuyên qua được ảnh phía sau.", "100% = solid black, lower lets the photos behind show through."),
+            DockSettings.DEFAULT_THUMB_BLACK_ALPHA, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_DEBUG_CLOSE_NOTE,
+            AppStrings.pick("Thông báo khi đóng trình xem ảnh", "Note when the photo viewer closes"),
+            AppStrings.pick("thông báo đóng", "close note"),
+            AppStrings.pick("Bật để hiện một thông báo nhỏ mỗi lần trình xem ảnh đóng, kèm lý do. Dùng để tìm lỗi.", "Turn on to show a small note each time the photo viewer closes, with the reason. For finding bugs."),
+            DockSettings.DEFAULT_DEBUG_CLOSE_NOTE, 0, 1, ""
+        ),
+        SettingSpec(
             KEY_TOUCH_DOTS,
             AppStrings.pick("Chấm đỏ theo ngón tay", "Red dot under each finger"),
             AppStrings.pick("chấm đỏ", "red dot"),
@@ -1235,7 +1256,7 @@ class SettingsActivity : ComponentActivity() {
         GlassPreset(
             "iOS 27",
             mapOf(
-                KEY_GLASS_SHADOW to 0,
+                KEY_GLASS_SHADOW to 0, KEY_THUMB_BLACK to 1,
                 KEY_DOCK_HL_BRIGHTNESS to 70, KEY_DOCK_DARK_RIM to 55,
                 KEY_BTN_HL_BRIGHTNESS to 70, KEY_BTN_DARK_RIM to 55,
                 KEY_VIEWER_HIGHLIGHT to 70, KEY_HOLD_MENU_HL to 70,
@@ -1249,7 +1270,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Liquid Glass", "Liquid Glass"),
             AppStrings.pick("Chọn kiểu iOS 26 hoặc iOS 27, chỉnh viền sáng, viền đen, khúc xạ", "Pick the iOS 26 or iOS 27 look, tune light rim, dark rim and refraction"),
-            listOf(KEY_GLASS_SHADOW, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
+            listOf(KEY_GLASS_SHADOW, KEY_THUMB_BLACK, KEY_THUMB_BLACK_ALPHA, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
                 KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
             profilePicker = true
         ),
@@ -1338,7 +1359,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Gỡ lỗi (tạm thời)", "Debug (temporary)"),
             AppStrings.pick("Số liệu khung hình, chữ gỡ lỗi", "Frame timings, debug text"),
-            listOf(KEY_FRAME_STATS, KEY_DEBUG_HUD, KEY_TOUCH_DOTS)
+            listOf(KEY_FRAME_STATS, KEY_DEBUG_HUD, KEY_TOUCH_DOTS, KEY_DEBUG_CLOSE_NOTE)
         ),
     )
 
@@ -1433,6 +1454,9 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_HOLD_DRAG_SPEED = "hold_drag_speed"
         const val KEY_DEBUG_HUD = "debug_hud"
         const val KEY_TOUCH_DOTS = "touch_dots"
+        const val KEY_THUMB_BLACK = "thumb_black"
+        const val KEY_THUMB_BLACK_ALPHA = "thumb_black_alpha"
+        const val KEY_DEBUG_CLOSE_NOTE = "debug_close_note"
         const val KEY_HIDE_LIVE_VIDEO = "hide_live_video"
         const val KEY_VIEWER_LINE_GAP = "viewer_line_gap_dp"
         const val KEY_V_TIME_INSET = "viewer_time_inset_dp"

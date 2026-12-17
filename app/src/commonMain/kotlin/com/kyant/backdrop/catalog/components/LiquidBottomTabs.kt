@@ -94,7 +94,9 @@ fun LiquidBottomTabs(
     }
     // The floating thumb sees the dock through this tint (adjustable separately in settings).
     val thumbAlpha = DockSettings.thumbAlpha
-    fun thumbContainerNow(): Color = containerNow().copy(alpha = thumbAlpha)
+    fun thumbContainerNow(): Color =
+        if (DockSettings.thumbBlack > 0.5f) Color.Black.copy(alpha = DockSettings.thumbBlackAlpha / 100f)
+        else containerNow().copy(alpha = thumbAlpha)
     val thumbEffectFactor = (thumbAlpha / 0.2f).coerceAtMost(1f)
     // Things seen through a transparent surface are lifted by up to 5% so they read clearly
     val dockLift = Color.White.copy(alpha = 0.05f * (1f - containerAlpha))
@@ -277,7 +279,7 @@ fun LiquidBottomTabs(
                         },
                         onDrawSurface = {
                             drawRect(thumbContainerNow())
-                            drawRect(thumbLift)
+                            if (DockSettings.thumbBlack <= 0.5f) drawRect(thumbLift)
                         }
                     )
                     .then(interactiveHighlight.modifier)

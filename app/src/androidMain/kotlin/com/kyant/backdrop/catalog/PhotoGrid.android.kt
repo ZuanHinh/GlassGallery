@@ -1012,7 +1012,7 @@ actual fun PhotoGrid(
 
     androidx.compose.runtime.SideEffect {
         controller.debugNote = { s ->
-            if (DockSettings.touchDots > 0.5f) android.widget.Toast.makeText(context, s, android.widget.Toast.LENGTH_SHORT).show()
+            if (DockSettings.debugCloseNote > 0.5f) android.widget.Toast.makeText(context, s, android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 

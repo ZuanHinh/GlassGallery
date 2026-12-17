@@ -83,6 +83,15 @@ class MainActivity : ComponentActivity() {
             SettingsActivity.KEY_SEARCH_BLUR, DockSettings.DEFAULT_SEARCH_BLUR_DP
         ).toFloat()
         DockSettings.boldText = android.os.Build.VERSION.SDK_INT >= 31 && resources.configuration.fontWeightAdjustment > 0
+        DockSettings.thumbBlack = prefs.getInt(
+            SettingsActivity.KEY_THUMB_BLACK, DockSettings.DEFAULT_THUMB_BLACK
+        ).toFloat()
+        DockSettings.thumbBlackAlpha = prefs.getInt(
+            SettingsActivity.KEY_THUMB_BLACK_ALPHA, DockSettings.DEFAULT_THUMB_BLACK_ALPHA
+        ).toFloat()
+        DockSettings.debugCloseNote = prefs.getInt(
+            SettingsActivity.KEY_DEBUG_CLOSE_NOTE, DockSettings.DEFAULT_DEBUG_CLOSE_NOTE
+        ).toFloat()
         DockSettings.touchDots = prefs.getInt(SettingsActivity.KEY_TOUCH_DOTS, DockSettings.DEFAULT_TOUCH_DOTS).toFloat()
         DockSettings.hideLiveVideo = prefs.getInt(SettingsActivity.KEY_HIDE_LIVE_VIDEO, DockSettings.DEFAULT_HIDE_LIVE_VIDEO).toFloat()
         DockSettings.pillRadiusDp = prefs.getInt(

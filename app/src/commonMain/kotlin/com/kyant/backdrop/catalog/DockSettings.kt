@@ -28,6 +28,9 @@ object DockSettings {
     const val DEFAULT_GLASS_SHADOW = 100
     const val DEFAULT_LIGHT_RIM_SCALE = 100
     const val DEFAULT_DARK_RIM_TOP = 35
+    const val DEFAULT_THUMB_BLACK = 0
+    const val DEFAULT_THUMB_BLACK_ALPHA = 90
+    const val DEFAULT_DEBUG_CLOSE_NOTE = 0
     /** Dark rim width in tenths of a dp. */
     const val DEFAULT_DARK_RIM_WIDTH = 15
     const val DEFAULT_BTN_DARK_RIM = 35
@@ -248,6 +251,15 @@ object DockSettings {
 
     /** Glass shadow strength, percent (0 = none). */
     var glassShadowPercent by mutableFloatStateOf(DEFAULT_GLASS_SHADOW.toFloat())
+
+    /** The floating glass thumb (selected tab, search slider) is solid black (iOS 27 look). */
+    var thumbBlack by mutableFloatStateOf(DEFAULT_THUMB_BLACK.toFloat())
+
+    /** Opacity of the black thumb, percent. */
+    var thumbBlackAlpha by mutableFloatStateOf(DEFAULT_THUMB_BLACK_ALPHA.toFloat())
+
+    /** Debug: show a note each time the photo viewer closes and why. */
+    var debugCloseNote by mutableFloatStateOf(DEFAULT_DEBUG_CLOSE_NOTE.toFloat())
 
     /** Dark rim width, dp. */
     var darkRimWidth by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH / 10f)
