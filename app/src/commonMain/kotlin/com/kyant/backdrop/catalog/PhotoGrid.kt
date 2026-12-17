@@ -126,6 +126,9 @@ class PhotoGridController {
     /** Number of photos in the library. */
     var totalCount by mutableIntStateOf(0)
 
+    /** How many of them are videos. */
+    var videoCount by mutableIntStateOf(0)
+
     /** True while the list is scrolled all the way to the oldest photo. */
     var atTop by mutableStateOf(false)
 

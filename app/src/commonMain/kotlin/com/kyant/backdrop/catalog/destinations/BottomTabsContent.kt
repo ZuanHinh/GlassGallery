@@ -178,6 +178,7 @@ private fun BottomTabsContentInner() {
         var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
         val photoController = remember { PhotoGridController() }
         var searchOpen by rememberSaveable { mutableStateOf(false) }
+        var accountOpen by rememberSaveable { mutableStateOf(false) }
 
         // The content is recorded too, so the glass dock and the header blur can see it
         val contentBackdrop = rememberLayerBackdrop()
@@ -344,7 +345,7 @@ private fun BottomTabsContentInner() {
             backdrop = topButtonsBackdrop,
             height = btn.dp,
             onFirstClick = { /* menu comes later */ },
-            onSecondClick = { /* selection mode comes later */ },
+            onSecondClick = { if (selectedTabIndex == 1) accountOpen = true /* selection mode comes later */ },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
@@ -529,6 +530,11 @@ private fun BottomTabsContentInner() {
         }
 
         com.kyant.backdrop.catalog.SearchPage(searchOpen, photoController) { searchOpen = false }
+        com.kyant.backdrop.catalog.AccountSheet(
+            accountOpen,
+            photoController.totalCount - photoController.videoCount,
+            photoController.videoCount
+        ) { accountOpen = false }
 
         photoController.holdOverlay?.invoke(glassBackdrop)
 

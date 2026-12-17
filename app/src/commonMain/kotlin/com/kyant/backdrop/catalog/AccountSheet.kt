@@ -1,0 +1,216 @@
+package com.kyant.backdrop.catalog
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.catalog.components.LiquidButton
+
+/** Opens the app's own settings page (Android: the settings activity). */
+@Composable
+expect fun rememberOpenSettings(): () -> Unit
+
+/** 1000 -> "1.000" */
+private fun grouped(n: Int): String {
+    val s = n.toString()
+    val sb = StringBuilder()
+    s.forEachIndexed { i, c ->
+        if (i > 0 && (s.length - i) % 3 == 0) sb.append('.')
+        sb.append(c)
+    }
+    return sb.toString()
+}
+
+/**
+ * The account page of the Collections tab: slides up like the keywords sheet, a person in the
+ * middle, how many photos and videos there are, the app settings and a button to the app's settings.
+ */
+@Composable
+fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val p by animateFloatAsState(
+        if (open) 1f else 0f,
+        tween(AnimCurves.shareSheet.durationMs, easing = AnimCurves.shareSheet.easing()),
+        label = "account"
+    )
+    var drag by remember { mutableFloatStateOf(0f) }
+    SearchBackHandler(open, onClose)
+    if (p <= 0.001f) return
+
+    val openSettings = rememberOpenSettings()
+    val sheetBg = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val card = if (dark) Color(0xFF2C2C2E) else Color.White
+    val fg = if (dark) Color.White else Color.Black
+    val gray = Color(0xFF8E8E93)
+    val blue = Color(0xFF0A84FF)
+    val sep = if (dark) Color(0xFF48484A) else Color(0xFFD1D1D6)
+    val glass = if (dark) Color(0xFF3A3A3C).copy(alpha = 0.85f) else Color.White.copy(alpha = 0.85f)
+    fun ts(c: Color, w: Int, size: Int = 17) =
+        TextStyle(c, size.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = p }
+            .background(Color.Black.copy(alpha = 0.32f))
+            .pointerInput(Unit) { detectTapGestures { onClose() } }
+    )
+    val sheetBackdrop = rememberLayerBackdrop()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(top = 8.dp)
+            .graphicsLayer { translationY = (1f - p) * size.height + drag }
+            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .pointerInput(Unit) { detectTapGestures { } }
+    ) {
+        Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop).background(sheetBg))
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(DockSettings.topButtonSizeDp.dp * 0.9f + 8.dp))
+            // The person: a white disc with the person cut out of it
+            Box(
+                Modifier.size(90.dp).clip(CircleShape).background(if (dark) Color.White else Color(0xFFD1D1D6)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier.size(58.dp).paint(
+                        rememberVectorPainter(PersonIcon),
+                        colorFilter = ColorFilter.tint(if (dark) sheetBg else Color.White),
+                        contentScale = ContentScale.Fit
+                    )
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            val photoWord = AppStrings.pick("ảnh", if (photos == 1) "photo" else "photos")
+            val videoWord = AppStrings.pick("video", if (videos == 1) "video" else "videos")
+            BasicText(
+                "${grouped(photos)} $photoWord, ${grouped(videos)} $videoWord",
+                style = ts(fg, 600, 16).copy(textAlign = TextAlign.Center)
+            )
+            Spacer(Modifier.height(36.dp))
+            BasicText(
+                AppStrings.pick("Cài đặt ứng dụng", "App Settings"),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp),
+                style = ts(gray, 600)
+            )
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(card)) {
+                val rows = listOf(
+                    AppStrings.pick("Chia sẻ", "Sharing"),
+                    AppStrings.pick("Tùy chọn xem", "View Options"),
+                    AppStrings.pick("Nổi bật", "Featured")
+                )
+                rows.forEachIndexed { i, label ->
+                    Row(
+                        Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        BasicText(label, style = ts(fg, 400))
+                        Chevron(gray)
+                    }
+                    if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.5.dp).background(sep))
+                }
+            }
+            Spacer(Modifier.height(36.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(card)
+                    .clickable { onClose(); openSettings() }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                BasicText(AppStrings.pick("Cài đặt Ảnh", "Photos Settings"), style = ts(blue, 400))
+            }
+        }
+        // Close: same size as every other glass button
+        val btn = DockSettings.topButtonSizeDp.dp
+        LiquidButton(
+            onClick = onClose,
+            backdrop = sheetBackdrop,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp).size(btn),
+            surfaceColor = glass,
+            blurDp = DockSettings.viewerBlurDp,
+            horizontalPadding = 0.dp,
+            highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
+            refraction = DockSettings.viewerRefractionPercent / 100f,
+            dampingRatio = DockSettings.buttonDampingRatio,
+            dragLimit = DockSettings.viewerDragLimitDp.dp
+        ) {
+            Box(
+                Modifier.size(DockSettings.shareCloseIcon.dp).paint(
+                    rememberVectorPainter(ViewerClearIcon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
+                )
+            )
+        }
+    }
+    SheetBackHandler(
+        open,
+        onProgress = { pr -> drag = pr * 120f },
+        onCommit = { drag = 0f; onClose() },
+        onCancel = { drag = 0f }
+    )
+}
+
+/** A thin right-pointing chevron. */
+@Composable
+private fun Chevron(color: Color) {
+    Box(
+        Modifier.size(width = 10.dp, height = 16.dp).drawBehind {
+            val sw = 2.dp.toPx()
+            val w = size.width; val h = size.height
+            drawLine(color, Offset(sw / 2, sw / 2), Offset(w - sw / 2, h / 2), sw, StrokeCap.Round)
+            drawLine(color, Offset(w - sw / 2, h / 2), Offset(sw / 2, h - sw / 2), sw, StrokeCap.Round)
+        }
+    )
+}

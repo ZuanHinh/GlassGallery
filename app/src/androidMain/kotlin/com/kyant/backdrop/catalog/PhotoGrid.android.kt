@@ -1058,6 +1058,7 @@ actual fun PhotoGrid(
         granted = hasPhotoAccess(context)
         photos = if (granted) withContext(Dispatchers.IO) { queryPhotos(context) } else emptyList()
         controller.totalCount = photos.size
+        controller.videoCount = photos.count { it.isVideo }
         controller.photoCache = photos
         SearchIndex.start(context, photos)
         loaded = true
