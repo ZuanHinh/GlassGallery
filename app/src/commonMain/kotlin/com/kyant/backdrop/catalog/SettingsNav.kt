@@ -1,5 +1,10 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,4 +56,17 @@ interface ProfileStore {
     fun save(profile: Int, values: Map<String, Int>)
     fun load(profile: Int, keys: List<String>): Map<String, Int>?
     fun clear()
+}
+
+@Composable
+fun SettingsBackWrap(nav: SettingsNav, content: @Composable () -> Unit) {
+    Box(
+        Modifier.graphicsLayer {
+            val pr = nav.backProgress
+            scaleX = 1f - 0.08f * pr
+            scaleY = 1f - 0.08f * pr
+            translationX = pr * 24.dp.toPx()
+            alpha = 1f - 0.3f * pr
+        }
+    ) { content() }
 }

@@ -1430,15 +1430,7 @@ class SettingsActivity : ComponentActivity() {
                     throw e
                 }
             }
-            androidx.compose.foundation.layout.Box(
-                androidx.compose.ui.Modifier.graphicsLayer {
-                    val pr = nav.backProgress
-                    scaleX = 1f - 0.08f * pr
-                    scaleY = 1f - 0.08f * pr
-                    translationX = pr * 24.dp.toPx()
-                    alpha = 1f - 0.3f * pr
-                }
-            ) {
+            SettingsBackWrap(nav) {
             SettingsScreen(
                 specs = buildSpecs(),
                 initial = { prefs.getInt(it.key, it.default) },
