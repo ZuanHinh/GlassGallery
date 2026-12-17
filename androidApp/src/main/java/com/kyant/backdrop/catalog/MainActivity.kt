@@ -115,6 +115,11 @@ class MainActivity : ComponentActivity() {
         ).toFloat()
         setGlassShadow(DockSettings.glassShadowPercent)
         DockSettings.accountTop = prefs.getInt(SettingsActivity.KEY_ACCOUNT_TOP, DockSettings.DEFAULT_ACCOUNT_TOP).toFloat()
+        DockSettings.accountPerson = prefs.getInt(SettingsActivity.KEY_ACCOUNT_PERSON, DockSettings.DEFAULT_ACCOUNT_PERSON).toFloat()
+        DockSettings.accountChevron = prefs.getInt(SettingsActivity.KEY_ACCOUNT_CHEVRON, DockSettings.DEFAULT_ACCOUNT_CHEVRON).toFloat()
+        DockSettings.accountText = prefs.getInt(SettingsActivity.KEY_ACCOUNT_TEXT, DockSettings.DEFAULT_ACCOUNT_TEXT).toFloat()
+        DockSettings.accountRow = prefs.getInt(SettingsActivity.KEY_ACCOUNT_ROW, DockSettings.DEFAULT_ACCOUNT_ROW).toFloat()
+        DockSettings.accountGap = prefs.getInt(SettingsActivity.KEY_ACCOUNT_GAP, DockSettings.DEFAULT_ACCOUNT_GAP).toFloat()
         DockSettings.darkRimWidth = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_WIDTH, DockSettings.DEFAULT_DARK_RIM_WIDTH
         ) / 10f

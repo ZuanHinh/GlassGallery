@@ -94,7 +94,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val blue = Color(0xFF0A84FF)
     val sep = if (dark) Color(0xFF48484A) else Color(0xFFD1D1D6)
     val glass = if (dark) Color(0xFF3A3A3C).copy(alpha = 0.85f) else Color.White.copy(alpha = 0.85f)
-    fun ts(c: Color, w: Int, size: Int = 17) =
+    fun ts(c: Color, w: Int, size: Int = DockSettings.accountText.toInt()) =
         TextStyle(c, size.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
 
     Box(
@@ -152,7 +152,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Box(
-                    Modifier.size(58.dp).paint(
+                    Modifier.size(DockSettings.accountPerson.dp).paint(
                         rememberVectorPainter(PersonIcon),
                         colorFilter = ColorFilter.tint(if (dark) sheetBg else Color.White),
                         contentScale = ContentScale.Fit
@@ -166,7 +166,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 "${grouped(photos)} $photoWord, ${grouped(videos)} $videoWord",
                 style = ts(fg, 600, 16).copy(textAlign = TextAlign.Center)
             )
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(DockSettings.accountGap.dp))
             BasicText(
                 AppStrings.pick("Cài đặt ứng dụng", "App Settings"),
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp),
@@ -181,7 +181,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 )
                 rows.forEachIndexed { i, label ->
                     Row(
-                        Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
+                        Modifier.fillMaxWidth().height(DockSettings.accountRow.dp).padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -191,11 +191,11 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.5.dp).background(sep))
                 }
             }
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(DockSettings.accountGap.dp))
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(DockSettings.accountRow.dp)
                     .clip(RoundedCornerShape(26.dp))
                     .background(card)
                     .clickable { onClose(); openSettings() }
@@ -239,7 +239,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
 @Composable
 private fun Chevron(color: Color) {
     Box(
-        Modifier.size(width = 10.dp, height = 16.dp).drawBehind {
+        Modifier.size(width = DockSettings.accountChevron.dp, height = DockSettings.accountChevron.dp * 1.6f).drawBehind {
             val sw = 2.dp.toPx()
             val w = size.width; val h = size.height
             drawLine(color, Offset(sw / 2, sw / 2), Offset(w - sw / 2, h / 2), sw, StrokeCap.Round)

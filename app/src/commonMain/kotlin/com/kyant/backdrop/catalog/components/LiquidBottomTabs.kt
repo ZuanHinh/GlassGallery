@@ -96,7 +96,7 @@ fun LiquidBottomTabs(
     // The floating thumb sees the dock through this tint (adjustable separately in settings).
     val thumbAlpha = DockSettings.thumbAlpha
     fun thumbContainerNow(): Color =
-        if (DockSettings.thumbBlack > 0.5f) Color.Black.copy(alpha = DockSettings.thumbBlackAlpha / 100f)
+        if ((DockSettings.thumbBlack > 0.5f && !isLightTheme)) Color.Black.copy(alpha = DockSettings.thumbBlackAlpha / 100f)
         else containerNow().copy(alpha = thumbAlpha)
     val thumbEffectFactor = (thumbAlpha / 0.2f).coerceAtMost(1f)
     // Things seen through a transparent surface are lifted by up to 5% so they read clearly
@@ -260,7 +260,7 @@ fun LiquidBottomTabs(
                             // Black thumb: darken the page seen through the capsule first so it reads as true
                             // black yet keeps a little see-through. This is the backdrop only: the labels are
                             // drawn on top of it, so they keep their colour.
-                            if (DockSettings.thumbBlack > 0.5f) {
+                            if ((DockSettings.thumbBlack > 0.5f && !isLightTheme)) {
                                 colorControls(brightness = -DockSettings.thumbBlackDark / 100f, saturation = 0f)
                             }
                             val progress = dampedDragAnimation.pressProgress
@@ -286,7 +286,7 @@ fun LiquidBottomTabs(
                         },
                         onDrawSurface = {
                             drawRect(thumbContainerNow())
-                            if (DockSettings.thumbBlack <= 0.5f) drawRect(thumbLift)
+                            if (!(DockSettings.thumbBlack > 0.5f && !isLightTheme)) drawRect(thumbLift)
                         }
                     )
                     .then(interactiveHighlight.modifier)

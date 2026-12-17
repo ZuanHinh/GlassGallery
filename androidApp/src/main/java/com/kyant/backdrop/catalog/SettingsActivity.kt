@@ -766,10 +766,45 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_ACCOUNT_TOP,
-            AppStrings.pick("Vị trí bảng tài khoản", "Account sheet position"),
+            AppStrings.pick("Độ cao bảng tài khoản (khoảng cách từ trên xuống)", "Account sheet height (distance from top)"),
             AppStrings.pick("vị trí tài khoản", "account sheet top"),
             AppStrings.pick("Bảng tài khoản (nút hình người ở Bộ sưu tập) bắt đầu cách phía trên bao nhiêu phần trăm chiều cao màn hình. Áp dụng khi mở lại app.", "How far down the account sheet (the person button in Collections) starts, as a percent of the screen height. Applies after reopening the app."),
-            DockSettings.DEFAULT_ACCOUNT_TOP, 0, 40, "%"
+            DockSettings.DEFAULT_ACCOUNT_TOP, 0, 80, "%"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_PERSON,
+            AppStrings.pick("Cỡ hình người trong bảng tài khoản", "Person icon size (account sheet)"),
+            AppStrings.pick("cỡ hình người", "person size"),
+            AppStrings.pick("Cỡ hình người bên trong vòng tròn, vòng tròn không đổi.", "Size of the person inside the disc; the disc itself does not change."),
+            DockSettings.DEFAULT_ACCOUNT_PERSON, 20, 90, "dp"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_CHEVRON,
+            AppStrings.pick("Cỡ mũi tên trong bảng tài khoản", "Chevron size (account sheet)"),
+            AppStrings.pick("cỡ mũi tên", "chevron size"),
+            AppStrings.pick("Chiều rộng mũi tên bên phải mỗi hàng.", "Width of the arrow at the end of each row."),
+            DockSettings.DEFAULT_ACCOUNT_CHEVRON, 6, 24, "dp"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_TEXT,
+            AppStrings.pick("Cỡ chữ trong bảng tài khoản", "Text size (account sheet)"),
+            AppStrings.pick("cỡ chữ tài khoản", "account text size"),
+            AppStrings.pick("Cỡ chữ của các hàng và nút trong bảng.", "Text size of the rows and the button in the sheet."),
+            DockSettings.DEFAULT_ACCOUNT_TEXT, 12, 26, "sp"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_ROW,
+            AppStrings.pick("Chiều cao mỗi hàng (bảng tài khoản)", "Row height (account sheet)"),
+            AppStrings.pick("cao mỗi hàng", "row height"),
+            AppStrings.pick("Chiều cao các hàng Chia sẻ, Tùy chọn xem, Nổi bật và nút Cài đặt Ảnh.", "Height of the rows and the Photos Settings button."),
+            DockSettings.DEFAULT_ACCOUNT_ROW, 36, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_GAP,
+            AppStrings.pick("Khoảng cách giữa các phần (bảng tài khoản)", "Gap between sections (account sheet)"),
+            AppStrings.pick("khoảng cách phần", "section gap"),
+            AppStrings.pick("Khoảng cách trước chữ Cài đặt ứng dụng và trước nút Cài đặt Ảnh.", "Gap before App Settings and before the Photos Settings button."),
+            DockSettings.DEFAULT_ACCOUNT_GAP, 12, 80, "dp"
         ),
         SettingSpec(
             KEY_DEBUG_CLOSE_NOTE,
@@ -1293,7 +1328,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng tài khoản", "Account sheet"),
             AppStrings.pick("Bảng mở bằng nút hình người ở Bộ sưu tập", "Opened by the person button in Collections"),
-            listOf(KEY_ACCOUNT_TOP)
+            listOf(KEY_ACCOUNT_TOP, KEY_ACCOUNT_PERSON, KEY_ACCOUNT_CHEVRON, KEY_ACCOUNT_TEXT, KEY_ACCOUNT_ROW, KEY_ACCOUNT_GAP)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
@@ -1502,6 +1537,11 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_TOUCH_DOTS = "touch_dots"
         const val KEY_THUMB_BLACK = "thumb_black"
         const val KEY_ACCOUNT_TOP = "account_top"
+        const val KEY_ACCOUNT_PERSON = "account_person"
+        const val KEY_ACCOUNT_CHEVRON = "account_chevron"
+        const val KEY_ACCOUNT_TEXT = "account_text"
+        const val KEY_ACCOUNT_ROW = "account_row"
+        const val KEY_ACCOUNT_GAP = "account_gap"
         const val KEY_THUMB_BLACK_ALPHA = "thumb_black_alpha"
         const val KEY_THUMB_BLACK_DARK = "thumb_black_dark"
         const val KEY_DEBUG_CLOSE_NOTE = "debug_close_note"
