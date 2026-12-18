@@ -26,11 +26,16 @@ fun glassHighlight(brightness: Float, alpha: Float = 1f): Highlight = Highlight(
  * Dark rim of the glass; [darkness] 0..1 scales how dark it is. It needs the edge shader, so
  * on phones without runtime shaders (Android 12 and below) there is no dark rim.
  */
-fun glassDarkRim(darkness: Float, alpha: Float = 1f, angle: Float = GLASS_DARK_ANGLE): Highlight? {
+fun glassDarkRim(
+    darkness: Float,
+    alpha: Float = 1f,
+    angle: Float = GLASS_DARK_ANGLE,
+    widthDp: Float = DockSettings.darkRimWidth
+): Highlight? {
     if (darkness <= 0f || !isRuntimeShaderSupported()) return null
     // A wide, soft stroke: a thin hard line lands on different pixels at the left and right edge
     // (the glass sits on half-pixels), which made one side look darker than the other.
-    val w = DockSettings.darkRimWidth.dp
+    val w = widthDp.dp
     return Highlight(
         width = w,
         blurRadius = w,
@@ -45,7 +50,7 @@ fun glassDarkRim(darkness: Float, alpha: Float = 1f, angle: Float = GLASS_DARK_A
 
 /** The fainter dark rim on the top and bottom edges (90°): a percent of the side rim's strength. */
 fun glassDarkRimTop(darkness: Float, alpha: Float = 1f): Highlight? =
-    glassDarkRim(darkness * DockSettings.darkRimTopPercent / 100f, alpha, GLASS_LIGHT_ANGLE)
+    glassDarkRim(darkness * DockSettings.darkRimTopPercent / 100f, alpha, GLASS_LIGHT_ANGLE, DockSettings.darkRimWidthTop)
 
 /**
  * The tint every Liquid Glass gets in the light theme: the same grey and opacity as the dock, so

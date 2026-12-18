@@ -51,6 +51,8 @@ object DockSettings {
     const val DEFAULT_DEBUG_CLOSE_NOTE = 0
     /** Dark rim width in tenths of a dp. */
     const val DEFAULT_DARK_RIM_WIDTH = 15
+    /** Dark rim width of the top and bottom edges in tenths of a dp. */
+    const val DEFAULT_DARK_RIM_WIDTH_TOP = 15
     const val DEFAULT_BTN_DARK_RIM = 35
     const val DEFAULT_HIGHLIGHT_BRIGHTNESS = 100
     const val DEFAULT_REFRACTION_PERCENT = 100
@@ -301,8 +303,11 @@ object DockSettings {
     var shareOptDim by mutableFloatStateOf(DEFAULT_SHARE_OPT_DIM.toFloat())
     var accountTextInset by mutableFloatStateOf(DEFAULT_ACCOUNT_TEXT_INSET.toFloat())
 
-    /** Dark rim width, dp. */
+    /** Dark rim width of the left and right edges, dp. */
     var darkRimWidth by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH / 10f)
+
+    /** Dark rim width of the top and bottom edges, dp. */
+    var darkRimWidthTop by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH_TOP / 10f)
 
     /** Dark rim on the top and bottom edges, percent of the side rim's strength. */
     var darkRimTopPercent by mutableFloatStateOf(DEFAULT_DARK_RIM_TOP.toFloat())

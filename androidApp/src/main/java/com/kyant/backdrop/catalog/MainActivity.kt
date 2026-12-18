@@ -134,6 +134,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.darkRimWidth = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_WIDTH, DockSettings.DEFAULT_DARK_RIM_WIDTH
         ) / 10f
+        DockSettings.darkRimWidthTop = prefs.getInt(
+            SettingsActivity.KEY_DARK_RIM_WIDTH_TOP, DockSettings.DEFAULT_DARK_RIM_WIDTH_TOP
+        ) / 10f
         DockSettings.darkRimTopPercent = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_TOP, DockSettings.DEFAULT_DARK_RIM_TOP
         ).toFloat()

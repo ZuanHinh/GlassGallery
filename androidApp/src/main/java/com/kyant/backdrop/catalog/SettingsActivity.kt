@@ -1053,10 +1053,17 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_DARK_RIM_WIDTH,
-            AppStrings.pick("Độ rộng viền đen", "Dark rim width"),
-            AppStrings.pick("rộng viền đen", "dark rim width"),
+            AppStrings.pick("Độ rộng viền đen trái / phải (180°)", "Dark rim width left / right (180°)"),
+            AppStrings.pick("rộng viền đen trái phải", "dark rim width sides"),
             AppStrings.pick("Tính bằng 0,1dp (15 = 1,5dp). Rộng hơn thì viền mềm và hai bên đều nhau hơn; hẹp thì sắc nét hơn.", "In 0.1dp units (15 = 1.5dp). Wider is softer and more even left to right; narrower is crisper."),
             DockSettings.DEFAULT_DARK_RIM_WIDTH, 3, 40, ""
+        ),
+        SettingSpec(
+            KEY_DARK_RIM_WIDTH_TOP,
+            AppStrings.pick("Độ rộng viền đen trên / dưới (90°)", "Dark rim width top / bottom (90°)"),
+            AppStrings.pick("rộng viền đen trên dưới", "dark rim width top bottom"),
+            AppStrings.pick("Tính bằng 0,1dp (15 = 1,5dp). Chỉnh riêng với viền hai bên.", "In 0.1dp units (15 = 1.5dp). Separate from the side rim."),
+            DockSettings.DEFAULT_DARK_RIM_WIDTH_TOP, 3, 40, ""
         ),
         SettingSpec(
             KEY_DARK_RIM_TOP,
@@ -1070,7 +1077,7 @@ class SettingsActivity : ComponentActivity() {
             "Liquid Glass profile",
             "glass profile",
             "",
-            0, 0, 1, ""
+            0, 0, 2, ""
         ),
         SettingSpec(
             KEY_DOCK_REFRACTION,
@@ -1349,6 +1356,27 @@ class SettingsActivity : ComponentActivity() {
                 KEY_DOCK_REFRACTION to 70, KEY_BTN_REFRACTION to 70,
                 KEY_VIEWER_REFRACTION to 70, KEY_HOLD_MENU_REFRACT to 70
             )
+        ),
+        // The look of the account sheet's close button (viewer values) on every glass
+        GlassPreset(
+            AppStrings.pick("Nút đóng", "Close button"),
+            mapOf(
+                KEY_GLASS_SHADOW to 100, KEY_THUMB_BLACK to 0,
+                KEY_DOCK_HL_BRIGHTNESS to DockSettings.DEFAULT_VIEWER_HIGHLIGHT_PERCENT,
+                KEY_BTN_HL_BRIGHTNESS to DockSettings.DEFAULT_VIEWER_HIGHLIGHT_PERCENT,
+                KEY_VIEWER_HIGHLIGHT to DockSettings.DEFAULT_VIEWER_HIGHLIGHT_PERCENT,
+                KEY_HOLD_MENU_HL to DockSettings.DEFAULT_VIEWER_HIGHLIGHT_PERCENT,
+                KEY_DOCK_REFRACTION to DockSettings.DEFAULT_VIEWER_REFRACTION_PERCENT,
+                KEY_BTN_REFRACTION to DockSettings.DEFAULT_VIEWER_REFRACTION_PERCENT,
+                KEY_VIEWER_REFRACTION to DockSettings.DEFAULT_VIEWER_REFRACTION_PERCENT,
+                KEY_HOLD_MENU_REFRACT to DockSettings.DEFAULT_VIEWER_REFRACTION_PERCENT,
+                KEY_DOCK_BLUR to DockSettings.DEFAULT_VIEWER_BLUR_DP,
+                KEY_TOP_BUTTON_BLUR to DockSettings.DEFAULT_VIEWER_BLUR_DP,
+                KEY_HOLD_MENU_BLUR to DockSettings.DEFAULT_VIEWER_BLUR_DP,
+                KEY_SEARCH_BLUR to DockSettings.DEFAULT_VIEWER_BLUR_DP,
+                KEY_DOCK_DARK_RIM to DockSettings.DEFAULT_BTN_DARK_RIM,
+                KEY_BTN_DARK_RIM to DockSettings.DEFAULT_BTN_DARK_RIM
+            )
         )
     )
 
@@ -1356,7 +1384,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Liquid Glass", "Liquid Glass"),
             AppStrings.pick("Chọn kiểu iOS 26 hoặc iOS 27, chỉnh viền sáng, viền đen, khúc xạ", "Pick the iOS 26 or iOS 27 look, tune light rim, dark rim and refraction"),
-            listOf(KEY_GLASS_SHADOW, KEY_THUMB_BLACK, KEY_THUMB_BLACK_ALPHA, KEY_THUMB_BLACK_DARK, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
+            listOf(KEY_GLASS_SHADOW, KEY_THUMB_BLACK, KEY_THUMB_BLACK_ALPHA, KEY_THUMB_BLACK_DARK, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DARK_RIM_WIDTH_TOP, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
                 KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
             profilePicker = true
         ),
@@ -1549,6 +1577,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_GLASS_SHADOW = "glass_shadow"
         const val KEY_DARK_RIM_TOP = "dark_rim_top"
         const val KEY_DARK_RIM_WIDTH = "dark_rim_width"
+        const val KEY_DARK_RIM_WIDTH_TOP = "dark_rim_width_top"
         const val KEY_LIGHT_RIM_SCALE = "light_rim_scale"
         const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"
         const val KEY_DOCK_REFRACTION = "dock_refraction"
