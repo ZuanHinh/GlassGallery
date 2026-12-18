@@ -279,6 +279,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
             backdrop = sheetBackdrop,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp).size(btn),
             surfaceColor = glass,
+            customTint = false,
             blurDp = DockSettings.viewerBlurDp,
             horizontalPadding = 0.dp,
             highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,

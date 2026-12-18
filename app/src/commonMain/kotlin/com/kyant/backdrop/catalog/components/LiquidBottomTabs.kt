@@ -89,6 +89,9 @@ fun LiquidBottomTabs(
     fun accentNow(): Color = mix(Color(0xFF0088FF), Color(0xFF45B2FF))
     val containerAlpha = DockSettings.containerAlpha
     fun containerNow(): Color {
+        if (DockSettings.dockColor.on) {
+            return mix(DockSettings.dockColor.color(false), DockSettings.dockColor.color(true))
+        }
         val lo = DockSettings.dockLightLevel / 100f
         val dk = DockSettings.dockDarkLevel / 100f
         return mix(Color(lo, lo, lo), Color(dk, dk, dk)).copy(containerAlpha)
@@ -100,7 +103,7 @@ fun LiquidBottomTabs(
         else containerNow().copy(alpha = thumbAlpha)
     val thumbEffectFactor = (thumbAlpha / 0.2f).coerceAtMost(1f)
     // Things seen through a transparent surface are lifted by up to 5% so they read clearly
-    val dockLift = Color.White.copy(alpha = 0.05f * (1f - containerAlpha))
+    val dockLift = if (DockSettings.dockColor.on) Color.Transparent else Color.White.copy(alpha = 0.05f * (1f - containerAlpha))
     val thumbLift = Color.White.copy(alpha = 0.05f * (1f - thumbAlpha))
 
     val tabsBackdrop = rememberLayerBackdrop()
@@ -364,10 +367,13 @@ fun LiquidBottomTabs(
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
-                        drawRect(
-                            mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
-                            alpha = 1f - progress
-                        )
+                        // A white veil would turn the black thumb grey: only for the normal thumb
+                        if (!(DockSettings.thumbBlack > 0.5f && !isLightTheme)) {
+                            drawRect(
+                                mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
+                                alpha = 1f - progress
+                            )
+                        }
                         drawRect(
                             mix(
                                 Color.Black.copy(alpha = 0.03f * progress * thumbEffectFactor),

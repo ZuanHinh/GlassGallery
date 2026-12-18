@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.catalog.glassDarkRim
 import com.kyant.backdrop.catalog.glassDarkRimTop
+import com.kyant.backdrop.catalog.glassButtonColor
 import com.kyant.backdrop.catalog.glassLightTint
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
@@ -144,8 +145,13 @@ fun LiquidButtonPair(
                 darkHighlight = { glassDarkRim(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)).forPair(geometry.shape(first, second)) },
                 darkHighlight2 = { glassDarkRimTop(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)).forPair(geometry.shape(first, second)) },
                 onDrawSurface = {
-                    if (!systemDark) drawRect(glassLightTint())
-                    if (surfaceColor.isSpecified) drawRect(surfaceColor)
+                    val custom = glassButtonColor(systemDark)
+                    if (custom != null) {
+                        drawRect(custom)
+                    } else {
+                        if (!systemDark) drawRect(glassLightTint())
+                        if (surfaceColor.isSpecified) drawRect(surfaceColor)
+                    }
                     if (needsVeil) {
                         drawRect(
                             (if (systemDark) Color(0xFF1C1C1E) else Color.White).copy(alpha = veilAlpha)

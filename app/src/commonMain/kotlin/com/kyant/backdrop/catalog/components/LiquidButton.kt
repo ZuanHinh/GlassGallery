@@ -32,6 +32,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.catalog.glassDarkRim
 import com.kyant.backdrop.catalog.glassDarkRimTop
+import com.kyant.backdrop.catalog.glassButtonColor
 import com.kyant.backdrop.catalog.glassLightTint
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.shapes.Capsule
@@ -49,6 +50,8 @@ fun LiquidButton(
     isInteractive: Boolean = true,
     tint: Color = Color.Unspecified,
     surfaceColor: Color = Color.Unspecified,
+    /** False keeps the button's own flat tint even when a custom glass colour is set. */
+    customTint: Boolean = true,
     blurDp: Float = 2f,
     horizontalPadding: Dp = 16f.dp,
     highlightBrightness: Float = 1f,
@@ -118,13 +121,18 @@ fun LiquidButton(
                     null
                 },
                 onDrawSurface = {
-                    if (!systemDark) drawRect(glassLightTint())
-                    if (tint.isSpecified) {
-                        drawRect(tint, blendMode = BlendMode.Hue)
-                        drawRect(tint.copy(alpha = 0.75f))
-                    }
-                    if (surfaceColor.isSpecified) {
-                        drawRect(surfaceColor)
+                    val custom = if (customTint && tint.isUnspecified) glassButtonColor(systemDark) else null
+                    if (custom != null) {
+                        drawRect(custom)
+                    } else {
+                        if (!systemDark) drawRect(glassLightTint())
+                        if (tint.isSpecified) {
+                            drawRect(tint, blendMode = BlendMode.Hue)
+                            drawRect(tint.copy(alpha = 0.75f))
+                        }
+                        if (surfaceColor.isSpecified) {
+                            drawRect(surfaceColor)
+                        }
                     }
                     if (needsVeil) {
                         val dark = if (systemDark) 1f else darkProgress()

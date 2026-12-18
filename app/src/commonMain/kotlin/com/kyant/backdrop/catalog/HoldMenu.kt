@@ -123,8 +123,13 @@ fun HoldMenu(backdrop: Backdrop, modifier: Modifier, hover: () -> Int) {
             darkHighlight = { glassDarkRim(DockSettings.buttonDarkRim / 100f) },
             darkHighlight2 = { glassDarkRimTop(DockSettings.buttonDarkRim / 100f) },
             onDrawSurface = {
-                if (!dark) drawRect(glassLightTint())
-                drawRect(surface)
+                val custom = glassButtonColor(dark)
+                if (custom != null) {
+                    drawRect(custom)
+                } else {
+                    if (!dark) drawRect(glassLightTint())
+                    drawRect(surface)
+                }
             }
         )
     ) {

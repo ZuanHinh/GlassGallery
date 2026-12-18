@@ -5,8 +5,29 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 
 /** Live settings for the bottom dock and header. Updated by the host app (see MainActivity). */
+/** A custom RGBA glass colour, set separately for the light and the dark theme (alpha in percent). */
+class GlassColor(
+    lr: Int, lg: Int, lb: Int, la: Int,
+    dr: Int, dg: Int, db: Int, da: Int
+) {
+    var on by mutableStateOf(false)
+    var lightR by mutableIntStateOf(lr)
+    var lightG by mutableIntStateOf(lg)
+    var lightB by mutableIntStateOf(lb)
+    var lightA by mutableIntStateOf(la)
+    var darkR by mutableIntStateOf(dr)
+    var darkG by mutableIntStateOf(dg)
+    var darkB by mutableIntStateOf(db)
+    var darkA by mutableIntStateOf(da)
+
+    fun color(dark: Boolean): Color =
+        if (dark) Color(darkR / 255f, darkG / 255f, darkB / 255f, darkA / 100f)
+        else Color(lightR / 255f, lightG / 255f, lightB / 255f, lightA / 100f)
+}
+
 object DockSettings {
     const val DEFAULT_DOCK_TRANSPARENCY_PERCENT = 90
     const val DEFAULT_THUMB_TRANSPARENCY_PERCENT = 75
@@ -302,6 +323,12 @@ object DockSettings {
     var shareOptBackScale by mutableFloatStateOf(DEFAULT_SHARE_OPT_BACK_SCALE.toFloat())
     var shareOptDim by mutableFloatStateOf(DEFAULT_SHARE_OPT_DIM.toFloat())
     var accountTextInset by mutableFloatStateOf(DEFAULT_ACCOUNT_TEXT_INSET.toFloat())
+
+    /** Custom colour of the dock (off = the brightness and transparency sliders decide). */
+    val dockColor = GlassColor(248, 248, 248, 30, 24, 24, 26, 70)
+
+    /** Custom colour of the round buttons, the search bar and the hold menu. */
+    val buttonColor = GlassColor(248, 248, 248, 30, 24, 24, 26, 70)
 
     /** Dark rim width of the left and right edges, dp. */
     var darkRimWidth by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH / 10f)

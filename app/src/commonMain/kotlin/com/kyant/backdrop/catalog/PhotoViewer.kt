@@ -838,6 +838,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             modifier = modifier,
             isInteractive = interactive,
             surfaceColor = tint ?: surface,
+            customTint = false,
             blurDp = DockSettings.viewerBlurDp,
             horizontalPadding = horizontalPadding,
             highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,

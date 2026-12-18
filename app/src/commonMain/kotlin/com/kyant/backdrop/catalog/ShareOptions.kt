@@ -227,6 +227,7 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
                 backdrop = backdrop,
                 modifier = Modifier.align(Alignment.TopStart).padding(top = 16.dp, start = 16.dp).size(btn),
                 surfaceColor = glass,
+                customTint = false,
                 blurDp = DockSettings.viewerBlurDp,
                 horizontalPadding = 0.dp,
                 highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
