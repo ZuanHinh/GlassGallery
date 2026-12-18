@@ -1497,7 +1497,13 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Màu kính (RGB)", "Glass colour (RGB)"),
             AppStrings.pick("Bảng màu RGB và độ đặc riêng cho thanh dock và các nút, giao diện sáng và tối chỉnh riêng", "RGB colour and opacity for the dock and the buttons, light and dark set separately"),
             listOf(KEY_DOCK_COLOR_ON, KEY_DOCK_COLOR_LR, KEY_DOCK_COLOR_LG, KEY_DOCK_COLOR_LB, KEY_DOCK_COLOR_LA, KEY_DOCK_COLOR_DR, KEY_DOCK_COLOR_DG, KEY_DOCK_COLOR_DB, KEY_DOCK_COLOR_DA,
-                KEY_BTN_COLOR_ON, KEY_BTN_COLOR_LR, KEY_BTN_COLOR_LG, KEY_BTN_COLOR_LB, KEY_BTN_COLOR_LA, KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA)
+                KEY_BTN_COLOR_ON, KEY_BTN_COLOR_LR, KEY_BTN_COLOR_LG, KEY_BTN_COLOR_LB, KEY_BTN_COLOR_LA, KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA),
+            colorPickers = listOf(
+                ColorPickerSpec(AppStrings.pick("Thanh dock — giao diện sáng", "Dock — light theme"), KEY_DOCK_COLOR_LR, KEY_DOCK_COLOR_LG, KEY_DOCK_COLOR_LB, KEY_DOCK_COLOR_LA),
+                ColorPickerSpec(AppStrings.pick("Thanh dock — giao diện tối", "Dock — dark theme"), KEY_DOCK_COLOR_DR, KEY_DOCK_COLOR_DG, KEY_DOCK_COLOR_DB, KEY_DOCK_COLOR_DA),
+                ColorPickerSpec(AppStrings.pick("Nút — giao diện sáng", "Buttons — light theme"), KEY_BTN_COLOR_LR, KEY_BTN_COLOR_LG, KEY_BTN_COLOR_LB, KEY_BTN_COLOR_LA),
+                ColorPickerSpec(AppStrings.pick("Nút — giao diện tối", "Buttons — dark theme"), KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA)
+            )
         ),
         SettingsGroup(
             AppStrings.pick("Bảng tài khoản", "Account sheet"),

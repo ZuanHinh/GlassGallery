@@ -37,6 +37,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -74,6 +77,7 @@ fun SettingsScreen(
     profileStore: ProfileStore? = null
 ) {
     val dark = isSystemInDarkTheme()
+    var colorEdit by remember { mutableStateOf<ColorPickerSpec?>(null) }
     val background = if (dark) Color(0xFF121212) else Color.White
     val textColor = if (dark) Color.White else Color.Black
     val accent = if (dark) Color(0xFF45B2FF) else Color(0xFF0088FF)
@@ -129,6 +133,7 @@ fun SettingsScreen(
     val rowColor = if (dark) Color(0xFF444444) else Color(0xFFE9E9EE)
     val chevronColor = if (dark) Color(0xFF9A9A9A) else Color(0xFFB0B0B5)
 
+    Box(Modifier.fillMaxSize()) {
     WithAppleOverscroll {
         SelectionContainer {
             when (val page = nav.page) {
@@ -272,7 +277,8 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        val groupSpecs = g?.keys.orEmpty().mapNotNull { k -> specs.firstOrNull { it.key == k } }
+                        val pickerKeys = g?.colorPickers.orEmpty().flatMap { listOf(it.r, it.g, it.b, it.a) }.toSet()
+                        val groupSpecs = g?.keys.orEmpty().filter { it !in pickerKeys }.mapNotNull { k -> specs.firstOrNull { it.key == k } }
                         @Composable
                         fun SpecItem(spec: SettingSpec) {
                 val current = values[spec.key] ?: spec.default
@@ -364,6 +370,25 @@ fun SettingsScreen(
                             }
                         }
                         groupSpecs.forEach { spec -> SpecItem(spec) }
+                        g?.colorPickers?.forEach { cp ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 24.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(rowColor)
+                                    .clickable { colorEdit = cp }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(cp.title, Modifier.weight(1f).padding(end = 12.dp), style = TextStyle(textColor, 17.sp, fontFamily = bold))
+                                ColorSwatch(
+                                    values[cp.r] ?: 0, values[cp.g] ?: 0, values[cp.b] ?: 0, values[cp.a] ?: 100,
+                                    Modifier.size(width = 64.dp, height = 36.dp)
+                                )
+                            }
+                        }
 
                     }
                 }
@@ -432,6 +457,25 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+    colorEdit?.let { p ->
+        ColorPickerSheet(
+            title = p.title,
+            initial = intArrayOf(values[p.r] ?: 0, values[p.g] ?: 0, values[p.b] ?: 0, values[p.a] ?: 100),
+            dark = dark,
+            accent = accent,
+            onCancel = { colorEdit = null },
+            onApply = { c ->
+                listOf(p.r, p.g, p.b, p.a).forEachIndexed { i, k ->
+                    specs.firstOrNull { it.key == k }?.let { s ->
+                        values[k] = c[i].coerceIn(s.min, s.max)
+                        onChange(s, values[k] ?: c[i])
+                    }
+                }
+                colorEdit = null
+            }
+        )
+    }
     }
 }
 
