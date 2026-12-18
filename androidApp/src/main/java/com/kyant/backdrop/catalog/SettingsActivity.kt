@@ -681,6 +681,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SHARE_FADE, 0, 80, "dp"
         ),
         SettingSpec(
+            KEY_SHARE_OPT_TOP,
+            AppStrings.pick("Bảng tùy chọn chia sẻ thấp hơn bảng chia sẻ", "Share options sheet below the share sheet"),
+            AppStrings.pick("bảng tùy chọn thấp hơn", "options sheet offset"),
+            AppStrings.pick("Bảng Tùy chọn chia sẻ (mở từ nút Tùy chọn) bắt đầu thấp hơn đỉnh bảng chia sẻ bao nhiêu dp, để lộ bảng chia sẻ phía sau.", "How far below the top of the share sheet the Share Options sheet starts, so the share sheet shows above it."),
+            DockSettings.DEFAULT_SHARE_OPT_TOP, 0, 160, "dp"
+        ),
+        SettingSpec(
             KEY_SHARE_CARD_CORNER,
             AppStrings.pick("Bo góc thẻ tùy chọn", "Options card corner"),
             AppStrings.pick("bo thẻ tùy chọn", "bo thẻ tùy chọn"),
@@ -1359,7 +1366,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, KEY_SHARE_FADE, KEY_SHARE_CARD_CORNER)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, KEY_SHARE_FADE, KEY_SHARE_CARD_CORNER, KEY_SHARE_OPT_TOP)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1548,6 +1555,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_SHARE_ROW_GAP = "share_row_gap"
         const val KEY_SHARE_FADE = "share_fade"
         const val KEY_SHARE_CARD_CORNER = "share_card_corner"
+        const val KEY_SHARE_OPT_TOP = "share_opt_top"
         const val KEY_SHARE_CHECK_ICON = "share_check_icon"
         const val KEY_SHARE_CHECK_SIZE = "share_check_size"
         const val KEY_SHARE_CHECK_RING = "share_check_ring"

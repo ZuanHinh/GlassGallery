@@ -65,6 +65,7 @@ kotlin {
                 implementation("com.google.mlkit:text-recognition-korean:16.0.1")
                 implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
                 implementation("com.google.android.gms:play-services-mlkit-image-labeling:16.0.8")
+        implementation("androidx.media3:media3-transformer:1.5.1")
             }
         }
 

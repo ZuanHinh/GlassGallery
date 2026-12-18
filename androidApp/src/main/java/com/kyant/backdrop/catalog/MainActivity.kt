@@ -115,6 +115,13 @@ class MainActivity : ComponentActivity() {
         ).toFloat()
         setGlassShadow(DockSettings.glassShadowPercent)
         DockSettings.accountGap = prefs.getInt(SettingsActivity.KEY_ACCOUNT_GAP, DockSettings.DEFAULT_ACCOUNT_GAP).toFloat()
+        DockSettings.shareOptTop = prefs.getInt(SettingsActivity.KEY_SHARE_OPT_TOP, DockSettings.DEFAULT_SHARE_OPT_TOP).toFloat()
+        ShareOptions.load(
+            prefs.getInt(ShareOptions.K_LOCATION, 1),
+            prefs.getInt(ShareOptions.K_FORMAT, 0),
+            prefs.getInt(ShareOptions.K_ALL_DATA, 0)
+        )
+        ShareOptions.persist = { k, v -> prefs.edit().putInt(k, v).apply() }
         DockSettings.accountBackResist = prefs.getInt(SettingsActivity.KEY_ACCOUNT_BACK_RESIST, DockSettings.DEFAULT_ACCOUNT_BACK_RESIST).toFloat()
         DockSettings.darkRimWidth = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_WIDTH, DockSettings.DEFAULT_DARK_RIM_WIDTH

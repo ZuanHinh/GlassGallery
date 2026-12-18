@@ -48,11 +48,13 @@ object AnimCurves {
     val shareBack = AnimCurve("shareBack", AppStrings.pick("Bảng chia sẻ khi thả tay Back", "Share sheet on releasing back"), 32, 72, 0, 100, 300)
     val accountSheet = AnimCurve("accountSheet", AppStrings.pick("Mở / đóng bảng tài khoản", "Open / close the account sheet"), 32, 72, 0, 100, 420)
     val accountBack = AnimCurve("accountBack", AppStrings.pick("Bảng tài khoản khi Back / thả tay", "Account sheet on back / releasing"), 32, 72, 0, 100, 300)
+    val accountPage = AnimCurve("accountPage", AppStrings.pick("Chuyển trang trong bảng tài khoản", "Pages inside the account sheet"), 32, 72, 0, 100, 380)
+    val shareOptions = AnimCurve("shareOptions", AppStrings.pick("Mở / đóng bảng tùy chọn chia sẻ", "Open / close the share options sheet"), 32, 72, 0, 100, 420)
     val headerButtons = AnimCurve("headerButtons", AppStrings.pick("Hai nút cạnh tiêu đề đổi màu", "Header buttons changing colour"), 40, 0, 20, 100, 300)
     val dockColor = AnimCurve("dockColor", AppStrings.pick("Đổi màu nền thanh dock", "Dock background colour change"), 40, 0, 20, 100, DockSettings.DEFAULT_COLOR_FADE_MS)
     val dockIcon = AnimCurve("dockIcon", AppStrings.pick("Đổi màu biểu tượng thanh dock", "Dock icon colour change"), 40, 0, 20, 100, DockSettings.DEFAULT_COLOR_FADE_MS)
     val scrollFade = AnimCurve("scrollFade", AppStrings.pick("Thanh cuộn hiện / ẩn", "Scroll bar fading"), 40, 0, 20, 100, 220)
     val scrollWidth = AnimCurve("scrollWidth", AppStrings.pick("Thanh cuộn dày ra khi giữ", "Scroll bar widening when held"), 40, 0, 20, 100, 120)
 
-    val all: List<AnimCurve> = listOf(viewerOpen, viewerClose, viewerImmersive, viewerPage, viewerInfo, viewerBack, viewerDoubleTap, viewerCaption, viewerScrub, shareSheet, keywordSheet, shareBack, accountSheet, accountBack, holdClose, holdFade, holdPill, headerButtons, dockColor, dockIcon, scrollFade, scrollWidth)
+    val all: List<AnimCurve> = listOf(viewerOpen, viewerClose, viewerImmersive, viewerPage, viewerInfo, viewerBack, viewerDoubleTap, viewerCaption, viewerScrub, shareSheet, keywordSheet, shareBack, accountSheet, accountBack, accountPage, shareOptions, holdClose, holdFade, holdPill, headerButtons, dockColor, dockIcon, scrollFade, scrollWidth)
 }

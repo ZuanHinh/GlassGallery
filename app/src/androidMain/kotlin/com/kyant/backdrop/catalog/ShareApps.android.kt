@@ -117,9 +117,32 @@ internal object ShareApps {
     fun send(context: Context, app: ShareApp, picks: Set<Int>) {
         val photos = picks.sorted().mapNotNull { ShareSheetState.target(it) as? Photo }
         if (photos.isEmpty()) return
+        if (!ShareConvert.mayChange()) {
+            startShare(context, app, photos, photos.map { it.uri })
+            return
+        }
+        // The Share Options may change what is sent (place removed, JPEG / H.264): make the copies first
+        android.widget.Toast.makeText(context, AppStrings.pick("Đang chuẩn bị tệp…", "Preparing files…"), android.widget.Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val uris = try { ShareConvert.prepare(context, photos) } catch (_: Throwable) { null }
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                if (uris == null) {
+                    android.widget.Toast.makeText(
+                        context,
+                        AppStrings.pick("Không xoá được vị trí nên chưa chia sẻ", "Could not remove the location, so nothing was shared"),
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    startShare(context, app, photos, uris)
+                }
+            }
+        }
+    }
+
+    private fun startShare(context: Context, app: ShareApp, photos: List<Photo>, list: List<android.net.Uri>) {
         try {
             val comp = ComponentName.unflattenFromString(app.id) ?: return
-            val uris = ArrayList(photos.map { it.uri })
+            val uris = ArrayList(list)
             val mime = when {
                 photos.all { it.isVideo } -> "video/*"
                 photos.none { it.isVideo } -> "image/*"

@@ -134,6 +134,7 @@ object ShareSheetState {
         this.duration = null
         this.from = from
         backClose = false
+        optionsOpen = false
         open = true
         try { onShow(provider(start)?.isVideo == true) } catch (_: Throwable) { }
     }
@@ -141,7 +142,11 @@ object ShareSheetState {
     /** True while it closes after a back swipe / pull: it then uses the "release" curve. */
     var backClose by mutableStateOf(false)
 
+    /** The share options sheet that rises over the share sheet. */
+    var optionsOpen by mutableStateOf(false)
+
     fun hide() {
+        optionsOpen = false
         open = false
     }
 }
@@ -219,7 +224,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     .background(Color.Black.copy(alpha = 0.3f))
                     .pointerInput(Unit) { detectTapGestures { ShareSheetState.hide() } }
             )
-            if (open) SheetBackHandler(
+            if (open && !ShareSheetState.optionsOpen) SheetBackHandler(
                 true,
                 onProgress = { pr -> drag = pr * DockSettings.shareBackPull / 100f * sheetH },
                 onCommit = { ShareSheetState.backClose = true; ShareSheetState.hide() },
@@ -685,7 +690,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                             }
                         }
                         LiquidButton(
-                            onClick = { },
+                            onClick = { ShareSheetState.optionsOpen = true },
                             backdrop = sheetBackdrop,
                             modifier = Modifier.height(DockSettings.shareOptH.dp),
                             surfaceColor = glass,
@@ -719,5 +724,6 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 ) { Ico(ViewerClearIcon, DockSettings.shareCloseIcon.dp, fg) }
             }
         }
+        ShareOptionsSheet(ShareSheetState.optionsOpen) { ShareSheetState.optionsOpen = false }
     }
 }
