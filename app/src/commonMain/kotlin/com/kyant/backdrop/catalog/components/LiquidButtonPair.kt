@@ -37,6 +37,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.RuntimeShader
+import com.kyant.backdrop.RuntimeShaderCache
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.highlight.HighlightStyle
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.catalog.glassDarkRim
 import com.kyant.backdrop.catalog.glassDarkRimTop
@@ -134,9 +140,9 @@ fun LiquidButtonPair(
                         }
                     }
                 },
-                highlight = { glassHighlight(highlightBrightness) },
-                darkHighlight = { glassDarkRim(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)) },
-                darkHighlight2 = { glassDarkRimTop(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)) },
+                highlight = { glassHighlight(highlightBrightness).forPair(geometry.shape(first, second)) },
+                darkHighlight = { glassDarkRim(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)).forPair(geometry.shape(first, second)) },
+                darkHighlight2 = { glassDarkRimTop(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)).forPair(geometry.shape(first, second)) },
                 onDrawSurface = {
                     if (!systemDark) drawRect(glassLightTint())
                     if (surfaceColor.isSpecified) drawRect(surfaceColor)
@@ -456,4 +462,78 @@ half4 main(float2 coord) {
     // instead of tearing the picture
     float steady = smoothstep(0.35, 0.95, len / (2.0 * e));
     return content.eval(coord + d * steady * (grad / len));
+}"""
+
+
+/**
+ * The rim light for the joined outline. The library's own style treats the whole drawing area as
+ * one big rounded rectangle, so on the pair the outer sides of the two circles got the rim and the
+ * sides that face each other got almost none. This one takes the direction of the rim from the
+ * real outline (the two buttons and the neck between them), so each button is lit the same way.
+ */
+private class PairHighlightStyle(
+    val s: PairShape,
+    override val color: Color,
+    override val blendMode: BlendMode,
+    val angle: Float,
+    val falloff: Float
+) : HighlightStyle {
+    override fun DrawScope.createShader(shape: Shape, runtimeShaderCache: RuntimeShaderCache): RuntimeShader? {
+        if (!isRuntimeShaderSupported()) return null
+        return runtimeShaderCache.obtainRuntimeShader("PairHighlight", PAIR_HIGHLIGHT).apply {
+            setFloatUniform("c1", s.c1x, s.c1y)
+            setFloatUniform("h1", s.h1x, s.h1y)
+            setFloatUniform("c2", s.c2x, s.c2y)
+            setFloatUniform("h2", s.h2x, s.h2y)
+            setFloatUniform("k", s.k)
+            setColorUniform("color", color.copy(alpha = 1f))
+            setFloatUniform("angle", angle * (PI / 180.0).toFloat())
+            setFloatUniform("falloff", falloff)
+        }
+    }
+}
+
+private fun Highlight?.forPair(s: PairShape): Highlight? {
+    val h = this ?: return null
+    val st = h.style as? HighlightStyle.Default ?: return h
+    return h.copy(style = PairHighlightStyle(s, st.color, st.blendMode, st.angle, st.falloff))
+}
+
+private const val PAIR_HIGHLIGHT = """
+uniform float2 c1;
+uniform float2 h1;
+uniform float2 c2;
+uniform float2 h2;
+uniform float k;
+layout(color) uniform half4 color;
+uniform float angle;
+uniform float falloff;
+
+float sdRR(float2 p, float2 c, float2 h) {
+    float r = min(h.x, h.y);
+    float2 q = abs(p - c) - (h - r);
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float sdf(float2 p) {
+    float a = sdRR(p, c1, h1);
+    float b = sdRR(p, c2, h2);
+    if (k <= 0.0) return min(a, b);
+    float h = max(k - abs(a - b), 0.0) / k;
+    return min(a, b) - h * h * k * 0.25;
+}
+
+half4 main(float2 coord) {
+    float e = 0.5;
+    float2 g = float2(
+        sdf(coord + float2(e, 0.0)) - sdf(coord - float2(e, 0.0)),
+        sdf(coord + float2(0.0, e)) - sdf(coord - float2(0.0, e))
+    );
+    float len = length(g);
+    if (len < 0.0001) return half4(0.0);
+    g = g / len;
+    float2 normal = float2(cos(angle), sin(angle));
+    float d = dot(g, normal);
+    float intensity = pow(abs(d), falloff);
+    return color * intensity;
 }"""
