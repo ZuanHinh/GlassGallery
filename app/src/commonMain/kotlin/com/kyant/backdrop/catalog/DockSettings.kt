@@ -34,6 +34,8 @@ object DockSettings {
     const val DEFAULT_ACCOUNT_TEXT = 17
     const val DEFAULT_ACCOUNT_ROW = 52
     const val DEFAULT_ACCOUNT_GAP = 36
+    const val DEFAULT_ACCOUNT_BACK_RESIST = 50
+    const val DEFAULT_ACCOUNT_TEXT_INSET = 16
     const val DEFAULT_THUMB_BLACK = 0
     const val DEFAULT_THUMB_BLACK_ALPHA = 90
     const val DEFAULT_THUMB_BLACK_DARK = 90
@@ -278,6 +280,8 @@ object DockSettings {
     var accountText by mutableFloatStateOf(DEFAULT_ACCOUNT_TEXT.toFloat())
     var accountRow by mutableFloatStateOf(DEFAULT_ACCOUNT_ROW.toFloat())
     var accountGap by mutableFloatStateOf(DEFAULT_ACCOUNT_GAP.toFloat())
+    var accountBackResist by mutableFloatStateOf(DEFAULT_ACCOUNT_BACK_RESIST.toFloat())
+    var accountTextInset by mutableFloatStateOf(DEFAULT_ACCOUNT_TEXT_INSET.toFloat())
 
     /** Dark rim width, dp. */
     var darkRimWidth by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH / 10f)

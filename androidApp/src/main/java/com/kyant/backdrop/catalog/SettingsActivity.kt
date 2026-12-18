@@ -807,6 +807,20 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_ACCOUNT_GAP, 12, 80, "dp"
         ),
         SettingSpec(
+            KEY_ACCOUNT_BACK_RESIST,
+            AppStrings.pick("Lực cản khi vuốt Back (bảng tài khoản)", "Back swipe resistance (account sheet)"),
+            AppStrings.pick("lực cản Back", "back resistance"),
+            AppStrings.pick("Vuốt Back từ mép màn hình thì bảng trượt xuống theo ngón tay. Lực cản càng lớn thì bảng đi xuống càng ít. 0 = đi xa nhất.", "Swiping back from the edge pulls the sheet down with the finger. More resistance means it moves less. 0 = moves the most."),
+            DockSettings.DEFAULT_ACCOUNT_BACK_RESIST, 0, 90, "%"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_TEXT_INSET,
+            AppStrings.pick("Lề trái của chữ trong hàng (bảng tài khoản)", "Text left inset (account sheet)"),
+            AppStrings.pick("lề chữ", "text inset"),
+            AppStrings.pick("Chữ trong các hàng và nút Cài đặt Ảnh cách mép trái bao nhiêu, dịch chữ sang trái hoặc phải.", "How far the text in the rows and the Photos Settings button sits from the left edge."),
+            DockSettings.DEFAULT_ACCOUNT_TEXT_INSET, 0, 48, "dp"
+        ),
+        SettingSpec(
             KEY_DEBUG_CLOSE_NOTE,
             AppStrings.pick("Thông báo khi đóng trình xem ảnh", "Note when the photo viewer closes"),
             AppStrings.pick("thông báo đóng", "close note"),
@@ -1328,7 +1342,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng tài khoản", "Account sheet"),
             AppStrings.pick("Bảng mở bằng nút hình người ở Bộ sưu tập", "Opened by the person button in Collections"),
-            listOf(KEY_ACCOUNT_TOP, KEY_ACCOUNT_PERSON, KEY_ACCOUNT_CHEVRON, KEY_ACCOUNT_TEXT, KEY_ACCOUNT_ROW, KEY_ACCOUNT_GAP)
+            listOf(KEY_ACCOUNT_TOP, KEY_ACCOUNT_PERSON, KEY_ACCOUNT_CHEVRON, KEY_ACCOUNT_TEXT, KEY_ACCOUNT_ROW, KEY_ACCOUNT_GAP, KEY_ACCOUNT_TEXT_INSET, KEY_ACCOUNT_BACK_RESIST)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
@@ -1542,6 +1556,8 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_ACCOUNT_TEXT = "account_text"
         const val KEY_ACCOUNT_ROW = "account_row"
         const val KEY_ACCOUNT_GAP = "account_gap"
+        const val KEY_ACCOUNT_BACK_RESIST = "account_back_resist"
+        const val KEY_ACCOUNT_TEXT_INSET = "account_text_inset"
         const val KEY_THUMB_BLACK_ALPHA = "thumb_black_alpha"
         const val KEY_THUMB_BLACK_DARK = "thumb_black_dark"
         const val KEY_DEBUG_CLOSE_NOTE = "debug_close_note"

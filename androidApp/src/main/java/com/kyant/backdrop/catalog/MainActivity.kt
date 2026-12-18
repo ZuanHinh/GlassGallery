@@ -120,6 +120,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.accountText = prefs.getInt(SettingsActivity.KEY_ACCOUNT_TEXT, DockSettings.DEFAULT_ACCOUNT_TEXT).toFloat()
         DockSettings.accountRow = prefs.getInt(SettingsActivity.KEY_ACCOUNT_ROW, DockSettings.DEFAULT_ACCOUNT_ROW).toFloat()
         DockSettings.accountGap = prefs.getInt(SettingsActivity.KEY_ACCOUNT_GAP, DockSettings.DEFAULT_ACCOUNT_GAP).toFloat()
+        DockSettings.accountBackResist = prefs.getInt(SettingsActivity.KEY_ACCOUNT_BACK_RESIST, DockSettings.DEFAULT_ACCOUNT_BACK_RESIST).toFloat()
+        DockSettings.accountTextInset = prefs.getInt(SettingsActivity.KEY_ACCOUNT_TEXT_INSET, DockSettings.DEFAULT_ACCOUNT_TEXT_INSET).toFloat()
         DockSettings.darkRimWidth = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_WIDTH, DockSettings.DEFAULT_DARK_RIM_WIDTH
         ) / 10f

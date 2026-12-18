@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.style.TextAlign
@@ -83,6 +84,8 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
         label = "account"
     )
     var drag by remember { mutableFloatStateOf(0f) }
+    var over by remember { mutableFloatStateOf(0f) }
+    val dens = LocalDensity.current
     SearchBackHandler(open, onClose)
     if (p <= 0.001f) return
 
@@ -107,7 +110,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val sheetBackdrop = rememberLayerBackdrop()
     val scope = rememberCoroutineScope()
     var lastDy by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(open) { if (open) drag = 0f }
+    LaunchedEffect(open) { if (open) { drag = 0f; over = 0f } }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
     val topPad = 8.dp + maxHeight * (DockSettings.accountTop / 100f)
     Box(
@@ -124,9 +127,22 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     onVerticalDrag = { change, dy ->
                         change.consume()
                         lastDy = dy
-                        drag = (drag + dy).coerceAtLeast(0f)
+                        val maxOver = 100.dp.toPx()
+                        if (over < 0f || (drag <= 0f && dy < 0f)) {
+                            // Pulling the content up past its place: rubber band
+                            val k = 0.5f * (1f - (-over / maxOver).coerceIn(0f, 1f))
+                            over = (over + dy * (if (dy < 0f) k else 0.5f)).coerceIn(-maxOver, 0f)
+                        } else {
+                            drag = (drag + dy).coerceAtLeast(0f)
+                        }
                     },
                     onDragEnd = {
+                        if (over != 0f) {
+                            val o0 = over
+                            scope.launch {
+                                animate(o0, 0f, animationSpec = tween(AnimCurves.shareBack.durationMs, easing = AnimCurves.shareBack.easing())) { v, _ -> over = v }
+                            }
+                        }
                         if (drag > size.height * 0.18f || lastDy > 24f) {
                             onClose()
                         } else {
@@ -136,25 +152,25 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                             }
                         }
                     },
-                    onDragCancel = { drag = 0f }
+                    onDragCancel = { drag = 0f; over = 0f }
                 )
             }
     ) {
         Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop).background(sheetBg))
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            Modifier.fillMaxSize().graphicsLayer { translationY = over }.padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(DockSettings.topButtonSizeDp.dp * 0.9f + 8.dp))
-            // The person: a white disc with the person cut out of it
+            // The person: a white (dark theme) or black (light theme) disc with the person in the sheet colour
             Box(
-                Modifier.size(90.dp).clip(CircleShape).background(if (dark) Color.White else Color(0xFFD1D1D6)),
+                Modifier.size(90.dp).clip(CircleShape).background(if (dark) Color.White else Color.Black),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
                     Modifier.size(DockSettings.accountPerson.dp).paint(
                         rememberVectorPainter(PersonIcon),
-                        colorFilter = ColorFilter.tint(if (dark) sheetBg else Color.White),
+                        colorFilter = ColorFilter.tint(sheetBg),
                         contentScale = ContentScale.Fit
                     )
                 )
@@ -181,7 +197,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 )
                 rows.forEachIndexed { i, label ->
                     Row(
-                        Modifier.fillMaxWidth().height(DockSettings.accountRow.dp).padding(horizontal = 16.dp),
+                        Modifier.fillMaxWidth().height(DockSettings.accountRow.dp).padding(start = DockSettings.accountTextInset.dp, end = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -199,7 +215,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     .clip(RoundedCornerShape(26.dp))
                     .background(card)
                     .clickable { onClose(); openSettings() }
-                    .padding(horizontal = 16.dp),
+                    .padding(start = DockSettings.accountTextInset.dp, end = 16.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 BasicText(AppStrings.pick("Cài đặt Ảnh", "Photos Settings"), style = ts(blue, 400))
@@ -229,7 +245,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     }
     SheetBackHandler(
         open,
-        onProgress = { pr -> drag = pr * 120f },
+        onProgress = { pr -> drag = pr * 240f * dens.density * (1f - DockSettings.accountBackResist / 100f) },
         onCommit = { drag = 0f; onClose() },
         onCancel = { drag = 0f }
     )
