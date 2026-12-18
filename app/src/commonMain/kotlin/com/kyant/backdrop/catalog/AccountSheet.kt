@@ -11,6 +11,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,7 +88,6 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     var drag by remember { mutableFloatStateOf(0f) }
     var over by remember { mutableFloatStateOf(0f) }
     val dens = LocalDensity.current
-    SearchBackHandler(open, onClose)
     if (p <= 0.001f) return
 
     val openSettings = rememberOpenSettings()
@@ -96,7 +97,8 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val gray = Color(0xFF8E8E93)
     val blue = Color(0xFF0A84FF)
     val sep = if (dark) Color(0xFF48484A) else Color(0xFFD1D1D6)
-    val glass = if (dark) Color(0xFF3A3A3C).copy(alpha = 0.85f) else Color.White.copy(alpha = 0.85f)
+    val glass = if (dark) Color(0xFF3A3A3C).copy(alpha = 0.85f) else sheetBg.copy(alpha = 0.85f)
+    val flash = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.09f)
     fun ts(c: Color, w: Int, size: Int = DockSettings.accountText.toInt()) =
         TextStyle(c, size.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
 
@@ -196,25 +198,33 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     AppStrings.pick("Nổi bật", "Featured")
                 )
                 rows.forEachIndexed { i, label ->
+                    val src = remember { MutableInteractionSource() }
+                    val pressed by src.collectIsPressedAsState()
                     Row(
-                        Modifier.fillMaxWidth().height(DockSettings.accountRow.dp).padding(start = DockSettings.accountTextInset.dp, end = 16.dp),
+                        Modifier.fillMaxWidth().height(DockSettings.accountRow.dp)
+                            .background(if (pressed) flash else Color.Transparent)
+                            .clickable(interactionSource = src, indication = null) { }
+                            .padding(start = DockSettings.accountTextInset.dp, end = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         BasicText(label, style = ts(fg, 400))
                         Chevron(gray)
                     }
-                    if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(0.5.dp).background(sep))
+                    if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(start = DockSettings.accountTextInset.dp).height(0.5.dp).background(sep))
                 }
             }
             Spacer(Modifier.height(DockSettings.accountGap.dp))
+            val btnSrc = remember { MutableInteractionSource() }
+            val btnPressed by btnSrc.collectIsPressedAsState()
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(DockSettings.accountRow.dp)
                     .clip(RoundedCornerShape(26.dp))
                     .background(card)
-                    .clickable { onClose(); openSettings() }
+                    .background(if (btnPressed) flash else Color.Transparent)
+                    .clickable(interactionSource = btnSrc, indication = null) { onClose(); openSettings() }
                     .padding(start = DockSettings.accountTextInset.dp, end = 16.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -246,7 +256,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     SheetBackHandler(
         open,
         onProgress = { pr -> drag = pr * 240f * dens.density * (1f - DockSettings.accountBackResist / 100f) },
-        onCommit = { drag = 0f; onClose() },
+        onCommit = { onClose() },
         onCancel = { drag = 0f }
     )
 }
