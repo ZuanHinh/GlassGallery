@@ -29,13 +29,13 @@ object DockSettings {
     const val DEFAULT_LIGHT_RIM_SCALE = 100
     const val DEFAULT_DARK_RIM_TOP = 35
     const val DEFAULT_ACCOUNT_TOP = 10
-    const val DEFAULT_ACCOUNT_PERSON = 58
-    const val DEFAULT_ACCOUNT_CHEVRON = 10
+    const val DEFAULT_ACCOUNT_PERSON = 48
+    const val DEFAULT_ACCOUNT_CHEVRON = 7
     const val DEFAULT_ACCOUNT_TEXT = 17
-    const val DEFAULT_ACCOUNT_ROW = 52
+    const val DEFAULT_ACCOUNT_ROW = 54
     const val DEFAULT_ACCOUNT_GAP = 36
     const val DEFAULT_ACCOUNT_BACK_RESIST = 50
-    const val DEFAULT_ACCOUNT_TEXT_INSET = 16
+    const val DEFAULT_ACCOUNT_TEXT_INSET = 19
     const val DEFAULT_THUMB_BLACK = 0
     const val DEFAULT_THUMB_BLACK_ALPHA = 90
     const val DEFAULT_THUMB_BLACK_DARK = 90
@@ -274,7 +274,7 @@ object DockSettings {
     var debugCloseNote by mutableFloatStateOf(DEFAULT_DEBUG_CLOSE_NOTE.toFloat())
 
     /** How far down the account sheet starts, percent of the screen height. */
-    var accountTop by mutableFloatStateOf(DEFAULT_ACCOUNT_TOP.toFloat())
+    var accountTop by mutableFloatStateOf(0.8f)
     var accountPerson by mutableFloatStateOf(DEFAULT_ACCOUNT_PERSON.toFloat())
     var accountChevron by mutableFloatStateOf(DEFAULT_ACCOUNT_CHEVRON.toFloat())
     var accountText by mutableFloatStateOf(DEFAULT_ACCOUNT_TEXT.toFloat())

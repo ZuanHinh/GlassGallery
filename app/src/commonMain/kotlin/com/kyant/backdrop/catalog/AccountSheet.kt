@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,9 +82,11 @@ private fun grouped(n: Int): String {
 @Composable
 fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val dark = isSystemInDarkTheme()
+    var backClose by remember { mutableStateOf(false) }
+    val cv = if (!open && backClose) AnimCurves.accountBack else AnimCurves.accountSheet
     val p by animateFloatAsState(
         if (open) 1f else 0f,
-        tween(AnimCurves.shareSheet.durationMs, easing = AnimCurves.shareSheet.easing()),
+        tween(cv.durationMs, easing = cv.easing()),
         label = "account"
     )
     var drag by remember { mutableFloatStateOf(0f) }
@@ -112,7 +116,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val sheetBackdrop = rememberLayerBackdrop()
     val scope = rememberCoroutineScope()
     var lastDy by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(open) { if (open) { drag = 0f; over = 0f } }
+    LaunchedEffect(open) { if (open) { drag = 0f; over = 0f; backClose = false } }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
     val topPad = 8.dp + maxHeight * (DockSettings.accountTop / 100f)
     Box(
@@ -129,11 +133,18 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     onVerticalDrag = { change, dy ->
                         change.consume()
                         lastDy = dy
-                        val maxOver = 100.dp.toPx()
                         if (over < 0f || (drag <= 0f && dy < 0f)) {
-                            // Pulling the content up past its place: rubber band
-                            val k = 0.5f * (1f - (-over / maxOver).coerceIn(0f, 1f))
-                            over = (over + dy * (if (dy < 0f) k else 0.5f)).coerceIn(-maxOver, 0f)
+                            // Pulling the content up past its place: the same rubber band as the lists
+                            // (the overscroll sensitivity setting), one to one on the way back
+                            if (dy > 0f) {
+                                over = (over + dy).coerceAtMost(0f)
+                            } else {
+                                val k = DockSettings.overscrollSensitivityPercent / 100f
+                                val c = (0.75f * k).coerceIn(0.05f, 1f)
+                                val dmax = size.height * 0.5f * k.coerceAtLeast(0.2f)
+                                val room = (1f - (-over) / dmax).coerceIn(0f, 1f)
+                                over += dy * c * room * room
+                            }
                         } else {
                             drag = (drag + dy).coerceAtLeast(0f)
                         }
@@ -142,7 +153,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                         if (over != 0f) {
                             val o0 = over
                             scope.launch {
-                                animate(o0, 0f, animationSpec = tween(AnimCurves.shareBack.durationMs, easing = AnimCurves.shareBack.easing())) { v, _ -> over = v }
+                                animate(o0, 0f, animationSpec = spring(dampingRatio = 1f, stiffness = 140f, visibilityThreshold = 0.5f)) { v, _ -> over = v }
                             }
                         }
                         if (drag > size.height * 0.18f || lastDy > 24f) {
@@ -150,7 +161,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                         } else {
                             val from0 = drag
                             scope.launch {
-                                animate(from0, 0f, animationSpec = tween(AnimCurves.shareBack.durationMs, easing = AnimCurves.shareBack.easing())) { v, _ -> drag = v }
+                                animate(from0, 0f, animationSpec = tween(AnimCurves.accountBack.durationMs, easing = AnimCurves.accountBack.easing())) { v, _ -> drag = v }
                             }
                         }
                     },
@@ -211,7 +222,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                         BasicText(label, style = ts(fg, 400))
                         Chevron(gray)
                     }
-                    if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(start = DockSettings.accountTextInset.dp).height(0.5.dp).background(sep))
+                    if (i < rows.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = DockSettings.accountTextInset.dp).height(0.5.dp).background(sep))
                 }
             }
             Spacer(Modifier.height(DockSettings.accountGap.dp))
@@ -256,8 +267,13 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     SheetBackHandler(
         open,
         onProgress = { pr -> drag = pr * 240f * dens.density * (1f - DockSettings.accountBackResist / 100f) },
-        onCommit = { onClose() },
-        onCancel = { drag = 0f }
+        onCommit = { backClose = true; onClose() },
+        onCancel = {
+            val from0 = drag
+            scope.launch {
+                animate(from0, 0f, animationSpec = tween(AnimCurves.accountBack.durationMs, easing = AnimCurves.accountBack.easing())) { v, _ -> drag = v }
+            }
+        }
     )
 }
 

@@ -765,41 +765,6 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_THUMB_BLACK_DARK, 0, 100, "%"
         ),
         SettingSpec(
-            KEY_ACCOUNT_TOP,
-            AppStrings.pick("Độ cao bảng tài khoản (khoảng cách từ trên xuống)", "Account sheet height (distance from top)"),
-            AppStrings.pick("vị trí tài khoản", "account sheet top"),
-            AppStrings.pick("Bảng tài khoản (nút hình người ở Bộ sưu tập) bắt đầu cách phía trên bao nhiêu phần trăm chiều cao màn hình. Áp dụng khi mở lại app.", "How far down the account sheet (the person button in Collections) starts, as a percent of the screen height. Applies after reopening the app."),
-            DockSettings.DEFAULT_ACCOUNT_TOP, 0, 80, "%"
-        ),
-        SettingSpec(
-            KEY_ACCOUNT_PERSON,
-            AppStrings.pick("Cỡ hình người trong bảng tài khoản", "Person icon size (account sheet)"),
-            AppStrings.pick("cỡ hình người", "person size"),
-            AppStrings.pick("Cỡ hình người bên trong vòng tròn, vòng tròn không đổi.", "Size of the person inside the disc; the disc itself does not change."),
-            DockSettings.DEFAULT_ACCOUNT_PERSON, 20, 90, "dp"
-        ),
-        SettingSpec(
-            KEY_ACCOUNT_CHEVRON,
-            AppStrings.pick("Cỡ mũi tên trong bảng tài khoản", "Chevron size (account sheet)"),
-            AppStrings.pick("cỡ mũi tên", "chevron size"),
-            AppStrings.pick("Chiều rộng mũi tên bên phải mỗi hàng.", "Width of the arrow at the end of each row."),
-            DockSettings.DEFAULT_ACCOUNT_CHEVRON, 6, 24, "dp"
-        ),
-        SettingSpec(
-            KEY_ACCOUNT_TEXT,
-            AppStrings.pick("Cỡ chữ trong bảng tài khoản", "Text size (account sheet)"),
-            AppStrings.pick("cỡ chữ tài khoản", "account text size"),
-            AppStrings.pick("Cỡ chữ của các hàng và nút trong bảng.", "Text size of the rows and the button in the sheet."),
-            DockSettings.DEFAULT_ACCOUNT_TEXT, 12, 26, "sp"
-        ),
-        SettingSpec(
-            KEY_ACCOUNT_ROW,
-            AppStrings.pick("Chiều cao mỗi hàng (bảng tài khoản)", "Row height (account sheet)"),
-            AppStrings.pick("cao mỗi hàng", "row height"),
-            AppStrings.pick("Chiều cao các hàng Chia sẻ, Tùy chọn xem, Nổi bật và nút Cài đặt Ảnh.", "Height of the rows and the Photos Settings button."),
-            DockSettings.DEFAULT_ACCOUNT_ROW, 36, 80, "dp"
-        ),
-        SettingSpec(
             KEY_ACCOUNT_GAP,
             AppStrings.pick("Khoảng cách giữa các phần (bảng tài khoản)", "Gap between sections (account sheet)"),
             AppStrings.pick("khoảng cách phần", "section gap"),
@@ -812,13 +777,6 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("lực cản Back", "back resistance"),
             AppStrings.pick("Vuốt Back từ mép màn hình thì bảng trượt xuống theo ngón tay. Lực cản càng lớn thì bảng đi xuống càng ít. 0 = đi xa nhất.", "Swiping back from the edge pulls the sheet down with the finger. More resistance means it moves less. 0 = moves the most."),
             DockSettings.DEFAULT_ACCOUNT_BACK_RESIST, 0, 90, "%"
-        ),
-        SettingSpec(
-            KEY_ACCOUNT_TEXT_INSET,
-            AppStrings.pick("Lề trái của chữ trong hàng (bảng tài khoản)", "Text left inset (account sheet)"),
-            AppStrings.pick("lề chữ", "text inset"),
-            AppStrings.pick("Chữ trong các hàng và nút Cài đặt Ảnh cách mép trái bao nhiêu, dịch chữ sang trái hoặc phải.", "How far the text in the rows and the Photos Settings button sits from the left edge."),
-            DockSettings.DEFAULT_ACCOUNT_TEXT_INSET, 0, 48, "dp"
         ),
         SettingSpec(
             KEY_DEBUG_CLOSE_NOTE,
@@ -1342,7 +1300,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng tài khoản", "Account sheet"),
             AppStrings.pick("Bảng mở bằng nút hình người ở Bộ sưu tập", "Opened by the person button in Collections"),
-            listOf(KEY_ACCOUNT_TOP, KEY_ACCOUNT_PERSON, KEY_ACCOUNT_CHEVRON, KEY_ACCOUNT_TEXT, KEY_ACCOUNT_ROW, KEY_ACCOUNT_GAP, KEY_ACCOUNT_TEXT_INSET, KEY_ACCOUNT_BACK_RESIST)
+            listOf(KEY_ACCOUNT_GAP, KEY_ACCOUNT_BACK_RESIST)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
