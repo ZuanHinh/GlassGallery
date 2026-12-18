@@ -36,6 +36,14 @@ object DockSettings {
     const val DEFAULT_ACCOUNT_GAP = 36
     const val DEFAULT_ACCOUNT_BACK_RESIST = 50
     const val DEFAULT_SHARE_OPT_TOP = 44
+    const val DEFAULT_ACCOUNT_BOUNCE = 50
+    const val DEFAULT_ACCOUNT_SWIPE_STIFF = 260
+    const val DEFAULT_ACCOUNT_PAGE_DIM = 18
+    const val DEFAULT_ACCOUNT_CORNER = 28
+    const val DEFAULT_OPT_DESC_WEIGHT = 400
+    const val DEFAULT_OPT_DESC_SIZE = 15
+    const val DEFAULT_SHARE_OPT_BACK_SCALE = 94
+    const val DEFAULT_SHARE_OPT_DIM = 25
     const val DEFAULT_ACCOUNT_TEXT_INSET = 19
     const val DEFAULT_THUMB_BLACK = 0
     const val DEFAULT_THUMB_BLACK_ALPHA = 90
@@ -283,6 +291,14 @@ object DockSettings {
     var accountGap by mutableFloatStateOf(DEFAULT_ACCOUNT_GAP.toFloat())
     var accountBackResist by mutableFloatStateOf(DEFAULT_ACCOUNT_BACK_RESIST.toFloat())
     var shareOptTop by mutableFloatStateOf(DEFAULT_SHARE_OPT_TOP.toFloat())
+    var accountBounce by mutableFloatStateOf(DEFAULT_ACCOUNT_BOUNCE.toFloat())
+    var accountSwipeStiff by mutableFloatStateOf(DEFAULT_ACCOUNT_SWIPE_STIFF.toFloat())
+    var accountPageDim by mutableFloatStateOf(DEFAULT_ACCOUNT_PAGE_DIM.toFloat())
+    var accountCorner by mutableFloatStateOf(DEFAULT_ACCOUNT_CORNER.toFloat())
+    var optDescWeight by mutableFloatStateOf(DEFAULT_OPT_DESC_WEIGHT.toFloat())
+    var optDescSize by mutableFloatStateOf(DEFAULT_OPT_DESC_SIZE.toFloat())
+    var shareOptBackScale by mutableFloatStateOf(DEFAULT_SHARE_OPT_BACK_SCALE.toFloat())
+    var shareOptDim by mutableFloatStateOf(DEFAULT_SHARE_OPT_DIM.toFloat())
     var accountTextInset by mutableFloatStateOf(DEFAULT_ACCOUNT_TEXT_INSET.toFloat())
 
     /** Dark rim width, dp. */

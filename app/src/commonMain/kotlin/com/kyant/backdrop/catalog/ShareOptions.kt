@@ -179,7 +179,7 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
                     "Choose Current to prevent file format conversion. Photos and videos may be converted to JPEG, PNG and H.264 if you choose Most Compatible."
                 ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                style = ts(gray, 400, DockSettings.accountText.toInt() - 2)
+                style = ts(gray, DockSettings.optDescWeight.toInt(), DockSettings.optDescSize.toInt())
             )
             Spacer(Modifier.height(DockSettings.accountGap.dp))
             // Photo data
@@ -210,7 +210,7 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
                     "Full-quality files include editing history and metadata such as location, depth information and captions. Recipients can see the current version and change any edits."
                 ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                style = ts(gray, 400, DockSettings.accountText.toInt() - 2)
+                style = ts(gray, DockSettings.optDescWeight.toInt(), DockSettings.optDescSize.toInt())
             )
             Spacer(Modifier.height(48.dp))
         }
@@ -260,9 +260,14 @@ fun ShareOptionsSheet(open: Boolean, onClose: () -> Unit) {
     )
     var drag by remember { mutableFloatStateOf(0f) }
     var lastDy by remember { mutableFloatStateOf(0f) }
+    var sheetH by remember { mutableFloatStateOf(1f) }
     val scope = rememberCoroutineScope()
     val dens = LocalDensity.current
     LaunchedEffect(open) { if (open) drag = 0f }
+    // How far this sheet is up, for the share sheet behind it (it shrinks while this one rises)
+    androidx.compose.runtime.SideEffect {
+        ShareSheetState.optionsProgress = if (p <= 0.001f) 0f else p * (1f - (drag / sheetH).coerceIn(0f, 1f))
+    }
     if (p <= 0.001f) return
     val backdrop = rememberLayerBackdrop()
 
@@ -270,7 +275,7 @@ fun ShareOptionsSheet(open: Boolean, onClose: () -> Unit) {
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = p }
-            .background(Color.Black.copy(alpha = 0.25f))
+            .background(Color.Black.copy(alpha = DockSettings.shareOptDim / 100f))
             .pointerInput(Unit) { detectTapGestures { onClose() } }
     )
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -278,7 +283,7 @@ fun ShareOptionsSheet(open: Boolean, onClose: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .padding(top = DockSettings.shareTop.dp + DockSettings.shareOptTop.dp)
-                .graphicsLayer { translationY = (1f - p) * size.height + drag }
+                .graphicsLayer { sheetH = size.height.toFloat().coerceAtLeast(1f); translationY = (1f - p) * size.height + drag }
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .pointerInput(Unit) { detectTapGestures { } }
                 .pointerInput(Unit) {

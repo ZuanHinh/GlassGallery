@@ -116,6 +116,14 @@ class MainActivity : ComponentActivity() {
         setGlassShadow(DockSettings.glassShadowPercent)
         DockSettings.accountGap = prefs.getInt(SettingsActivity.KEY_ACCOUNT_GAP, DockSettings.DEFAULT_ACCOUNT_GAP).toFloat()
         DockSettings.shareOptTop = prefs.getInt(SettingsActivity.KEY_SHARE_OPT_TOP, DockSettings.DEFAULT_SHARE_OPT_TOP).toFloat()
+        DockSettings.accountBounce = prefs.getInt(SettingsActivity.KEY_ACCOUNT_BOUNCE, DockSettings.DEFAULT_ACCOUNT_BOUNCE).toFloat()
+        DockSettings.accountSwipeStiff = prefs.getInt(SettingsActivity.KEY_ACCOUNT_SWIPE_STIFF, DockSettings.DEFAULT_ACCOUNT_SWIPE_STIFF).toFloat()
+        DockSettings.accountPageDim = prefs.getInt(SettingsActivity.KEY_ACCOUNT_PAGE_DIM, DockSettings.DEFAULT_ACCOUNT_PAGE_DIM).toFloat()
+        DockSettings.accountCorner = prefs.getInt(SettingsActivity.KEY_ACCOUNT_CORNER, DockSettings.DEFAULT_ACCOUNT_CORNER).toFloat()
+        DockSettings.optDescWeight = prefs.getInt(SettingsActivity.KEY_OPT_DESC_WEIGHT, DockSettings.DEFAULT_OPT_DESC_WEIGHT).toFloat()
+        DockSettings.optDescSize = prefs.getInt(SettingsActivity.KEY_OPT_DESC_SIZE, DockSettings.DEFAULT_OPT_DESC_SIZE).toFloat()
+        DockSettings.shareOptBackScale = prefs.getInt(SettingsActivity.KEY_SHARE_OPT_BACK_SCALE, DockSettings.DEFAULT_SHARE_OPT_BACK_SCALE).toFloat()
+        DockSettings.shareOptDim = prefs.getInt(SettingsActivity.KEY_SHARE_OPT_DIM, DockSettings.DEFAULT_SHARE_OPT_DIM).toFloat()
         ShareOptions.load(
             prefs.getInt(ShareOptions.K_LOCATION, 1),
             prefs.getInt(ShareOptions.K_FORMAT, 0),

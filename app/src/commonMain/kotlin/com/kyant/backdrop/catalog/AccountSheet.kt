@@ -137,10 +137,11 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
         page = 0
         pgJob[0]?.cancel()
         val from = pg
-        val ratio = (0.85f - 0.4f * (v / 3f).coerceIn(0f, 1f)).coerceIn(0.45f, 0.85f)
+        val b = DockSettings.accountBounce / 100f
+        val ratio = (1f - 0.55f * b - 0.3f * b * (v / 3f).coerceIn(0f, 1f)).coerceIn(0.2f, 1f)
         pgJob[0] = scope.launch {
             animate(from, 0f, initialVelocity = -(v * 1000f / width.coerceAtLeast(1f)),
-                animationSpec = spring(dampingRatio = ratio, stiffness = 260f, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
+                animationSpec = spring(dampingRatio = ratio, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
             pg = 0f
         }
     }
@@ -151,7 +152,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
             .fillMaxSize()
             .padding(top = topPad)
             .graphicsLayer { translationY = (1f - p) * size.height + drag }
-            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .clip(RoundedCornerShape(DockSettings.accountCorner.dp))
             .pointerInput(Unit) { detectTapGestures { } }
             .pointerInput(Unit) {
                 // Swipe down to close: follows the finger, a short pull springs back, a pull or a flick closes
@@ -291,6 +292,8 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 )
             )
         }
+        // The page underneath darkens a little while the next page slides over it
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = DockSettings.accountPageDim / 100f * pg.coerceIn(0f, 1f))))
         }
         if (pg > 0.001f) {
             val subBackdrop = rememberLayerBackdrop()

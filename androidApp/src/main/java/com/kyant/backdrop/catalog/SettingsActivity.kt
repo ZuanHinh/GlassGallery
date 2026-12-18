@@ -682,10 +682,24 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_SHARE_OPT_TOP,
-            AppStrings.pick("Bảng tùy chọn chia sẻ thấp hơn bảng chia sẻ", "Share options sheet below the share sheet"),
+            AppStrings.pick("Độ nhô lên / xuống của bảng Tùy chọn chia sẻ (thấp hơn bảng chia sẻ)", "Share Options sheet height (below the share sheet)"),
             AppStrings.pick("bảng tùy chọn thấp hơn", "options sheet offset"),
             AppStrings.pick("Bảng Tùy chọn chia sẻ (mở từ nút Tùy chọn) bắt đầu thấp hơn đỉnh bảng chia sẻ bao nhiêu dp, để lộ bảng chia sẻ phía sau.", "How far below the top of the share sheet the Share Options sheet starts, so the share sheet shows above it."),
             DockSettings.DEFAULT_SHARE_OPT_TOP, 0, 160, "dp"
+        ),
+        SettingSpec(
+            KEY_SHARE_OPT_BACK_SCALE,
+            AppStrings.pick("Bảng chia sẻ thu nhỏ khi mở Tùy chọn", "Share sheet scale behind Options"),
+            AppStrings.pick("thu nhỏ bảng chia sẻ", "sheet scale"),
+            AppStrings.pick("Bảng chia sẻ thu nhỏ còn bao nhiêu phần trăm khi bảng Tùy chọn chia sẻ nhô lên đè lên nó.", "How much the share sheet shrinks while the Share Options sheet rises over it."),
+            DockSettings.DEFAULT_SHARE_OPT_BACK_SCALE, 80, 100, "%"
+        ),
+        SettingSpec(
+            KEY_SHARE_OPT_DIM,
+            AppStrings.pick("Độ tối phía sau bảng Tùy chọn chia sẻ", "Dim behind the Share Options sheet"),
+            AppStrings.pick("độ tối phía sau", "dim behind"),
+            AppStrings.pick("Độ tối của lớp phủ phía sau bảng Tùy chọn chia sẻ (mở từ bảng chia sẻ).", "How dark the veil behind the Share Options sheet is."),
+            DockSettings.DEFAULT_SHARE_OPT_DIM, 0, 70, "%"
         ),
         SettingSpec(
             KEY_SHARE_CARD_CORNER,
@@ -784,6 +798,48 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("lực cản Back", "back resistance"),
             AppStrings.pick("Vuốt Back từ mép màn hình thì bảng trượt xuống theo ngón tay. Lực cản càng lớn thì bảng đi xuống càng ít. 0 = đi xa nhất.", "Swiping back from the edge pulls the sheet down with the finger. More resistance means it moves less. 0 = moves the most."),
             DockSettings.DEFAULT_ACCOUNT_BACK_RESIST, 0, 90, "%"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_BOUNCE,
+            AppStrings.pick("Độ nảy khi vuốt quay lại (các trang trong bảng tài khoản)", "Bounce when swiping back (account sheet pages)"),
+            AppStrings.pick("độ nảy", "bounce"),
+            AppStrings.pick("Khi quay lại bằng cách vuốt tay, trang nảy thêm bao nhiêu. Vuốt càng nhanh càng nảy. 0 = không nảy.", "How much the page bounces when you swipe back by hand. The faster the swipe, the more it bounces. 0 = none."),
+            DockSettings.DEFAULT_ACCOUNT_BOUNCE, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_SWIPE_STIFF,
+            AppStrings.pick("Độ cứng lò xo khi vuốt quay lại", "Spring stiffness when swiping back"),
+            AppStrings.pick("độ cứng vuốt", "swipe stiffness"),
+            AppStrings.pick("Lò xo của animation vuốt quay lại: càng lớn thì trang về càng nhanh.", "The spring of the swipe-back animation: higher = the page returns faster."),
+            DockSettings.DEFAULT_ACCOUNT_SWIPE_STIFF, 80, 800, ""
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_PAGE_DIM,
+            AppStrings.pick("Độ tối của trang phía trước", "Dim of the page underneath"),
+            AppStrings.pick("độ tối trang trước", "page dim"),
+            AppStrings.pick("Trang phía trước tối đi bao nhiêu khi trang mới trượt đè lên (và sáng lại khi vuốt quay lại).", "How dark the previous page gets while the next one slides over it."),
+            DockSettings.DEFAULT_ACCOUNT_PAGE_DIM, 0, 60, "%"
+        ),
+        SettingSpec(
+            KEY_ACCOUNT_CORNER,
+            AppStrings.pick("Bo góc bảng tài khoản (cả trên lẫn dưới)", "Account sheet corners (top and bottom)"),
+            AppStrings.pick("bo góc bảng", "sheet corners"),
+            AppStrings.pick("Độ bo của cả bốn góc bảng tài khoản và các trang trong đó.", "Radius of all four corners of the account sheet and its pages."),
+            DockSettings.DEFAULT_ACCOUNT_CORNER, 0, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_OPT_DESC_WEIGHT,
+            AppStrings.pick("Độ đậm chữ mô tả (Tùy chọn chia sẻ)", "Description weight (Share Options)"),
+            AppStrings.pick("độ đậm mô tả", "description weight"),
+            AppStrings.pick("Độ đậm của dòng mô tả nhỏ dưới mỗi mục.", "Weight of the small description under each section."),
+            DockSettings.DEFAULT_OPT_DESC_WEIGHT, 100, 900, ""
+        ),
+        SettingSpec(
+            KEY_OPT_DESC_SIZE,
+            AppStrings.pick("Cỡ chữ mô tả (Tùy chọn chia sẻ)", "Description size (Share Options)"),
+            AppStrings.pick("cỡ mô tả", "description size"),
+            AppStrings.pick("Cỡ chữ của dòng mô tả nhỏ dưới mỗi mục.", "Text size of the small description under each section."),
+            DockSettings.DEFAULT_OPT_DESC_SIZE, 10, 24, "sp"
         ),
         SettingSpec(
             KEY_DEBUG_CLOSE_NOTE,
@@ -1307,7 +1363,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng tài khoản", "Account sheet"),
             AppStrings.pick("Bảng mở bằng nút hình người ở Bộ sưu tập", "Opened by the person button in Collections"),
-            listOf(KEY_ACCOUNT_GAP, KEY_ACCOUNT_BACK_RESIST)
+            listOf(KEY_ACCOUNT_GAP, KEY_ACCOUNT_BACK_RESIST, KEY_ACCOUNT_BOUNCE, KEY_ACCOUNT_SWIPE_STIFF, KEY_ACCOUNT_PAGE_DIM, KEY_ACCOUNT_CORNER, KEY_OPT_DESC_WEIGHT, KEY_OPT_DESC_SIZE)
         ),
         SettingsGroup(
             AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
@@ -1366,7 +1422,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, KEY_SHARE_FADE, KEY_SHARE_CARD_CORNER, KEY_SHARE_OPT_TOP)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, KEY_SHARE_FADE, KEY_SHARE_CARD_CORNER, KEY_SHARE_OPT_TOP, KEY_SHARE_OPT_BACK_SCALE, KEY_SHARE_OPT_DIM)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),
@@ -1556,6 +1612,14 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_SHARE_FADE = "share_fade"
         const val KEY_SHARE_CARD_CORNER = "share_card_corner"
         const val KEY_SHARE_OPT_TOP = "share_opt_top"
+        const val KEY_ACCOUNT_BOUNCE = "account_bounce"
+        const val KEY_ACCOUNT_SWIPE_STIFF = "account_swipe_stiff"
+        const val KEY_ACCOUNT_PAGE_DIM = "account_page_dim"
+        const val KEY_ACCOUNT_CORNER = "account_corner"
+        const val KEY_OPT_DESC_WEIGHT = "opt_desc_weight"
+        const val KEY_OPT_DESC_SIZE = "opt_desc_size"
+        const val KEY_SHARE_OPT_BACK_SCALE = "share_opt_back_scale"
+        const val KEY_SHARE_OPT_DIM = "share_opt_dim"
         const val KEY_SHARE_CHECK_ICON = "share_check_icon"
         const val KEY_SHARE_CHECK_SIZE = "share_check_size"
         const val KEY_SHARE_CHECK_RING = "share_check_ring"

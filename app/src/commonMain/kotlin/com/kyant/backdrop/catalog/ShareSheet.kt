@@ -144,6 +144,8 @@ object ShareSheetState {
 
     /** The share options sheet that rises over the share sheet. */
     var optionsOpen by mutableStateOf(false)
+    /** How far the share options sheet is up (0..1); the share sheet shrinks with it. */
+    var optionsProgress by mutableFloatStateOf(0f)
 
     fun hide() {
         optionsOpen = false
@@ -224,6 +226,13 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     .background(Color.Black.copy(alpha = 0.3f))
                     .pointerInput(Unit) { detectTapGestures { ShareSheetState.hide() } }
             )
+            Box(
+                Modifier.fillMaxSize().graphicsLayer {
+                    val s = 1f - (1f - DockSettings.shareOptBackScale / 100f) * ShareSheetState.optionsProgress
+                    scaleX = s
+                    scaleY = s
+                }
+            ) {
             if (open && !ShareSheetState.optionsOpen) SheetBackHandler(
                 true,
                 onProgress = { pr -> drag = pr * DockSettings.shareBackPull / 100f * sheetH },
@@ -722,6 +731,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     dampingRatio = DockSettings.buttonDampingRatio,
                     dragLimit = DockSettings.viewerDragLimitDp.dp
                 ) { Ico(ViewerClearIcon, DockSettings.shareCloseIcon.dp, fg) }
+            }
             }
         }
         ShareOptionsSheet(ShareSheetState.optionsOpen) { ShareSheetState.optionsOpen = false }
