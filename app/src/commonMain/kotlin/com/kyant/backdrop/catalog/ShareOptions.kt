@@ -83,8 +83,8 @@ object ShareOptions {
     }
 
     fun setLocation(v: Boolean) { includeLocation = v; persist(K_LOCATION, if (v) 1 else 0) }
-    fun setFormat(v: Int) { format = v; persist(K_FORMAT, v) }
-    fun setAllData(v: Boolean) { allData = v; persist(K_ALL_DATA, if (v) 1 else 0) }
+    fun chooseFormat(v: Int) { format = v; persist(K_FORMAT, v) }
+    fun chooseAllData(v: Boolean) { allData = v; persist(K_ALL_DATA, if (v) 1 else 0) }
 }
 
 @Composable
@@ -161,7 +161,7 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
                     Row(
                         Modifier.fillMaxWidth().height(DockSettings.accountRow.dp)
                             .background(if (pressed) flash else Color.Transparent)
-                            .clickable(interactionSource = src, indication = null) { ShareOptions.setFormat(i) }
+                            .clickable(interactionSource = src, indication = null) { ShareOptions.chooseFormat(i) }
                             .padding(start = inset, end = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -198,7 +198,7 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
                     BasicText(AppStrings.pick("Tất cả dữ liệu ảnh", "All Photos Data"), style = ts(fg, 400))
                     LiquidToggle(
                         selected = { ShareOptions.allData },
-                        onSelect = { ShareOptions.setAllData(it) },
+                        onSelect = { ShareOptions.chooseAllData(it) },
                         backdrop = backdrop
                     )
                 }
