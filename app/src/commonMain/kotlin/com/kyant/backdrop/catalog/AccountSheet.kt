@@ -100,6 +100,9 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val path = remember { mutableStateListOf<Int>() }
     var page by remember { mutableIntStateOf(0) }
     var pg by remember { mutableFloatStateOf(0f) }
+    // The page that stays underneath springs sideways a little after a fast swipe back (a fraction of the width)
+    var bnc by remember { mutableFloatStateOf(0f) }
+    var bncPage by remember { mutableIntStateOf(0) }
     val pgJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     // DEBUG: log of what the page stack did, shown as red text at the bottom (to find why a page can appear twice)
     val dbg = remember { mutableStateListOf<String>() }
@@ -166,12 +169,22 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
         pgJob[0]?.cancel()
         val from = pg
         val b = DockSettings.accountBounce / 100f
-        val ratio = (1f - 0.55f * b - 0.3f * b * (v / 3f).coerceIn(0f, 1f)).coerceIn(0.2f, 1f)
+        val ratio = (1f - 0.55f * b - 0.3f * b * (v / 3f).coerceIn(0f, 1f)).coerceIn(0.25f, 1f)
+        val w = width.coerceAtLeast(1f)
+        bncPage = target
+        // The page that leaves slides out without overshoot, so it never comes back in from the edge
         pgJob[0] = scope.launch {
-            animate(from, target.toFloat(), initialVelocity = -(v * 1000f / width.coerceAtLeast(1f)),
-                animationSpec = spring(dampingRatio = ratio, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
+            animate(from, target.toFloat(), initialVelocity = -(v * 1000f / w),
+                animationSpec = spring(dampingRatio = 1f, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
             pg = target.toFloat()
             trimPath()
+        }
+        // The bounce is carried by the page underneath: it is pushed a little to the right and settles back
+        scope.launch {
+            val kick = (v / 3f).coerceIn(0f, 1f) * 0.9f + 0.1f
+            animate(0f, 0f, initialVelocity = b * kick * 0.8f,
+                animationSpec = spring(dampingRatio = ratio, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> bnc = x }
+            bnc = 0f
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -228,7 +241,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     ) {
         Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop).background(sheetBg))
         // The account page slides a little to the left while the options page comes in from the right
-        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pg.coerceIn(0f, 1f) * 0.3f * size.width }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = (-pg.coerceIn(0f, 1f) * 0.3f + (if (bncPage == 0) bnc else 0f)) * size.width }) {
         Column(
             Modifier.fillMaxSize().graphicsLayer { translationY = over }.padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -341,7 +354,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { translationX = (1f - local) * size.width - deeper * 0.3f * size.width }
+                        .graphicsLayer { translationX = ((1f - local) - deeper * 0.3f + (if (bncPage == k) bnc else 0f)) * size.width }
                         .pointerInput(Unit) { detectTapGestures { } }
                         .pointerInput(page, k) {
                             if (page == k) detectHorizontalDragGestures(
