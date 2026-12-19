@@ -342,6 +342,9 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer { translationX = (1f - local) * size.width - deeper * 0.3f * size.width }
+                        // The page's own background is wider than the screen on both sides, so when it is shifted
+                        // (under the next page, or in a bounce) no page further down shows at its edge
+                        .drawBehind { drawRect(sheetBg, topLeft = Offset(-size.width * 0.4f, 0f), size = androidx.compose.ui.geometry.Size(size.width * 1.8f, size.height)) }
                         .pointerInput(Unit) { detectTapGestures { } }
                         .pointerInput(page, k) {
                             if (page == k) detectHorizontalDragGestures(
@@ -368,7 +371,10 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                         else -> AddKeywordsContent(subBackdrop, kwApi, onBack = { pop() })
                     }
                     // The page darkens a little while the next one slides over it
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = DockSettings.accountPageDim / 100f * deeper)))
+                    Box(Modifier.fillMaxSize().drawBehind {
+                        val a = DockSettings.accountPageDim / 100f * deeper
+                        if (a > 0f) drawRect(Color.Black.copy(alpha = a), topLeft = Offset(-size.width * 0.4f, 0f), size = androidx.compose.ui.geometry.Size(size.width * 1.8f, size.height))
+                    })
                 }
             }
         }
