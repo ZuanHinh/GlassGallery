@@ -45,15 +45,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -103,13 +100,10 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val path = remember { mutableStateListOf<Int>() }
     var page by remember { mutableIntStateOf(0) }
     var pg by remember { mutableFloatStateOf(0f) }
-    // The page that stays underneath springs sideways a little after a fast swipe back (bnc is a fraction of the width)
-    var bnc by remember { mutableFloatStateOf(0f) }
-    var bncPage by remember { mutableIntStateOf(0) }
     val pgJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
-    // Where the three rows sit on screen (top, bottom), so a tap on a page that is sliding out reaches the row under it
-    val rowTop = remember { FloatArray(3) }
-    val rowBottom = remember { FloatArray(3) }
+    // DEBUG: log of what the page stack did, shown as red text at the bottom (to find why a page can appear twice)
+    val dbg = remember { mutableStateListOf<String>() }
+    fun log(s: String) { dbg.add(s); while (dbg.size > 6) dbg.removeAt(0) }
     val dens = LocalDensity.current
     if (p <= 0.001f) return
 
@@ -138,7 +132,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     var lastDy by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(open) { if (open) { drag = 0f; over = 0f; backClose = false; page = 0; pg = 0f; path.clear() } }
     val pageCv = AnimCurves.accountPage
-    fun trimPath() { while (path.size > page) path.removeAt(path.size - 1) }
+    fun trimPath() { log("trim path=${path.toList()} page=$page"); while (path.size > page) path.removeAt(path.size - 1) }
     fun slideTo(target: Int) {
         page = target
         pgJob[0]?.cancel()
@@ -148,44 +142,21 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
             trimPath()
         }
     }
-    // Ignore a second tap on the same row (or a tap while a page is closing) so a page is never stacked twice
-    fun push(id: Int) {
-        if (path.size > page) {
-            // A page is still closing: tapping its row again brings that same page back from where it is
-            if (path.getOrNull(page) == id) {
-                while (path.size > page + 1) path.removeAt(path.size - 1)
-                slideTo(page + 1)
-                return
-            }
-            trimPath()
-        }
-        if (path.lastOrNull() == id && page == path.size) return
-        path.add(id); slideTo(path.size)
-    }
+    fun push(id: Int) { log("push($id) before path=${path.toList()} page=$page pg=${(pg * 100).toInt() / 100f}"); path.add(id); slideTo(path.size) }
     fun pop() { slideTo((page - 1).coerceAtLeast(0)) }
     // Back by a swipe: it springs back and bounces more the faster the finger was (v in px per ms)
-    fun swipeBack(v: Float, width: Float, k: Int) {
-        val target = (k - 1).coerceAtLeast(0)
+    fun swipeBack(v: Float, width: Float) {
+        val target = (page - 1).coerceAtLeast(0)
         page = target
         pgJob[0]?.cancel()
         val from = pg
         val b = DockSettings.accountBounce / 100f
         val ratio = (1f - 0.55f * b - 0.3f * b * (v / 3f).coerceIn(0f, 1f)).coerceIn(0.2f, 1f)
-        val w = width.coerceAtLeast(1f)
-        bncPage = target
-        // The page leaving slides out without any overshoot (it would come back in from the edge otherwise)
         pgJob[0] = scope.launch {
-            animate(from, target.toFloat(), initialVelocity = -(v * 1000f / w),
-                animationSpec = spring(dampingRatio = 1f, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
+            animate(from, target.toFloat(), initialVelocity = -(v * 1000f / width.coerceAtLeast(1f)),
+                animationSpec = spring(dampingRatio = ratio, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
             pg = target.toFloat()
             trimPath()
-        }
-        // ... and the page underneath carries the bounce: it overshoots to the right and settles, more for a faster swipe
-        scope.launch {
-            val kick = (v / 3f).coerceIn(0f, 1f) * 0.9f + 0.1f
-            animate(0f, 0f, initialVelocity = b * kick * 1.6f,
-                animationSpec = spring(dampingRatio = ratio.coerceAtLeast(0.25f), stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> bnc = x }
-            bnc = 0f
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -242,7 +213,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     ) {
         Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop).background(sheetBg))
         // The account page slides a little to the left while the options page comes in from the right
-        Box(Modifier.fillMaxSize().graphicsLayer { translationX = (-pg.coerceIn(0f, 1f) * 0.3f + (if (bncPage == 0) bnc else 0f)) * size.width }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pg.coerceIn(0f, 1f) * 0.3f * size.width }) {
         Column(
             Modifier.fillMaxSize().graphicsLayer { translationY = over }.padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -286,7 +257,6 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     val pressed by src.collectIsPressedAsState()
                     Row(
                         Modifier.fillMaxWidth().height(DockSettings.accountRow.dp)
-                            .onGloballyPositioned { c -> rowTop[i] = c.positionInRoot().y; rowBottom[i] = rowTop[i] + c.size.height }
                             .background(if (pressed) flash else Color.Transparent)
                             .clickable(interactionSource = src, indication = null) { if (i == 0) push(1) else if (i == 1) push(2) }
                             .padding(start = DockSettings.accountTextInset.dp, end = 16.dp),
@@ -316,6 +286,12 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 BasicText(AppStrings.pick("Cài đặt Ảnh", "Photos Settings"), style = ts(blue, 400))
             }
         }
+        // DEBUG text (red): the current stack and the last events
+        BasicText(
+            "path=${path.toList()} page=$page pg=${(pg * 100).toInt() / 100f}\n" + dbg.joinToString("\n"),
+            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+            style = TextStyle(Color.Red, 10.sp)
+        )
         // Close: same size as every other glass button
         val btn = DockSettings.topButtonSizeDp.dp
         LiquidButton(
@@ -346,42 +322,13 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
             if (local > 0.001f) key(k, id) {
                 val subBackdrop = rememberLayerBackdrop()
                 var hv by remember { mutableFloatStateOf(0f) }
-                var subTop by remember { mutableFloatStateOf(0f) }
                 val deeper = (pg - k).coerceIn(0f, 1f)
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { translationX = ((1f - local) - deeper * 0.3f + (if (bncPage == k) bnc else 0f)) * size.width }
-                        .onGloballyPositioned { c -> subTop = c.positionInRoot().y }
-                        .pointerInput(page, k, path.size) {
-                            if (k == path.size && page == k - 1) {
-                                // This page is sliding out: it takes no input itself, a tap goes to the row under the finger
-                                // (and brings the page back from where it is)
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val ev = awaitPointerEvent(PointerEventPass.Initial)
-                                        val d = ev.changes.firstOrNull { it.pressed && !it.previousPressed } ?: continue
-                                        val start = d.position
-                                        var moved = false
-                                        d.consume()
-                                        while (true) {
-                                            val e = awaitPointerEvent(PointerEventPass.Initial)
-                                            e.changes.forEach {
-                                                if ((it.position - start).getDistance() > viewConfiguration.touchSlop) moved = true
-                                                it.consume()
-                                            }
-                                            if (e.changes.none { it.pressed }) break
-                                        }
-                                        if (!moved) {
-                                            val y = subTop + start.y
-                                            val ri = (0..2).firstOrNull { y >= rowTop[it] && y <= rowBottom[it] }
-                                            if (ri == 0) push(1) else if (ri == 1) push(2)
-                                        }
-                                    }
-                                }
-                            } else detectTapGestures { }
-                        }
-                        .pointerInput(page, k, path.size) {
+                        .graphicsLayer { translationX = (1f - local) * size.width - deeper * 0.3f * size.width }
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .pointerInput(page, k) {
                             if (page == k) detectHorizontalDragGestures(
                                 onDragStart = { hv = 0f; pgJob[0]?.cancel() },
                                 onHorizontalDrag = { change, dx ->
@@ -391,7 +338,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                                     pg = (pg - dx / size.width).coerceIn((k - 1).toFloat(), k.toFloat())
                                 },
                                 onDragEnd = {
-                                    if (k - pg > 0.3f || hv > 1f) swipeBack(hv.coerceAtLeast(0f), size.width.toFloat(), k)
+                                    if (k - pg > 0.3f || hv > 1f) swipeBack(hv.coerceAtLeast(0f), size.width.toFloat())
                                     else slideTo(k)
                                 },
                                 onDragCancel = { slideTo(k) }
