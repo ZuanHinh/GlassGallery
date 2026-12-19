@@ -142,7 +142,22 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
             trimPath()
         }
     }
-    fun push(id: Int) { log("push($id) before path=${path.toList()} page=$page pg=${(pg * 100).toInt() / 100f}"); path.add(id); slideTo(path.size) }
+    fun push(id: Int) {
+        log("push($id) before path=${path.toList()} page=$page pg=${(pg * 100).toInt() / 100f}")
+        if (path.size > page) {
+            // A page is still sliding out (it is still in the list): a tap on its row brings that same page back
+            // from where it is, instead of stacking another copy of it
+            if (path.getOrNull(page) == id) {
+                while (path.size > page + 1) path.removeAt(path.size - 1)
+                slideTo(page + 1)
+                return
+            }
+            trimPath()
+        }
+        // The page is already opening: a second tap does nothing
+        if (path.lastOrNull() == id && page == path.size) return
+        path.add(id); slideTo(path.size)
+    }
     fun pop() { slideTo((page - 1).coerceAtLeast(0)) }
     // Back by a swipe: it springs back and bounces more the faster the finger was (v in px per ms)
     fun swipeBack(v: Float, width: Float) {
