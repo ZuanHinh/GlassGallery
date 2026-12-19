@@ -29,6 +29,12 @@ internal class AndroidViewerVideo(private val context: Context, private val uri:
     override val positionMs: Long get() = pos
     override val durationMs: Long get() = dur
 
+    override var loop: Boolean = false
+        set(value) {
+            field = value
+            try { player?.isLooping = value } catch (_: Throwable) {}
+        }
+
     private var player: MediaPlayer? = null
     private var surface: Surface? = null
     private var prepared = false
@@ -57,6 +63,7 @@ internal class AndroidViewerVideo(private val context: Context, private val uri:
             mp.setDataSource(context, uri)
             if (muted) mp.setVolume(0f, 0f)
             mp.setSurface(s)
+            mp.isLooping = loop
             mp.setOnVideoSizeChangedListener { _, w, h -> vw = w; vh = h; view?.post { applyTransform() } }
             mp.setOnPreparedListener {
                 prepared = true

@@ -130,6 +130,10 @@ class MainActivity : ComponentActivity() {
             prefs.getInt(ShareOptions.K_ALL_DATA, 0)
         )
         ShareOptions.persist = { k, v -> prefs.edit().putInt(k, v).apply() }
+        ViewOptions.load(
+            prefs.getInt(ViewOptions.K_AUTO, 1), prefs.getInt(ViewOptions.K_LOOP, 1), prefs.getInt(ViewOptions.K_HDR, 1)
+        )
+        ViewOptions.persist = { k, v -> prefs.edit().putInt(k, v).apply() }
         DockSettings.accountBackResist = prefs.getInt(SettingsActivity.KEY_ACCOUNT_BACK_RESIST, DockSettings.DEFAULT_ACCOUNT_BACK_RESIST).toFloat()
         DockSettings.darkRimWidth = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_WIDTH, DockSettings.DEFAULT_DARK_RIM_WIDTH

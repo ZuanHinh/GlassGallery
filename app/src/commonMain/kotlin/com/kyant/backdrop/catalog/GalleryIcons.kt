@@ -554,3 +554,19 @@ internal val ViewerPhoneIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** A pen (rename): drawn by hand to look like the iOS "pen" symbol. */
+internal val ViewerPenIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "ViewerPenIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M338 64L448 174L196 426L70 442L86 316ZM338 104L118 330L110 406L184 398L408 174Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}

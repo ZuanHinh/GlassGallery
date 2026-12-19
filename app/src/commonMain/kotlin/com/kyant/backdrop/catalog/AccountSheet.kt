@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.spring
@@ -93,7 +95,9 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     )
     var drag by remember { mutableFloatStateOf(0f) }
     var over by remember { mutableFloatStateOf(0f) }
-    // 0 = the account page, 1 = the share options page; [pg] is how far the page has slid in
+    // The pages on top of the account page: 1 share options, 2 view options, 3 keywords, 4 add keywords.
+    // [page] is how many are open (the target), [pg] how far they have slid in (0 = only the account page)
+    val path = remember { mutableStateListOf<Int>() }
     var page by remember { mutableIntStateOf(0) }
     var pg by remember { mutableFloatStateOf(0f) }
     val pgJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
@@ -101,6 +105,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     if (p <= 0.001f) return
 
     val openSettings = rememberOpenSettings()
+    val kwApi = rememberKeywordApi()
     val sheetBg = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
     val card = if (dark) Color(0xFF2C2C2E) else Color.White
     val fg = if (dark) Color.White else Color.Black
@@ -122,27 +127,33 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val sheetBackdrop = rememberLayerBackdrop()
     val scope = rememberCoroutineScope()
     var lastDy by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(open) { if (open) { drag = 0f; over = 0f; backClose = false; page = 0; pg = 0f } }
+    LaunchedEffect(open) { if (open) { drag = 0f; over = 0f; backClose = false; page = 0; pg = 0f; path.clear() } }
     val pageCv = AnimCurves.accountPage
+    fun trimPath() { while (path.size > page) path.removeAt(path.size - 1) }
     fun slideTo(target: Int) {
         page = target
         pgJob[0]?.cancel()
         val from = pg
         pgJob[0] = scope.launch {
             animate(from, target.toFloat(), animationSpec = tween(pageCv.durationMs, easing = pageCv.easing())) { v, _ -> pg = v }
+            trimPath()
         }
     }
+    fun push(id: Int) { path.add(id); slideTo(path.size) }
+    fun pop() { slideTo((page - 1).coerceAtLeast(0)) }
     // Back by a swipe: it springs back and bounces more the faster the finger was (v in px per ms)
     fun swipeBack(v: Float, width: Float) {
-        page = 0
+        val target = (page - 1).coerceAtLeast(0)
+        page = target
         pgJob[0]?.cancel()
         val from = pg
         val b = DockSettings.accountBounce / 100f
         val ratio = (1f - 0.55f * b - 0.3f * b * (v / 3f).coerceIn(0f, 1f)).coerceIn(0.2f, 1f)
         pgJob[0] = scope.launch {
-            animate(from, 0f, initialVelocity = -(v * 1000f / width.coerceAtLeast(1f)),
+            animate(from, target.toFloat(), initialVelocity = -(v * 1000f / width.coerceAtLeast(1f)),
                 animationSpec = spring(dampingRatio = ratio, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
-            pg = 0f
+            pg = target.toFloat()
+            trimPath()
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -199,7 +210,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     ) {
         Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop).background(sheetBg))
         // The account page slides a little to the left while the options page comes in from the right
-        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pg * 0.3f * size.width }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pg.coerceIn(0f, 1f) * 0.3f * size.width }) {
         Column(
             Modifier.fillMaxSize().graphicsLayer { translationY = over }.padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -244,7 +255,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     Row(
                         Modifier.fillMaxWidth().height(DockSettings.accountRow.dp)
                             .background(if (pressed) flash else Color.Transparent)
-                            .clickable(interactionSource = src, indication = null) { if (i == 0) slideTo(1) }
+                            .clickable(interactionSource = src, indication = null) { if (i == 0) push(1) else if (i == 1) push(2) }
                             .padding(start = DockSettings.accountTextInset.dp, end = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -296,43 +307,55 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
         // The page underneath darkens a little while the next page slides over it
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = DockSettings.accountPageDim / 100f * pg.coerceIn(0f, 1f))))
         }
-        if (pg > 0.001f) {
-            val subBackdrop = rememberLayerBackdrop()
-            var hv by remember { mutableFloatStateOf(0f) }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { translationX = (1f - pg) * size.width }
-                    .pointerInput(Unit) { detectTapGestures { } }
-                    .pointerInput(page) {
-                        if (page == 1) detectHorizontalDragGestures(
-                            onDragStart = { hv = 0f; pgJob[0]?.cancel() },
-                            onHorizontalDrag = { change, dx ->
-                                change.consume()
-                                val dt = (change.uptimeMillis - change.previousUptimeMillis).coerceAtLeast(1L)
-                                hv = dx / dt
-                                pg = (pg - dx / size.width).coerceIn(0f, 1f)
-                            },
-                            onDragEnd = {
-                                if (pg < 0.7f || hv > 1f) swipeBack(hv.coerceAtLeast(0f), size.width.toFloat())
-                                else slideTo(1)
-                            },
-                            onDragCancel = { slideTo(1) }
-                        )
+        path.forEachIndexed { k0, id ->
+            val k = k0 + 1
+            val local = (pg - k0).coerceIn(0f, 1f)
+            if (local > 0.001f) key(k, id) {
+                val subBackdrop = rememberLayerBackdrop()
+                var hv by remember { mutableFloatStateOf(0f) }
+                val deeper = (pg - k).coerceIn(0f, 1f)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { translationX = (1f - local) * size.width - deeper * 0.3f * size.width }
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .pointerInput(page, k) {
+                            if (page == k) detectHorizontalDragGestures(
+                                onDragStart = { hv = 0f; pgJob[0]?.cancel() },
+                                onHorizontalDrag = { change, dx ->
+                                    change.consume()
+                                    val dt = (change.uptimeMillis - change.previousUptimeMillis).coerceAtLeast(1L)
+                                    hv = dx / dt
+                                    pg = (pg - dx / size.width).coerceIn((k - 1).toFloat(), k.toFloat())
+                                },
+                                onDragEnd = {
+                                    if (k - pg > 0.3f || hv > 1f) swipeBack(hv.coerceAtLeast(0f), size.width.toFloat())
+                                    else slideTo(k)
+                                },
+                                onDragCancel = { slideTo(k) }
+                            )
+                        }
+                ) {
+                    Box(Modifier.fillMaxSize().layerBackdrop(subBackdrop).background(sheetBg))
+                    when (id) {
+                        1 -> ShareOptionsContent(subBackdrop, backArrow = true, onLeft = { pop() })
+                        2 -> ViewOptionsContent(subBackdrop, onBack = { pop() }, onKeywords = { push(3) })
+                        3 -> KeywordsContent(subBackdrop, kwApi, onBack = { pop() }, onAdd = { push(4) })
+                        else -> AddKeywordsContent(subBackdrop, kwApi, onBack = { pop() })
                     }
-            ) {
-                Box(Modifier.fillMaxSize().layerBackdrop(subBackdrop).background(sheetBg))
-                ShareOptionsContent(subBackdrop, backArrow = true, onLeft = { slideTo(0) })
+                    // The page darkens a little while the next one slides over it
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = DockSettings.accountPageDim / 100f * deeper)))
+                }
             }
         }
     }
     }
     // The system back gesture: on the options page it pulls the page back, otherwise it pulls the sheet down
     SheetBackHandler(
-        open && page == 1,
-        onProgress = { pr -> pgJob[0]?.cancel(); pg = 1f - pr },
-        onCommit = { slideTo(0) },
-        onCancel = { slideTo(1) }
+        open && page >= 1,
+        onProgress = { pr -> pgJob[0]?.cancel(); pg = page - pr },
+        onCommit = { pop() },
+        onCancel = { slideTo(page) }
     )
     SheetBackHandler(
         open && page == 0,

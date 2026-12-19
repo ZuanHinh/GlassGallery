@@ -149,6 +149,11 @@ interface ViewerVideo {
     fun seekTo(ms: Long)
     fun release()
 
+    /** True: when the video reaches its end it starts again. */
+    var loop: Boolean
+        get() = false
+        set(_) {}
+
     @Composable
     fun Content(modifier: Modifier)
 }
@@ -286,6 +291,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var busy by remember(req) { mutableStateOf(false) }
     // The file information panel: 0 = closed, 1 = open
     var info by remember(req) { mutableFloatStateOf(0f) }
+    HdrEffect(ViewOptions.fullHdr)
     val infoJob = remember(req) { arrayOfNulls<Job>(1) }
     val focusManager = LocalFocusManager.current
     val detailsCache = remember(req) { mutableStateMapOf<Int, ViewerDetails>() }
@@ -408,6 +414,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     val video: ViewerVideo? =
         if (curItem.isVideo && settled == index && t >= 1f) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
 
+    LaunchedEffect(video, ViewOptions.loopVideo) { video?.loop = ViewOptions.loopVideo }
+
     // The still picture stays under the video until its first frame is really on screen
     var videoReady by remember(req, index) { mutableStateOf(false) }
     val hasF = video?.hasFrame == true
@@ -444,6 +452,23 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         }
     }
     fun stopMotion() { motionHeld[0] = false; motionOn = false }
+
+    // A Motion Photo that stays on screen for 2 seconds plays once by itself (the "auto-play motion" option)
+    LaunchedEffect(index, ViewOptions.autoMotion) {
+        if (!ViewOptions.autoMotion || !req.item(index).isMotion) return@LaunchedEffect
+        val idx = index
+        kotlinx.coroutines.delay(2000)
+        if (index != idx || zoom > 1.02f || info > 0.05f || kwOpen || motionOn || motionHeld[0]) return@LaunchedEffect
+        val v = req.motion(idx) ?: return@LaunchedEffect
+        if (index != idx) { v.release(); return@LaunchedEffect }
+        motionVideo?.release()
+        motionVideo = v
+        motionOn = true
+        v.play()
+        kotlinx.coroutines.delay(400)
+        while (motionOn && motionVideo === v && (v.playing || !v.hasFrame) && index == idx) kotlinx.coroutines.delay(100)
+        if (motionVideo === v && !motionHeld[0]) motionOn = false
+    }
 
     // A little vibration each time another photo comes to the front
 
