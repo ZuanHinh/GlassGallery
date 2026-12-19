@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -102,6 +103,9 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     val path = remember { mutableStateListOf<Int>() }
     var page by remember { mutableIntStateOf(0) }
     var pg by remember { mutableFloatStateOf(0f) }
+    // The page that stays underneath springs sideways a little after a fast swipe back (bnc is a fraction of the width)
+    var bnc by remember { mutableFloatStateOf(0f) }
+    var bncPage by remember { mutableIntStateOf(0) }
     val pgJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     // Where the three rows sit on screen (top, bottom), so a tap on a page that is sliding out reaches the row under it
     val rowTop = remember { FloatArray(3) }
@@ -167,11 +171,21 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
         val from = pg
         val b = DockSettings.accountBounce / 100f
         val ratio = (1f - 0.55f * b - 0.3f * b * (v / 3f).coerceIn(0f, 1f)).coerceIn(0.2f, 1f)
+        val w = width.coerceAtLeast(1f)
+        bncPage = target
+        // The page leaving slides out without any overshoot (it would come back in from the edge otherwise)
         pgJob[0] = scope.launch {
-            animate(from, target.toFloat(), initialVelocity = -(v * 1000f / width.coerceAtLeast(1f)),
-                animationSpec = spring(dampingRatio = ratio, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
+            animate(from, target.toFloat(), initialVelocity = -(v * 1000f / w),
+                animationSpec = spring(dampingRatio = 1f, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> pg = x }
             pg = target.toFloat()
             trimPath()
+        }
+        // ... and the page underneath carries the bounce: it overshoots to the right and settles, more for a faster swipe
+        scope.launch {
+            val kick = (v / 3f).coerceIn(0f, 1f) * 0.9f + 0.1f
+            animate(0f, 0f, initialVelocity = b * kick * 1.6f,
+                animationSpec = spring(dampingRatio = ratio.coerceAtLeast(0.25f), stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> bnc = x }
+            bnc = 0f
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -228,7 +242,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     ) {
         Box(Modifier.fillMaxSize().layerBackdrop(sheetBackdrop).background(sheetBg))
         // The account page slides a little to the left while the options page comes in from the right
-        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pg.coerceIn(0f, 1f) * 0.3f * size.width }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = (-pg.coerceIn(0f, 1f) * 0.3f + (if (bncPage == 0) bnc else 0f)) * size.width }) {
         Column(
             Modifier.fillMaxSize().graphicsLayer { translationY = over }.padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -337,21 +351,38 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { translationX = (1f - local) * size.width - deeper * 0.3f * size.width }
+                        .graphicsLayer { translationX = ((1f - local) - deeper * 0.3f + (if (bncPage == k) bnc else 0f)) * size.width }
                         .onGloballyPositioned { c -> subTop = c.positionInRoot().y }
                         .pointerInput(page, k, path.size) {
-                            // While this page slides out a tap goes through to the row under it (and brings the page back)
-                            detectTapGestures { off ->
-                                if (k == path.size && page == k - 1) {
-                                    val y = subTop + off.y
-                                    val i = (0..2).firstOrNull { y >= rowTop[it] && y <= rowBottom[it] }
-                                    if (i == 0) push(1) else if (i == 1) push(2)
+                            if (k == path.size && page == k - 1) {
+                                // This page is sliding out: it takes no input itself, a tap goes to the row under the finger
+                                // (and brings the page back from where it is)
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                        val d = ev.changes.firstOrNull { it.pressed && !it.previousPressed } ?: continue
+                                        val start = d.position
+                                        var moved = false
+                                        d.consume()
+                                        while (true) {
+                                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                                            e.changes.forEach {
+                                                if ((it.position - start).getDistance() > viewConfiguration.touchSlop) moved = true
+                                                it.consume()
+                                            }
+                                            if (e.changes.none { it.pressed }) break
+                                        }
+                                        if (!moved) {
+                                            val y = subTop + start.y
+                                            val ri = (0..2).firstOrNull { y >= rowTop[it] && y <= rowBottom[it] }
+                                            if (ri == 0) push(1) else if (ri == 1) push(2)
+                                        }
+                                    }
                                 }
-                            }
+                            } else detectTapGestures { }
                         }
                         .pointerInput(page, k, path.size) {
-                            // Also while this page is still sliding out, so it can be grabbed back mid-animation
-                            if (k == path.size && (page == k || page == k - 1)) detectHorizontalDragGestures(
+                            if (page == k) detectHorizontalDragGestures(
                                 onDragStart = { hv = 0f; pgJob[0]?.cancel() },
                                 onHorizontalDrag = { change, dx ->
                                     change.consume()

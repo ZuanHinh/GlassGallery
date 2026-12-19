@@ -291,7 +291,6 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var busy by remember(req) { mutableStateOf(false) }
     // The file information panel: 0 = closed, 1 = open
     var info by remember(req) { mutableFloatStateOf(0f) }
-    HdrEffect(ViewOptions.fullHdr)
     val infoJob = remember(req) { arrayOfNulls<Job>(1) }
     val focusManager = LocalFocusManager.current
     val detailsCache = remember(req) { mutableStateMapOf<Int, ViewerDetails>() }
@@ -411,6 +410,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     }
     DisposableEffect(req) { onDispose { for (v in players.values) v.release(); players.clear() } }
     val curItem = req.item(index)
+    // HDR display mode only while a video is on screen; photos are shown exactly as before
+    HdrEffect(ViewOptions.fullHdr && curItem.isVideo)
     val video: ViewerVideo? =
         if (curItem.isVideo && settled == index && t >= 1f) (players[index] ?: req.video(index)?.also { players[index] = it }) else null
 

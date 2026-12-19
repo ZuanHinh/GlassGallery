@@ -110,15 +110,10 @@ actual fun HdrEffect(enabled: Boolean) {
         val window = ctx.findActivity()?.window
         if (enabled && Build.VERSION.SDK_INT >= 26) {
             try { window?.colorMode = ActivityInfo.COLOR_MODE_HDR } catch (_: Throwable) {}
-            // Android 15+: ask for the most HDR headroom the screen can give (the picture's own gain map limits it)
-            if (Build.VERSION.SDK_INT >= 35) {
-                try { window?.setDesiredHdrHeadroom(10f) } catch (_: Throwable) {}
-            }
         }
         onDispose {
             if (Build.VERSION.SDK_INT >= 26) {
                 try { window?.colorMode = ActivityInfo.COLOR_MODE_DEFAULT } catch (_: Throwable) {}
-                if (Build.VERSION.SDK_INT >= 35) { try { window?.setDesiredHdrHeadroom(0f) } catch (_: Throwable) {} }
             }
         }
     }
