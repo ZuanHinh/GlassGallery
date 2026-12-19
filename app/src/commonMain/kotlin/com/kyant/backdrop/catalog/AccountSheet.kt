@@ -139,7 +139,11 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
             trimPath()
         }
     }
-    fun push(id: Int) { path.add(id); slideTo(path.size) }
+    // Ignore a second tap on the same row (or a tap while a page is closing) so a page is never stacked twice
+    fun push(id: Int) {
+        if (path.size > page || path.lastOrNull() == id) return
+        path.add(id); slideTo(path.size)
+    }
     fun pop() { slideTo((page - 1).coerceAtLeast(0)) }
     // Back by a swipe: it springs back and bounces more the faster the finger was (v in px per ms)
     fun swipeBack(v: Float, width: Float) {
