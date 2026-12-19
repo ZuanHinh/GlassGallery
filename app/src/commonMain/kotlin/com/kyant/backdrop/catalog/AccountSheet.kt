@@ -141,13 +141,22 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     }
     // Ignore a second tap on the same row (or a tap while a page is closing) so a page is never stacked twice
     fun push(id: Int) {
-        if (path.size > page || path.lastOrNull() == id) return
+        if (path.size > page) {
+            // A page is still closing: tapping its row again brings that same page back from where it is
+            if (path.getOrNull(page) == id) {
+                while (path.size > page + 1) path.removeAt(path.size - 1)
+                slideTo(page + 1)
+                return
+            }
+            trimPath()
+        }
+        if (path.lastOrNull() == id && page == path.size) return
         path.add(id); slideTo(path.size)
     }
     fun pop() { slideTo((page - 1).coerceAtLeast(0)) }
     // Back by a swipe: it springs back and bounces more the faster the finger was (v in px per ms)
-    fun swipeBack(v: Float, width: Float) {
-        val target = (page - 1).coerceAtLeast(0)
+    fun swipeBack(v: Float, width: Float, k: Int) {
+        val target = (k - 1).coerceAtLeast(0)
         page = target
         pgJob[0]?.cancel()
         val from = pg
@@ -323,8 +332,9 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                         .fillMaxSize()
                         .graphicsLayer { translationX = (1f - local) * size.width - deeper * 0.3f * size.width }
                         .pointerInput(Unit) { detectTapGestures { } }
-                        .pointerInput(page, k) {
-                            if (page == k) detectHorizontalDragGestures(
+                        .pointerInput(page, k, path.size) {
+                            // Also while this page is still sliding out, so it can be grabbed back mid-animation
+                            if (k == path.size && (page == k || page == k - 1)) detectHorizontalDragGestures(
                                 onDragStart = { hv = 0f; pgJob[0]?.cancel() },
                                 onHorizontalDrag = { change, dx ->
                                     change.consume()
@@ -333,7 +343,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                                     pg = (pg - dx / size.width).coerceIn((k - 1).toFloat(), k.toFloat())
                                 },
                                 onDragEnd = {
-                                    if (k - pg > 0.3f || hv > 1f) swipeBack(hv.coerceAtLeast(0f), size.width.toFloat())
+                                    if (k - pg > 0.3f || hv > 1f) swipeBack(hv.coerceAtLeast(0f), size.width.toFloat(), k)
                                     else slideTo(k)
                                 },
                                 onDragCancel = { slideTo(k) }
