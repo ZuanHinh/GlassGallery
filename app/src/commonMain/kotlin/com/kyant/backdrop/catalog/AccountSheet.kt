@@ -45,6 +45,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
@@ -101,6 +103,9 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
     var page by remember { mutableIntStateOf(0) }
     var pg by remember { mutableFloatStateOf(0f) }
     val pgJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+    // Where the three rows sit on screen (top, bottom), so a tap on a page that is sliding out reaches the row under it
+    val rowTop = remember { FloatArray(3) }
+    val rowBottom = remember { FloatArray(3) }
     val dens = LocalDensity.current
     if (p <= 0.001f) return
 
@@ -267,6 +272,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
                     val pressed by src.collectIsPressedAsState()
                     Row(
                         Modifier.fillMaxWidth().height(DockSettings.accountRow.dp)
+                            .onGloballyPositioned { c -> rowTop[i] = c.positionInRoot().y; rowBottom[i] = rowTop[i] + c.size.height }
                             .background(if (pressed) flash else Color.Transparent)
                             .clickable(interactionSource = src, indication = null) { if (i == 0) push(1) else if (i == 1) push(2) }
                             .padding(start = DockSettings.accountTextInset.dp, end = 16.dp),
@@ -326,12 +332,23 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
             if (local > 0.001f) key(k, id) {
                 val subBackdrop = rememberLayerBackdrop()
                 var hv by remember { mutableFloatStateOf(0f) }
+                var subTop by remember { mutableFloatStateOf(0f) }
                 val deeper = (pg - k).coerceIn(0f, 1f)
                 Box(
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer { translationX = (1f - local) * size.width - deeper * 0.3f * size.width }
-                        .pointerInput(Unit) { detectTapGestures { } }
+                        .onGloballyPositioned { c -> subTop = c.positionInRoot().y }
+                        .pointerInput(page, k, path.size) {
+                            // While this page slides out a tap goes through to the row under it (and brings the page back)
+                            detectTapGestures { off ->
+                                if (k == path.size && page == k - 1) {
+                                    val y = subTop + off.y
+                                    val i = (0..2).firstOrNull { y >= rowTop[it] && y <= rowBottom[it] }
+                                    if (i == 0) push(1) else if (i == 1) push(2)
+                                }
+                            }
+                        }
                         .pointerInput(page, k, path.size) {
                             // Also while this page is still sliding out, so it can be grabbed back mid-animation
                             if (k == path.size && (page == k || page == k - 1)) detectHorizontalDragGestures(
