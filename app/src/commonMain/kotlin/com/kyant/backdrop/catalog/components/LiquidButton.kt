@@ -56,6 +56,8 @@ fun LiquidButton(
     surfaceColor: Color = Color.Unspecified,
     /** False keeps the button's own flat tint even when a custom glass colour is set. */
     customTint: Boolean = true,
+    /** True: only [surfaceColor] colours the button; no app-wide glass colour replaces it. */
+    ownSurface: Boolean = false,
     blurDp: Float = 2f,
     horizontalPadding: Dp = 16f.dp,
     highlightBrightness: Float = 1f,
@@ -127,7 +129,7 @@ fun LiquidButton(
                 onDrawSurface = {
                     // 0 = light style, 1 = dark style (the dock's rule: photos behind a light-theme button)
                     val dk = if (systemDark) 1f else darkProgress().coerceIn(0f, 1f)
-                    val custom = if (tint.isUnspecified) (if (customTint) glassButtonColorMix(dk) else glassCloseColorMix(dk)) else null
+                    val custom = if (tint.isUnspecified && !ownSurface) (if (customTint) glassButtonColorMix(dk) else glassCloseColorMix(dk)) else null
                     if (custom != null) {
                         drawRect(custom)
                     } else {

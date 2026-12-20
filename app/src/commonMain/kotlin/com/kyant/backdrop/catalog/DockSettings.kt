@@ -60,6 +60,11 @@ object DockSettings {
     const val DEFAULT_ACCOUNT_BOUNCE = 50
     const val DEFAULT_ACCOUNT_SWIPE_STIFF = 260
     const val DEFAULT_ACCOUNT_PAGE_DIM = 18
+    // Tick button while rearranging Collections: blue 0A84FF, fully opaque
+    const val DEFAULT_COLL_TICK_R = 10
+    const val DEFAULT_COLL_TICK_G = 132
+    const val DEFAULT_COLL_TICK_B = 255
+    const val DEFAULT_COLL_TICK_A = 100
     const val DEFAULT_ACCOUNT_CORNER = 28
     const val DEFAULT_OPT_DESC_WEIGHT = 400
     const val DEFAULT_OPT_DESC_SIZE = 15
@@ -317,6 +322,10 @@ object DockSettings {
     var accountBounce by mutableFloatStateOf(DEFAULT_ACCOUNT_BOUNCE.toFloat())
     var accountSwipeStiff by mutableFloatStateOf(DEFAULT_ACCOUNT_SWIPE_STIFF.toFloat())
     var accountPageDim by mutableFloatStateOf(DEFAULT_ACCOUNT_PAGE_DIM.toFloat())
+    var collTickR by mutableIntStateOf(DEFAULT_COLL_TICK_R)
+    var collTickG by mutableIntStateOf(DEFAULT_COLL_TICK_G)
+    var collTickB by mutableIntStateOf(DEFAULT_COLL_TICK_B)
+    var collTickA by mutableIntStateOf(DEFAULT_COLL_TICK_A)
     var accountCorner by mutableFloatStateOf(DEFAULT_ACCOUNT_CORNER.toFloat())
     var optDescWeight by mutableFloatStateOf(DEFAULT_OPT_DESC_WEIGHT.toFloat())
     var optDescSize by mutableFloatStateOf(DEFAULT_OPT_DESC_SIZE.toFloat())

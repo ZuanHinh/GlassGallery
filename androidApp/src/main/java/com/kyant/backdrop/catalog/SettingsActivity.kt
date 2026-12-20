@@ -1255,6 +1255,34 @@ class SettingsActivity : ComponentActivity() {
             glassColorDefaults()[7], 0, 100, "%"
         ),
         SettingSpec(
+            KEY_COLL_TICK_R,
+            AppStrings.pick("Đỏ (R) — nút tick Bộ sưu tập", "Red (R) — Collections tick button"),
+            AppStrings.pick("R nút tick", "R tick"),
+            AppStrings.pick("0 đến 255. Mặc định là xanh dương của nút tick cũ.", "0 to 255. The default is the blue of the old tick button."),
+            DockSettings.DEFAULT_COLL_TICK_R, 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_COLL_TICK_G,
+            AppStrings.pick("Xanh lá (G) — nút tick Bộ sưu tập", "Green (G) — Collections tick button"),
+            AppStrings.pick("G nút tick", "G tick"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            DockSettings.DEFAULT_COLL_TICK_G, 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_COLL_TICK_B,
+            AppStrings.pick("Xanh dương (B) — nút tick Bộ sưu tập", "Blue (B) — Collections tick button"),
+            AppStrings.pick("B nút tick", "B tick"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            DockSettings.DEFAULT_COLL_TICK_B, 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_COLL_TICK_A,
+            AppStrings.pick("Độ đặc (A) — nút tick Bộ sưu tập", "Opacity (A) — Collections tick button"),
+            AppStrings.pick("A nút tick", "A tick"),
+            AppStrings.pick("0 đến 100%, 100% là đặc hoàn toàn, thấp hơn thì trong suốt hơn.", "0 to 100%, 100% is fully opaque, lower is more see-through."),
+            DockSettings.DEFAULT_COLL_TICK_A, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_DARK_RIM_TOP,
             AppStrings.pick("Viền đen cạnh trên/dưới (90°)", "Dark rim on top/bottom (90°)"),
             AppStrings.pick("viền đen 90°", "dark rim 90°"),
@@ -1577,6 +1605,14 @@ class SettingsActivity : ComponentActivity() {
             listOf(KEY_ACCOUNT_GAP, KEY_ACCOUNT_BACK_RESIST, KEY_ACCOUNT_BOUNCE, KEY_ACCOUNT_SWIPE_STIFF, KEY_ACCOUNT_PAGE_DIM, KEY_ACCOUNT_CORNER, KEY_OPT_DESC_WEIGHT, KEY_OPT_DESC_SIZE)
         ),
         SettingsGroup(
+            AppStrings.pick("Bộ sưu tập", "Collections"),
+            AppStrings.pick("Nút tick xanh khi sắp xếp lại các mục", "The blue tick button while rearranging the sections"),
+            listOf(KEY_COLL_TICK_R, KEY_COLL_TICK_G, KEY_COLL_TICK_B, KEY_COLL_TICK_A),
+            colorPickers = listOf(
+                ColorPickerSpec(AppStrings.pick("Nút tick sắp xếp lại", "Rearrange tick button"), KEY_COLL_TICK_R, KEY_COLL_TICK_G, KEY_COLL_TICK_B, KEY_COLL_TICK_A)
+            )
+        ),
+        SettingsGroup(
             AppStrings.pick("Đường cong từng animation", "Curve of each animation"),
             AppStrings.pick("Mỗi animation có một đường cong riêng: trình xem ảnh, ấn giữ, tiêu đề, dock, thanh cuộn", "Every animation has its own curve: viewer, hold, header, dock, scroll bar"),
             emptyList(),
@@ -1855,6 +1891,10 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_ACCOUNT_BOUNCE = "account_bounce"
         const val KEY_ACCOUNT_SWIPE_STIFF = "account_swipe_stiff"
         const val KEY_ACCOUNT_PAGE_DIM = "account_page_dim"
+        const val KEY_COLL_TICK_R = "coll_tick_r"
+        const val KEY_COLL_TICK_G = "coll_tick_g"
+        const val KEY_COLL_TICK_B = "coll_tick_b"
+        const val KEY_COLL_TICK_A = "coll_tick_a"
         const val KEY_ACCOUNT_CORNER = "account_corner"
         const val KEY_OPT_DESC_WEIGHT = "opt_desc_weight"
         const val KEY_OPT_DESC_SIZE = "opt_desc_size"
