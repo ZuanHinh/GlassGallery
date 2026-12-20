@@ -144,8 +144,7 @@ class MainActivity : ComponentActivity() {
         DockSettings.darkRimWidth = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_WIDTH, DockSettings.DEFAULT_DARK_RIM_WIDTH
         ) / 10f
-        fun loadGlassColor(c: GlassColor, base: String) {
-            val d = SettingsActivity.glassColorDefaults()
+        fun loadGlassColor(c: GlassColor, base: String, d: IntArray = SettingsActivity.glassColorDefaults()) {
             c.on = prefs.getInt(base + "_color_on", 0) == 1
             c.lightR = prefs.getInt(base + "_color_lr", d[0]); c.lightG = prefs.getInt(base + "_color_lg", d[1])
             c.lightB = prefs.getInt(base + "_color_lb", d[2]); c.lightA = prefs.getInt(base + "_color_la", d[3])
@@ -155,6 +154,9 @@ class MainActivity : ComponentActivity() {
         loadGlassColor(DockSettings.dockColor, "dock")
         loadGlassColor(DockSettings.buttonColor, "btn")
         loadGlassColor(DockSettings.closeColor, "close")
+        loadGlassColor(DockSettings.thumbColor, "thumb", SettingsActivity.thumbColorDefaults())
+        DockSettings.chromaStrength = prefs.getInt(SettingsActivity.KEY_CHROMA_STRENGTH, 100).toFloat()
+        DockSettings.chromaTop = prefs.getInt(SettingsActivity.KEY_CHROMA_TOP, 100).toFloat()
         DockSettings.darkRimWidthTop = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_WIDTH_TOP, DockSettings.DEFAULT_DARK_RIM_WIDTH_TOP
         ) / 10f

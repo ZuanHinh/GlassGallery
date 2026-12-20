@@ -99,7 +99,8 @@ fun LiquidBottomTabs(
     // The floating thumb sees the dock through this tint (adjustable separately in settings).
     val thumbAlpha = DockSettings.thumbAlpha
     fun thumbContainerNow(): Color =
-        if ((DockSettings.thumbBlack > 0.5f && !isLightTheme)) Color.Black.copy(alpha = DockSettings.thumbBlackAlpha / 100f)
+        if (DockSettings.thumbColor.on) mix(DockSettings.thumbColor.color(false), DockSettings.thumbColor.color(true))
+        else if ((DockSettings.thumbBlack > 0.5f && !isLightTheme)) Color.Black.copy(alpha = DockSettings.thumbBlackAlpha / 100f)
         else containerNow().copy(alpha = thumbAlpha)
     val thumbEffectFactor = (thumbAlpha / 0.2f).coerceAtMost(1f)
     // Things seen through a transparent surface are lifted by up to 5% so they read clearly
@@ -263,7 +264,7 @@ fun LiquidBottomTabs(
                             // Black thumb: darken the page seen through the capsule first so it reads as true
                             // black yet keeps a little see-through. This is the backdrop only: the labels are
                             // drawn on top of it, so they keep their colour.
-                            if ((DockSettings.thumbBlack > 0.5f && !isLightTheme)) {
+                            if ((DockSettings.thumbBlack > 0.5f && !isLightTheme) && !DockSettings.thumbColor.on) {
                                 colorControls(brightness = -DockSettings.thumbBlackDark / 100f, saturation = 0f)
                             }
                             val progress = dampedDragAnimation.pressProgress
@@ -289,7 +290,7 @@ fun LiquidBottomTabs(
                         },
                         onDrawSurface = {
                             drawRect(thumbContainerNow())
-                            if (!(DockSettings.thumbBlack > 0.5f && !isLightTheme)) drawRect(thumbLift)
+                            if (!(DockSettings.thumbBlack > 0.5f && !isLightTheme) && !DockSettings.thumbColor.on) drawRect(thumbLift)
                         }
                     )
                     .then(interactiveHighlight.modifier)
@@ -327,7 +328,9 @@ fun LiquidBottomTabs(
                         lens(
                             10f.dp.toPx() * progress * r,
                             14f.dp.toPx() * progress * r,
-                            chromaticAberration = true
+                            chromaticAberration = true,
+                            chromaStrength = DockSettings.chromaStrength / 100f,
+                            chromaTop = DockSettings.chromaTop / 100f
                         )
                     },
                     highlight = {
@@ -368,7 +371,9 @@ fun LiquidBottomTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
                         // A white veil would turn the black thumb grey: only for the normal thumb
-                        if (!(DockSettings.thumbBlack > 0.5f && !isLightTheme)) {
+                        if (DockSettings.thumbColor.on) {
+                            drawRect(thumbContainerNow(), alpha = 1f - progress)
+                        } else if (!(DockSettings.thumbBlack > 0.5f && !isLightTheme)) {
                             drawRect(
                                 mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
                                 alpha = 1f - progress

@@ -1192,6 +1192,83 @@ class SettingsActivity : ComponentActivity() {
             glassColorDefaults()[7], 0, 100, "%"
         ),
         SettingSpec(
+            KEY_THUMB_COLOR_ON,
+            AppStrings.pick("Màu tuỳ chỉnh cho viên kính nổi của thanh dock và thanh Ảnh / Bộ sưu tập", "Custom colour for the floating thumb of the dock and the Photos / Collections bar"),
+            AppStrings.pick("màu viên nổi", "thumb colour"),
+            AppStrings.pick("Bật để dùng bảng màu RGB bên dưới cho viên kính nổi. Giao diện sáng và tối chỉnh riêng. Khi bật, viên nổi không bị làm tối thêm.", "Turn on to use the RGB colour below for the floating thumb. Light and dark themes are set separately. While on, the thumb is not darkened any further."),
+            0, 0, 1, ""
+        ),
+        SettingSpec(
+            KEY_THUMB_COLOR_LR,
+            AppStrings.pick("Đỏ (R) — sáng (viên nổi)", "Red (R) — light (thumb)"),
+            AppStrings.pick("R sáng viên", "R light thumb"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            thumbColorDefaults()[0], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_THUMB_COLOR_LG,
+            AppStrings.pick("Xanh lá (G) — sáng (viên nổi)", "Green (G) — light (thumb)"),
+            AppStrings.pick("G sáng viên", "G light thumb"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            thumbColorDefaults()[1], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_THUMB_COLOR_LB,
+            AppStrings.pick("Xanh dương (B) — sáng (viên nổi)", "Blue (B) — light (thumb)"),
+            AppStrings.pick("B sáng viên", "B light thumb"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            thumbColorDefaults()[2], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_THUMB_COLOR_LA,
+            AppStrings.pick("Độ đặc (A) — sáng (viên nổi)", "Opacity (A) — light (thumb)"),
+            AppStrings.pick("A sáng viên", "A light thumb"),
+            AppStrings.pick("0 đến 100%.", "0 to 100%."),
+            thumbColorDefaults()[3], 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_THUMB_COLOR_DR,
+            AppStrings.pick("Đỏ (R) — tối (viên nổi)", "Red (R) — dark (thumb)"),
+            AppStrings.pick("R tối viên", "R dark thumb"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            thumbColorDefaults()[4], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_THUMB_COLOR_DG,
+            AppStrings.pick("Xanh lá (G) — tối (viên nổi)", "Green (G) — dark (thumb)"),
+            AppStrings.pick("G tối viên", "G dark thumb"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            thumbColorDefaults()[5], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_THUMB_COLOR_DB,
+            AppStrings.pick("Xanh dương (B) — tối (viên nổi)", "Blue (B) — dark (thumb)"),
+            AppStrings.pick("B tối viên", "B dark thumb"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            thumbColorDefaults()[6], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_THUMB_COLOR_DA,
+            AppStrings.pick("Độ đặc (A) — tối (viên nổi)", "Opacity (A) — dark (thumb)"),
+            AppStrings.pick("A tối viên", "A dark thumb"),
+            AppStrings.pick("0 đến 100%.", "0 to 100%."),
+            thumbColorDefaults()[7], 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_CHROMA_STRENGTH,
+            AppStrings.pick("Độ quang sai của viên nổi", "Chromatic aberration of the thumb"),
+            AppStrings.pick("quang sai", "aberration"),
+            AppStrings.pick("0 là không có quang sai, 100% là như cũ.", "0 is none, 100% is as before."),
+            100, 0, 300, "%"
+        ),
+        SettingSpec(
+            KEY_CHROMA_TOP,
+            AppStrings.pick("Quang sai ở cạnh trên (so với phần còn lại)", "Aberration at the top edge (compared with the rest)"),
+            AppStrings.pick("quang sai trên", "top aberration"),
+            AppStrings.pick("100% là bằng chỗ khác, 0 là không có quang sai ở cạnh trên.", "100% is the same as elsewhere, 0 is no aberration at the top edge."),
+            100, 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_CLOSE_COLOR_ON,
             AppStrings.pick("Màu tuỳ chỉnh cho nút đóng và các nút trong bảng, trình xem ảnh", "Custom colour for the close buttons and the buttons inside sheets and the photo viewer"),
             AppStrings.pick("màu nút đóng", "close button colour"),
@@ -1589,14 +1666,17 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Bảng màu RGB và độ đặc riêng cho thanh dock và các nút, giao diện sáng và tối chỉnh riêng", "RGB colour and opacity for the dock and the buttons, light and dark set separately"),
             listOf(KEY_DOCK_COLOR_ON, KEY_DOCK_COLOR_LR, KEY_DOCK_COLOR_LG, KEY_DOCK_COLOR_LB, KEY_DOCK_COLOR_LA, KEY_DOCK_COLOR_DR, KEY_DOCK_COLOR_DG, KEY_DOCK_COLOR_DB, KEY_DOCK_COLOR_DA,
                 KEY_BTN_COLOR_ON, KEY_BTN_COLOR_LR, KEY_BTN_COLOR_LG, KEY_BTN_COLOR_LB, KEY_BTN_COLOR_LA, KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA,
-                KEY_CLOSE_COLOR_ON, KEY_CLOSE_COLOR_LR, KEY_CLOSE_COLOR_LG, KEY_CLOSE_COLOR_LB, KEY_CLOSE_COLOR_LA, KEY_CLOSE_COLOR_DR, KEY_CLOSE_COLOR_DG, KEY_CLOSE_COLOR_DB, KEY_CLOSE_COLOR_DA),
+                KEY_CLOSE_COLOR_ON, KEY_CLOSE_COLOR_LR, KEY_CLOSE_COLOR_LG, KEY_CLOSE_COLOR_LB, KEY_CLOSE_COLOR_LA, KEY_CLOSE_COLOR_DR, KEY_CLOSE_COLOR_DG, KEY_CLOSE_COLOR_DB, KEY_CLOSE_COLOR_DA,
+                KEY_THUMB_COLOR_ON, KEY_THUMB_COLOR_LR, KEY_THUMB_COLOR_LG, KEY_THUMB_COLOR_LB, KEY_THUMB_COLOR_LA, KEY_THUMB_COLOR_DR, KEY_THUMB_COLOR_DG, KEY_THUMB_COLOR_DB, KEY_THUMB_COLOR_DA),
             colorPickers = listOf(
                 ColorPickerSpec(AppStrings.pick("Thanh dock — giao diện sáng", "Dock — light theme"), KEY_DOCK_COLOR_LR, KEY_DOCK_COLOR_LG, KEY_DOCK_COLOR_LB, KEY_DOCK_COLOR_LA),
                 ColorPickerSpec(AppStrings.pick("Thanh dock — giao diện tối", "Dock — dark theme"), KEY_DOCK_COLOR_DR, KEY_DOCK_COLOR_DG, KEY_DOCK_COLOR_DB, KEY_DOCK_COLOR_DA),
                 ColorPickerSpec(AppStrings.pick("Nút — giao diện sáng", "Buttons — light theme"), KEY_BTN_COLOR_LR, KEY_BTN_COLOR_LG, KEY_BTN_COLOR_LB, KEY_BTN_COLOR_LA),
                 ColorPickerSpec(AppStrings.pick("Nút — giao diện tối", "Buttons — dark theme"), KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA),
                 ColorPickerSpec(AppStrings.pick("Nút đóng và nút trong bảng — giao diện sáng", "Close and sheet buttons — light theme"), KEY_CLOSE_COLOR_LR, KEY_CLOSE_COLOR_LG, KEY_CLOSE_COLOR_LB, KEY_CLOSE_COLOR_LA),
-                ColorPickerSpec(AppStrings.pick("Nút đóng và nút trong bảng — giao diện tối", "Close and sheet buttons — dark theme"), KEY_CLOSE_COLOR_DR, KEY_CLOSE_COLOR_DG, KEY_CLOSE_COLOR_DB, KEY_CLOSE_COLOR_DA)
+                ColorPickerSpec(AppStrings.pick("Nút đóng và nút trong bảng — giao diện tối", "Close and sheet buttons — dark theme"), KEY_CLOSE_COLOR_DR, KEY_CLOSE_COLOR_DG, KEY_CLOSE_COLOR_DB, KEY_CLOSE_COLOR_DA),
+                ColorPickerSpec(AppStrings.pick("Viên kính nổi — giao diện sáng", "Floating thumb — light theme"), KEY_THUMB_COLOR_LR, KEY_THUMB_COLOR_LG, KEY_THUMB_COLOR_LB, KEY_THUMB_COLOR_LA),
+                ColorPickerSpec(AppStrings.pick("Viên kính nổi — giao diện tối", "Floating thumb — dark theme"), KEY_THUMB_COLOR_DR, KEY_THUMB_COLOR_DG, KEY_THUMB_COLOR_DB, KEY_THUMB_COLOR_DA)
             )
         ),
         SettingsGroup(
@@ -1815,6 +1895,17 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_COLOR_DG = "btn_color_dg"
         const val KEY_BTN_COLOR_DB = "btn_color_db"
         const val KEY_BTN_COLOR_DA = "btn_color_da"
+        const val KEY_THUMB_COLOR_ON = "thumb_color_on"
+        const val KEY_THUMB_COLOR_LR = "thumb_color_lr"
+        const val KEY_THUMB_COLOR_LG = "thumb_color_lg"
+        const val KEY_THUMB_COLOR_LB = "thumb_color_lb"
+        const val KEY_THUMB_COLOR_LA = "thumb_color_la"
+        const val KEY_THUMB_COLOR_DR = "thumb_color_dr"
+        const val KEY_THUMB_COLOR_DG = "thumb_color_dg"
+        const val KEY_THUMB_COLOR_DB = "thumb_color_db"
+        const val KEY_THUMB_COLOR_DA = "thumb_color_da"
+        const val KEY_CHROMA_STRENGTH = "chroma_strength"
+        const val KEY_CHROMA_TOP = "chroma_top"
         const val KEY_CLOSE_COLOR_ON = "close_color_on"
         const val KEY_CLOSE_COLOR_LR = "close_color_lr"
         const val KEY_CLOSE_COLOR_LG = "close_color_lg"
@@ -1825,6 +1916,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_CLOSE_COLOR_DB = "close_color_db"
         const val KEY_CLOSE_COLOR_DA = "close_color_da"
         fun glassColorDefaults() = intArrayOf(248, 248, 248, 30, 24, 24, 26, 70)
+        fun thumbColorDefaults() = intArrayOf(248, 248, 248, 30, 0, 0, 0, 70)
         const val KEY_LIGHT_RIM_SCALE = "light_rim_scale"
         const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"
         const val KEY_DOCK_REFRACTION = "dock_refraction"

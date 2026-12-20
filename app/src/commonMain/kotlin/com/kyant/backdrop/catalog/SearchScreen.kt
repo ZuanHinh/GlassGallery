@@ -173,7 +173,10 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val bottomInset = WindowInsets.ime.union(WindowInsets.navigationBars).asPaddingValues().calculateBottomPadding()
         val tabsH = DockSettings.searchTabsHeight.dp
-        val headerBottom = statusTop + 16.dp + 41.dp + 10.dp + tabsH + 8.dp
+        // The Photos / Collections bar only shows once something is typed
+        val tabsShown = query.isNotEmpty()
+        val headerBottom = statusTop + 16.dp + 41.dp + 10.dp + (if (tabsShown) tabsH + 8.dp else 0.dp)
+        LaunchedEffect(tabsShown) { if (!tabsShown) tab = 0 }
         val barHeight = DockSettings.viewerButtonDp.dp
         val bottomPad = bottomInset + 12.dp + barHeight + 12.dp
         Box(
@@ -283,6 +286,15 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                 }
             )
             // Photos / Collections: a bar of glass that can be dragged like the dock
+            AnimatedVisibility(
+                visible = tabsShown,
+                enter = fadeIn(tween(200)),
+                exit = fadeOut(tween(150)),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 16.dp + 41.dp + 10.dp)
+            ) {
             LiquidBottomTabs(
                 selectedTabIndex = { tab },
                 onTabSelected = { tab = it },
@@ -290,11 +302,7 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                 tabsCount = 2,
                 selectedColor = { fg },
                 barHeight = tabsH,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 16.dp + 41.dp + 10.dp)
-                    .width(DockSettings.searchTabsWidth.dp)
+                modifier = Modifier.width(DockSettings.searchTabsWidth.dp)
             ) {
                 listOf(AppStrings.pick("Ảnh", "Photos"), AppStrings.pick("Bộ sưu tập", "Collections")).forEachIndexed { i, label ->
                     LiquidBottomTab({ tab = i }) {
@@ -305,6 +313,7 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                         )
                     }
                 }
+            }
             }
             Row(
                 Modifier

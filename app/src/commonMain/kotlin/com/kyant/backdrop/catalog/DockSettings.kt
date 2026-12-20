@@ -343,6 +343,13 @@ object DockSettings {
     // Close buttons and the buttons inside sheets and the photo viewer
     val closeColor = GlassColor(248, 248, 248, 30, 24, 24, 26, 70)
 
+    /** Colour of the floating thumb of the dock and of the Photos / Collections bar. */
+    val thumbColor = GlassColor(248, 248, 248, 30, 0, 0, 0, 70)
+
+    /** Chromatic aberration of the thumb, percent, and how much of it stays at the top edge, percent. */
+    var chromaStrength by mutableFloatStateOf(100f)
+    var chromaTop by mutableFloatStateOf(100f)
+
     /** Dark rim width of the left and right edges, dp. */
     var darkRimWidth by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH / 10f)
 
