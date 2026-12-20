@@ -866,6 +866,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             isInteractive = interactive,
             surfaceColor = tint ?: surface,
             customTint = false,
+            ownSurface = tint != null,
             darkProgress = { if (dark) 1f else im },
             blurDp = DockSettings.viewerBlurDp,
             horizontalPadding = horizontalPadding,
@@ -1751,7 +1752,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         focusManager.clearFocus()
                     }
                 },
-                tint = if (editing) Color(0xFF0A84FF).copy(alpha = (1f - DockSettings.viewerFillTransparency / 100f).coerceIn(0f, 1f)) else null
+                tint = if (editing) DockSettings.tickColor() else null
             ) {
                 if (editing) Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) else Glyph(EllipsisIcon, DockSettings.viewerIconMore.dp)
             }
@@ -1994,8 +1995,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         GlassButton(
                             Modifier.size(btn.dp),
                             onClick = { closeKeywords(true) },
-                            // Solid: the photo behind the page must not show through the button
-                            tint = Color(0xFF0A84FF)
+                            tint = DockSettings.tickColor()
                         ) { Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) }
                     }
                 }

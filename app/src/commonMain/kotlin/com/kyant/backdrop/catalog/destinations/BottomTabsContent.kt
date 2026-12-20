@@ -367,9 +367,10 @@ private fun BottomTabsContentInner() {
                     .statusBarsPadding()
                     .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp)
                     .size(btn.dp),
-                surfaceColor = Color(DockSettings.collTickR / 255f, DockSettings.collTickG / 255f, DockSettings.collTickB / 255f, DockSettings.collTickA / 100f),
+                surfaceColor = DockSettings.tickColor(),
                 customTint = false,
                 ownSurface = true,
+                horizontalPadding = 0.dp,
                 blurDp = DockSettings.viewerBlurDp,
                 highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
                 refraction = DockSettings.viewerRefractionPercent / 100f,

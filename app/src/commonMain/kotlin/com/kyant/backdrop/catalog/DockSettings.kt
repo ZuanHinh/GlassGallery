@@ -326,6 +326,8 @@ object DockSettings {
     var collTickG by mutableIntStateOf(DEFAULT_COLL_TICK_G)
     var collTickB by mutableIntStateOf(DEFAULT_COLL_TICK_B)
     var collTickA by mutableIntStateOf(DEFAULT_COLL_TICK_A)
+    /** Colour (with its own opacity) of every round tick button in the app. */
+    fun tickColor(): Color = Color(collTickR / 255f, collTickG / 255f, collTickB / 255f, collTickA / 100f)
     var accountCorner by mutableFloatStateOf(DEFAULT_ACCOUNT_CORNER.toFloat())
     var optDescWeight by mutableFloatStateOf(DEFAULT_OPT_DESC_WEIGHT.toFloat())
     var optDescSize by mutableFloatStateOf(DEFAULT_OPT_DESC_SIZE.toFloat())

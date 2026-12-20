@@ -1256,28 +1256,28 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingSpec(
             KEY_COLL_TICK_R,
-            AppStrings.pick("Đỏ (R) — nút tick Bộ sưu tập", "Red (R) — Collections tick button"),
+            AppStrings.pick("Đỏ (R) — nút tick", "Red (R) — tick buttons"),
             AppStrings.pick("R nút tick", "R tick"),
             AppStrings.pick("0 đến 255. Mặc định là xanh dương của nút tick cũ.", "0 to 255. The default is the blue of the old tick button."),
             DockSettings.DEFAULT_COLL_TICK_R, 0, 255, ""
         ),
         SettingSpec(
             KEY_COLL_TICK_G,
-            AppStrings.pick("Xanh lá (G) — nút tick Bộ sưu tập", "Green (G) — Collections tick button"),
+            AppStrings.pick("Xanh lá (G) — nút tick", "Green (G) — tick buttons"),
             AppStrings.pick("G nút tick", "G tick"),
             AppStrings.pick("0 đến 255.", "0 to 255."),
             DockSettings.DEFAULT_COLL_TICK_G, 0, 255, ""
         ),
         SettingSpec(
             KEY_COLL_TICK_B,
-            AppStrings.pick("Xanh dương (B) — nút tick Bộ sưu tập", "Blue (B) — Collections tick button"),
+            AppStrings.pick("Xanh dương (B) — nút tick", "Blue (B) — tick buttons"),
             AppStrings.pick("B nút tick", "B tick"),
             AppStrings.pick("0 đến 255.", "0 to 255."),
             DockSettings.DEFAULT_COLL_TICK_B, 0, 255, ""
         ),
         SettingSpec(
             KEY_COLL_TICK_A,
-            AppStrings.pick("Độ đặc (A) — nút tick Bộ sưu tập", "Opacity (A) — Collections tick button"),
+            AppStrings.pick("Độ đặc (A) — nút tick", "Opacity (A) — tick buttons"),
             AppStrings.pick("A nút tick", "A tick"),
             AppStrings.pick("0 đến 100%, 100% là đặc hoàn toàn, thấp hơn thì trong suốt hơn.", "0 to 100%, 100% is fully opaque, lower is more see-through."),
             DockSettings.DEFAULT_COLL_TICK_A, 0, 100, "%"
@@ -1605,11 +1605,11 @@ class SettingsActivity : ComponentActivity() {
             listOf(KEY_ACCOUNT_GAP, KEY_ACCOUNT_BACK_RESIST, KEY_ACCOUNT_BOUNCE, KEY_ACCOUNT_SWIPE_STIFF, KEY_ACCOUNT_PAGE_DIM, KEY_ACCOUNT_CORNER, KEY_OPT_DESC_WEIGHT, KEY_OPT_DESC_SIZE)
         ),
         SettingsGroup(
-            AppStrings.pick("Bộ sưu tập", "Collections"),
-            AppStrings.pick("Nút tick xanh khi sắp xếp lại các mục", "The blue tick button while rearranging the sections"),
+            AppStrings.pick("Nút tick", "Tick buttons"),
+            AppStrings.pick("Màu và độ đặc của mọi nút tick tròn: sắp xếp lại Bộ sưu tập, chú thích, thêm từ khoá", "Colour and opacity of every round tick button: rearranging Collections, captions, adding keywords"),
             listOf(KEY_COLL_TICK_R, KEY_COLL_TICK_G, KEY_COLL_TICK_B, KEY_COLL_TICK_A),
             colorPickers = listOf(
-                ColorPickerSpec(AppStrings.pick("Nút tick sắp xếp lại", "Rearrange tick button"), KEY_COLL_TICK_R, KEY_COLL_TICK_G, KEY_COLL_TICK_B, KEY_COLL_TICK_A)
+                ColorPickerSpec(AppStrings.pick("Nút tick", "Tick buttons"), KEY_COLL_TICK_R, KEY_COLL_TICK_G, KEY_COLL_TICK_B, KEY_COLL_TICK_A)
             )
         ),
         SettingsGroup(
