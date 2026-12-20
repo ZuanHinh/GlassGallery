@@ -432,6 +432,7 @@ class MainActivity : ComponentActivity() {
         DockSettings.topButtonBlurDp = prefs.getInt(
             SettingsActivity.KEY_TOP_BUTTON_BLUR, DockSettings.DEFAULT_TOP_BUTTON_BLUR_DP
         ).toFloat()
+        DockSettings.safeZoneExtraDp = prefs.getInt(SettingsActivity.KEY_SAFE_ZONE_EXTRA, 0).toFloat()
         DockSettings.dockBlurDp = prefs.getInt(
             SettingsActivity.KEY_DOCK_BLUR, DockSettings.DEFAULT_DOCK_BLUR_DP
         ).toFloat()

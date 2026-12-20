@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -232,6 +233,22 @@ private fun BottomTabsContentInner() {
                 )
             }
         }
+
+        // Safe zone: from the top of the dock down nothing underneath can be touched (the dock and
+        // the buttons are drawn above this, so they still work)
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(navBottom + DockBottomMargin + DockHeight + DockSettings.safeZoneExtraDp.dp)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent().changes.forEach { it.consume() }
+                        }
+                    }
+                }
+        )
 
         // White band behind the title, visible only at the oldest photo
         Box(

@@ -1437,6 +1437,13 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_TOP_BUTTON_BLUR_DP, 0, 30, "dp"
         ),
         SettingSpec(
+            KEY_SAFE_ZONE_EXTRA,
+            AppStrings.pick("Vùng an toàn phía dưới (cao thêm trên thanh dock)", "Bottom safe zone (extra height above the dock)"),
+            AppStrings.pick("vùng an toàn", "safe zone"),
+            AppStrings.pick("Từ mép trên của thanh dock trở xuống không chạm vào ảnh được. Giá trị này kéo vùng đó cao thêm (dp) lên trên dock. 0 là vừa đến mép trên thanh dock.", "From the top edge of the dock down, photos cannot be touched. This makes that zone taller (dp) above the dock. 0 ends exactly at the top edge of the dock."),
+            0, 0, 80, "dp"
+        ),
+        SettingSpec(
             KEY_DOCK_BLUR,
             AppStrings.pick("Độ mờ nền của thanh dock", "Dock background blur"),
             AppStrings.pick("mờ dock", "dock blur"),
@@ -1703,7 +1710,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
             listOf(
                 KEY_DOCK_TRANSPARENCY, KEY_V_DOCK_LIGHT, KEY_V_DOCK_DARK, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE,
-                KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_DOCK_REFRACTION
+                KEY_SAFE_ZONE_EXTRA, KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_DOCK_REFRACTION
             )
         ),
         SettingsGroup(
@@ -2102,6 +2109,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BUTTON_BOUNCE = "button_bounce"
         const val KEY_TOP_BUTTON_BLUR = "top_button_blur_dp"
         const val KEY_DOCK_BLUR = "dock_blur_dp"
+        const val KEY_SAFE_ZONE_EXTRA = "safe_zone_extra_dp"
         const val KEY_LEGACY_HEADER_DARKNESS = "legacy_header_darkness"
         const val KEY_HAPTIC_STRENGTH = "haptic_strength"
         const val KEY_PILL_RADIUS = "pill_radius_dp"

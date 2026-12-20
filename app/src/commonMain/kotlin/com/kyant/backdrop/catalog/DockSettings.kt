@@ -390,6 +390,9 @@ object DockSettings {
     val buttonDampingRatio: Float get() = 1f - 0.8f * (buttonBouncePercent / 100f)
     var topButtonBlurDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_BLUR_DP.toFloat())
     var dockBlurDp by mutableFloatStateOf(DEFAULT_DOCK_BLUR_DP.toFloat())
+
+    /** Extra height (dp) above the top of the dock where photos cannot be touched. 0 = from the top of the dock down. */
+    var safeZoneExtraDp by mutableFloatStateOf(0f)
     var legacyHeaderDarknessPercent by mutableFloatStateOf(DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT.toFloat())
     var hapticStrengthPercent by mutableFloatStateOf(DEFAULT_HAPTIC_STRENGTH_PERCENT.toFloat())
     var overscrollSensitivityPercent by mutableFloatStateOf(DEFAULT_OVERSCROLL_SENSITIVITY.toFloat())
