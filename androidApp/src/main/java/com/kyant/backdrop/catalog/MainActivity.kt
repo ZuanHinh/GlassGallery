@@ -37,6 +37,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Settings changed in the settings screen (for example in split screen) show up straight away
+    private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (!reloadPending) {
+            reloadPending = true
+            window.decorView.post {
+                reloadPending = false
+                loadSettings()
+            }
+        }
+    }
+    private var reloadPending = false
+
+    override fun onStart() {
+        super.onStart()
+        getSharedPreferences(SettingsActivity.PREFS, MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(prefsListener)
+    }
+
+    override fun onStop() {
+        getSharedPreferences(SettingsActivity.PREFS, MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(prefsListener)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         // Picks up changes made in the settings screen

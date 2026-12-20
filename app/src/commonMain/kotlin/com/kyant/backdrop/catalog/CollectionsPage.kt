@@ -56,6 +56,7 @@ object CollectionsState {
     private var backup: List<String> = allIds
 
     fun load(saved: String) {
+        if (editing) return  // a settings reload must not undo a reorder in progress
         val kept = saved.split(',').filter { it in allIds }.distinct()
         order.clear()
         order.addAll(kept + allIds.filter { it !in kept })
