@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.layout.layout
 import com.kyant.backdrop.catalog.SearchIcon
@@ -82,6 +83,9 @@ import com.kyant.backdrop.catalog.AppFonts
 import com.kyant.backdrop.catalog.AppStrings
 import com.kyant.backdrop.catalog.BackdropDemoScaffold
 import com.kyant.backdrop.catalog.CollectionsTabIcon
+import com.kyant.backdrop.catalog.CollectionsPage
+import com.kyant.backdrop.catalog.CollectionsState
+import com.kyant.backdrop.catalog.ViewerCheckIcon
 import com.kyant.backdrop.catalog.AnimCurves
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.backdrop.catalog.LibraryTabIcon
@@ -221,7 +225,12 @@ private fun BottomTabsContentInner() {
                 contentPadding = gridPadding
             )
         } else {
-            Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop))
+            Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop)) {
+                CollectionsPage(
+                    topPadding = statusBarHeight + 72.dp,
+                    bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp
+                )
+            }
         }
 
         // White band behind the title, visible only at the oldest photo
@@ -320,6 +329,7 @@ private fun BottomTabsContentInner() {
         val topTransparency = DockSettings.topButtonTransparencyPercent +
             (100f - DockSettings.topButtonTransparencyPercent) * buttonsAtTop
         // Light theme: once photos scroll behind the title buttons they take the dark glass style, like the dock
+        LaunchedEffect(selectedTabIndex) { if (selectedTabIndex != 1) CollectionsState.cancel() }
         val topDark by animateFloatAsState(
             if (isLightTheme && selectedTabIndex == 0 && !photoController.atTop) 1f else 0f,
             tween(AnimCurves.dockColor.durationMs, easing = AnimCurves.dockColor.easing())
@@ -346,6 +356,31 @@ private fun BottomTabsContentInner() {
                     )
             )
         }
+        if (selectedTabIndex == 1 && CollectionsState.editing) {
+            // Rearranging: one blue tick button keeps the new order
+            val tickPainter = rememberVectorPainter(ViewerCheckIcon)
+            LiquidButton(
+                onClick = { CollectionsState.finish() },
+                backdrop = topButtonsBackdrop,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp)
+                    .size(btn.dp),
+                surfaceColor = Color(0xFF0A84FF),
+                customTint = false,
+                blurDp = DockSettings.viewerBlurDp,
+                highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
+                refraction = DockSettings.viewerRefractionPercent / 100f,
+                dampingRatio = DockSettings.buttonDampingRatio,
+                dragLimit = DockSettings.viewerDragLimitDp.dp
+            ) {
+                Box(
+                    Modifier.size(DockSettings.viewerCheckIconDp.dp)
+                        .paint(tickPainter, colorFilter = ColorFilter.tint(Color.White), contentScale = ContentScale.Fit)
+                )
+            }
+        } else
         LiquidButtonPair(
             backdrop = topButtonsBackdrop,
             height = btn.dp,
