@@ -329,6 +329,8 @@ object DockSettings {
 
     /** Custom colour of the round buttons, the search bar and the hold menu. */
     val buttonColor = GlassColor(248, 248, 248, 30, 24, 24, 26, 70)
+    // Close buttons and the buttons inside sheets and the photo viewer
+    val closeColor = GlassColor(248, 248, 248, 30, 24, 24, 26, 70)
 
     /** Dark rim width of the left and right edges, dp. */
     var darkRimWidth by mutableFloatStateOf(DEFAULT_DARK_RIM_WIDTH / 10f)

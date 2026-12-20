@@ -182,7 +182,7 @@ fun AccountSheet(open: Boolean, photos: Int, videos: Int, onClose: () -> Unit) {
         // The bounce is carried by the page underneath: it is pushed a little to the right and settles back
         scope.launch {
             val kick = (v / 3f).coerceIn(0f, 1f) * 0.9f + 0.1f
-            animate(0f, 0f, initialVelocity = b * kick * 0.8f,
+            animate(0f, 0f, initialVelocity = b * kick * 1.3f,
                 animationSpec = spring(dampingRatio = ratio, stiffness = DockSettings.accountSwipeStiff, visibilityThreshold = 0.0005f)) { x, _ -> bnc = x }
             bnc = 0f
         }

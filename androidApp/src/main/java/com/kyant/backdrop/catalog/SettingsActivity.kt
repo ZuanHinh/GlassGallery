@@ -804,14 +804,14 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ nảy khi vuốt quay lại (các trang trong bảng tài khoản)", "Bounce when swiping back (account sheet pages)"),
             AppStrings.pick("độ nảy", "bounce"),
             AppStrings.pick("Khi quay lại bằng cách vuốt tay, trang nảy thêm bao nhiêu. Vuốt càng nhanh càng nảy. 0 = không nảy.", "How much the page bounces when you swipe back by hand. The faster the swipe, the more it bounces. 0 = none."),
-            DockSettings.DEFAULT_ACCOUNT_BOUNCE, 0, 100, "%"
+            DockSettings.DEFAULT_ACCOUNT_BOUNCE, 0, 400, "%"
         ),
         SettingSpec(
             KEY_ACCOUNT_SWIPE_STIFF,
             AppStrings.pick("Độ cứng lò xo khi vuốt quay lại", "Spring stiffness when swiping back"),
             AppStrings.pick("độ cứng vuốt", "swipe stiffness"),
             AppStrings.pick("Lò xo của animation vuốt quay lại: càng lớn thì trang về càng nhanh.", "The spring of the swipe-back animation: higher = the page returns faster."),
-            DockSettings.DEFAULT_ACCOUNT_SWIPE_STIFF, 80, 800, ""
+            DockSettings.DEFAULT_ACCOUNT_SWIPE_STIFF, 30, 2500, ""
         ),
         SettingSpec(
             KEY_ACCOUNT_PAGE_DIM,
@@ -1192,6 +1192,69 @@ class SettingsActivity : ComponentActivity() {
             glassColorDefaults()[7], 0, 100, "%"
         ),
         SettingSpec(
+            KEY_CLOSE_COLOR_ON,
+            AppStrings.pick("Màu tuỳ chỉnh cho nút đóng và các nút trong bảng, trình xem ảnh", "Custom colour for the close buttons and the buttons inside sheets and the photo viewer"),
+            AppStrings.pick("màu nút đóng", "close button colour"),
+            AppStrings.pick("Bật để dùng bảng màu RGB bên dưới thay cho độ sáng và độ trong suốt cũ. Giao diện sáng và tối chỉnh riêng.", "Turn on to use the RGB colour below instead of the old brightness and transparency. Light and dark are set separately."),
+            0, 0, 1, ""
+        ),
+        SettingSpec(
+            KEY_CLOSE_COLOR_LR,
+            AppStrings.pick("Đỏ (R) — sáng (đóng)", "Red (R) — light (đóng)"),
+            AppStrings.pick("R sáng đóng", "R light close"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            glassColorDefaults()[0], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_CLOSE_COLOR_LG,
+            AppStrings.pick("Xanh lá (G) — sáng (đóng)", "Green (G) — light (đóng)"),
+            AppStrings.pick("G sáng đóng", "G light close"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            glassColorDefaults()[1], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_CLOSE_COLOR_LB,
+            AppStrings.pick("Xanh dương (B) — sáng (đóng)", "Blue (B) — light (đóng)"),
+            AppStrings.pick("B sáng đóng", "B light close"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            glassColorDefaults()[2], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_CLOSE_COLOR_LA,
+            AppStrings.pick("Độ đặc (A) — sáng (đóng)", "Opacity (A) — light (đóng)"),
+            AppStrings.pick("A sáng đóng", "A light close"),
+            AppStrings.pick("0 đến 100%, 100% là đặc hoàn toàn.", "0 to 100%, 100% is fully opaque."),
+            glassColorDefaults()[3], 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_CLOSE_COLOR_DR,
+            AppStrings.pick("Đỏ (R) — tối (đóng)", "Red (R) — dark (đóng)"),
+            AppStrings.pick("R tối đóng", "R dark close"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            glassColorDefaults()[4], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_CLOSE_COLOR_DG,
+            AppStrings.pick("Xanh lá (G) — tối (đóng)", "Green (G) — dark (đóng)"),
+            AppStrings.pick("G tối đóng", "G dark close"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            glassColorDefaults()[5], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_CLOSE_COLOR_DB,
+            AppStrings.pick("Xanh dương (B) — tối (đóng)", "Blue (B) — dark (đóng)"),
+            AppStrings.pick("B tối đóng", "B dark close"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            glassColorDefaults()[6], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_CLOSE_COLOR_DA,
+            AppStrings.pick("Độ đặc (A) — tối (đóng)", "Opacity (A) — dark (đóng)"),
+            AppStrings.pick("A tối đóng", "A dark close"),
+            AppStrings.pick("0 đến 100%, 100% là đặc hoàn toàn.", "0 to 100%, 100% is fully opaque."),
+            glassColorDefaults()[7], 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_DARK_RIM_TOP,
             AppStrings.pick("Viền đen cạnh trên/dưới (90°)", "Dark rim on top/bottom (90°)"),
             AppStrings.pick("viền đen 90°", "dark rim 90°"),
@@ -1497,12 +1560,15 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Màu kính (RGB)", "Glass colour (RGB)"),
             AppStrings.pick("Bảng màu RGB và độ đặc riêng cho thanh dock và các nút, giao diện sáng và tối chỉnh riêng", "RGB colour and opacity for the dock and the buttons, light and dark set separately"),
             listOf(KEY_DOCK_COLOR_ON, KEY_DOCK_COLOR_LR, KEY_DOCK_COLOR_LG, KEY_DOCK_COLOR_LB, KEY_DOCK_COLOR_LA, KEY_DOCK_COLOR_DR, KEY_DOCK_COLOR_DG, KEY_DOCK_COLOR_DB, KEY_DOCK_COLOR_DA,
-                KEY_BTN_COLOR_ON, KEY_BTN_COLOR_LR, KEY_BTN_COLOR_LG, KEY_BTN_COLOR_LB, KEY_BTN_COLOR_LA, KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA),
+                KEY_BTN_COLOR_ON, KEY_BTN_COLOR_LR, KEY_BTN_COLOR_LG, KEY_BTN_COLOR_LB, KEY_BTN_COLOR_LA, KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA,
+                KEY_CLOSE_COLOR_ON, KEY_CLOSE_COLOR_LR, KEY_CLOSE_COLOR_LG, KEY_CLOSE_COLOR_LB, KEY_CLOSE_COLOR_LA, KEY_CLOSE_COLOR_DR, KEY_CLOSE_COLOR_DG, KEY_CLOSE_COLOR_DB, KEY_CLOSE_COLOR_DA),
             colorPickers = listOf(
                 ColorPickerSpec(AppStrings.pick("Thanh dock — giao diện sáng", "Dock — light theme"), KEY_DOCK_COLOR_LR, KEY_DOCK_COLOR_LG, KEY_DOCK_COLOR_LB, KEY_DOCK_COLOR_LA),
                 ColorPickerSpec(AppStrings.pick("Thanh dock — giao diện tối", "Dock — dark theme"), KEY_DOCK_COLOR_DR, KEY_DOCK_COLOR_DG, KEY_DOCK_COLOR_DB, KEY_DOCK_COLOR_DA),
                 ColorPickerSpec(AppStrings.pick("Nút — giao diện sáng", "Buttons — light theme"), KEY_BTN_COLOR_LR, KEY_BTN_COLOR_LG, KEY_BTN_COLOR_LB, KEY_BTN_COLOR_LA),
-                ColorPickerSpec(AppStrings.pick("Nút — giao diện tối", "Buttons — dark theme"), KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA)
+                ColorPickerSpec(AppStrings.pick("Nút — giao diện tối", "Buttons — dark theme"), KEY_BTN_COLOR_DR, KEY_BTN_COLOR_DG, KEY_BTN_COLOR_DB, KEY_BTN_COLOR_DA),
+                ColorPickerSpec(AppStrings.pick("Nút đóng và nút trong bảng — giao diện sáng", "Close and sheet buttons — light theme"), KEY_CLOSE_COLOR_LR, KEY_CLOSE_COLOR_LG, KEY_CLOSE_COLOR_LB, KEY_CLOSE_COLOR_LA),
+                ColorPickerSpec(AppStrings.pick("Nút đóng và nút trong bảng — giao diện tối", "Close and sheet buttons — dark theme"), KEY_CLOSE_COLOR_DR, KEY_CLOSE_COLOR_DG, KEY_CLOSE_COLOR_DB, KEY_CLOSE_COLOR_DA)
             )
         ),
         SettingsGroup(
@@ -1713,6 +1779,15 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_BTN_COLOR_DG = "btn_color_dg"
         const val KEY_BTN_COLOR_DB = "btn_color_db"
         const val KEY_BTN_COLOR_DA = "btn_color_da"
+        const val KEY_CLOSE_COLOR_ON = "close_color_on"
+        const val KEY_CLOSE_COLOR_LR = "close_color_lr"
+        const val KEY_CLOSE_COLOR_LG = "close_color_lg"
+        const val KEY_CLOSE_COLOR_LB = "close_color_lb"
+        const val KEY_CLOSE_COLOR_LA = "close_color_la"
+        const val KEY_CLOSE_COLOR_DR = "close_color_dr"
+        const val KEY_CLOSE_COLOR_DG = "close_color_dg"
+        const val KEY_CLOSE_COLOR_DB = "close_color_db"
+        const val KEY_CLOSE_COLOR_DA = "close_color_da"
         fun glassColorDefaults() = intArrayOf(248, 248, 248, 30, 24, 24, 26, 70)
         const val KEY_LIGHT_RIM_SCALE = "light_rim_scale"
         const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"

@@ -122,7 +122,7 @@ fun LiquidButton(
                     null
                 },
                 onDrawSurface = {
-                    val custom = if (customTint && tint.isUnspecified) glassButtonColor(systemDark) else null
+                    val custom = if (tint.isUnspecified) (if (customTint) glassButtonColor(systemDark) else glassCloseColor(systemDark)) else null
                     if (custom != null) {
                         drawRect(custom)
                     } else {

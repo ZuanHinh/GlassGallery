@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
         }
         loadGlassColor(DockSettings.dockColor, "dock")
         loadGlassColor(DockSettings.buttonColor, "btn")
+        loadGlassColor(DockSettings.closeColor, "close")
         DockSettings.darkRimWidthTop = prefs.getInt(
             SettingsActivity.KEY_DARK_RIM_WIDTH_TOP, DockSettings.DEFAULT_DARK_RIM_WIDTH_TOP
         ) / 10f

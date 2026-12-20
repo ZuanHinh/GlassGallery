@@ -65,6 +65,9 @@ fun glassLightTint(): Color {
 fun glassButtonColor(dark: Boolean): Color? =
     if (DockSettings.buttonColor.on) DockSettings.buttonColor.color(dark) else null
 
+fun glassCloseColor(dark: Boolean): Color? =
+    if (DockSettings.closeColor.on) DockSettings.closeColor.color(dark) else null
+
 /** Sets the app-wide glass shadow strength (percent, 0 = no shadow). */
 fun setGlassShadow(percent: Float) {
     com.kyant.backdrop.GlassShadow.alpha = percent / 100f
