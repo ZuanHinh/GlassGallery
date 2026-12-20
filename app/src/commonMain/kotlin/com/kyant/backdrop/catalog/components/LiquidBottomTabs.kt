@@ -371,9 +371,8 @@ fun LiquidBottomTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
                         // A white veil would turn the black thumb grey: only for the normal thumb
-                        if (DockSettings.thumbColor.on) {
-                            drawRect(thumbContainerNow(), alpha = 1f - progress)
-                        } else if (!(DockSettings.thumbBlack > 0.5f && !isLightTheme)) {
+                        // With a custom colour the colour already comes from the layer behind (under the labels): a veil here would cover the labels
+                        if (!DockSettings.thumbColor.on && !(DockSettings.thumbBlack > 0.5f && !isLightTheme)) {
                             drawRect(
                                 mix(Color.Black.copy(0.1f), Color.White.copy(0.1f)),
                                 alpha = 1f - progress
