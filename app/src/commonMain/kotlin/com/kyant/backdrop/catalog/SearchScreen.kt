@@ -251,15 +251,21 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                 )
             }
             // The same two glass buttons as the Library page
+            // They only show once something is typed
+            AnimatedVisibility(
+                visible = tabsShown,
+                enter = fadeIn(tween(200)),
+                exit = fadeOut(tween(150)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp)
+            ) {
             LiquidButtonPair(
                 backdrop = backdrop,
                 height = btn.dp,
                 onFirstClick = { },
                 onSecondClick = { },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
                 secondHorizontalPadding = (16f * btnScale).dp,
                 surfaceColor = topSurface,
                 blurDp = DockSettings.topButtonBlurDp,
@@ -285,6 +291,7 @@ fun SearchPage(open: Boolean, controller: PhotoGridController, onClose: () -> Un
                     )
                 }
             )
+            }
             // Photos / Collections: a bar of glass that can be dragged like the dock
             AnimatedVisibility(
                 visible = tabsShown,
