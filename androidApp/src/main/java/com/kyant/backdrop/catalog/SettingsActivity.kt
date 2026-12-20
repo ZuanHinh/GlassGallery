@@ -1559,8 +1559,8 @@ class SettingsActivity : ComponentActivity() {
             KEY_SAFE_ZONE_EXTRA,
             AppStrings.pick("Vùng an toàn phía dưới (cao thêm trên thanh dock)", "Bottom safe zone (extra height above the dock)"),
             AppStrings.pick("vùng an toàn", "safe zone"),
-            AppStrings.pick("Từ mép trên của thanh dock trở xuống không chạm vào ảnh được. Giá trị này kéo vùng đó cao thêm (dp) lên trên dock. 0 là vừa đến mép trên thanh dock.", "From the top edge of the dock down, photos cannot be touched. This makes that zone taller (dp) above the dock. 0 ends exactly at the top edge of the dock."),
-            0, 0, 80, "dp"
+            AppStrings.pick("Từ mép trên của thanh dock trở xuống không chạm vào ảnh được. 0 là vừa đến mép trên thanh dock, số dương kéo vùng đó cao thêm lên trên dock, số âm hạ mép trên của vùng xuống thấp hơn mép trên thanh dock (tối đa -76dp là hết vùng).", "From the top edge of the dock down, photos cannot be touched. 0 is exactly the top edge of the dock, a positive value makes the zone taller above the dock, a negative value lowers the zone's top edge below the dock's top edge (-76dp removes the zone)."),
+            0, -76, 80, "dp"
         ),
         SettingSpec(
             KEY_DOCK_BLUR,

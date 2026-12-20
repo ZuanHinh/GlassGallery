@@ -240,7 +240,7 @@ private fun BottomTabsContentInner() {
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .height(navBottom + DockBottomMargin + DockHeight + DockSettings.safeZoneExtraDp.dp)
+                .height(maxOf(0.dp, navBottom + DockBottomMargin + DockHeight + DockSettings.safeZoneExtraDp.dp))
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
