@@ -299,7 +299,11 @@ fun LiquidBottomTabs(
                     .padding(horizontal = 4f.dp)
                     .graphicsLayer {
                         colorFilter = ColorFilter.tint(
-                            selectedColor?.invoke() ?: androidx.compose.ui.graphics.lerp(
+                            selectedColor?.invoke() ?: if (DockSettings.accentNormal.on) androidx.compose.ui.graphics.lerp(
+                                DockSettings.accentNormal.color(!isLightTheme),
+                                DockSettings.accentPhotos.color(!isLightTheme),
+                                selectedIconFade().coerceIn(0f, 1f)
+                            ) else androidx.compose.ui.graphics.lerp(
                                 accentNow(), Color.White, DockSettings.tabLiftPercent / 100f * selectedIconFade()
                             ).copy(alpha = 1f - DockSettings.tabFadePercent / 100f * selectedIconFade())
                         )

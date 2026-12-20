@@ -346,6 +346,10 @@ object DockSettings {
     /** Colour of the floating thumb of the dock and of the Photos / Collections bar. */
     val thumbColor = GlassColor(248, 248, 248, 30, 0, 0, 0, 70)
 
+    /** Colour of the selected tab: normal, and when photos pass behind the dock (light / dark theme each). `.on` of the first one switches both on. */
+    val accentNormal = GlassColor(0, 136, 255, 100, 69, 178, 255, 100)
+    val accentPhotos = GlassColor(126, 222, 252, 100, 126, 222, 252, 100)
+
     /** Chromatic aberration of the thumb, percent, and how much of it stays at the top edge, percent. */
     var chromaStrength by mutableFloatStateOf(100f)
     var chromaTop by mutableFloatStateOf(100f)

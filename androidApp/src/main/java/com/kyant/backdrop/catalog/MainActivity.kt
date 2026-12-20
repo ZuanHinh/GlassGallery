@@ -179,6 +179,8 @@ class MainActivity : ComponentActivity() {
         loadGlassColor(DockSettings.buttonColor, "btn")
         loadGlassColor(DockSettings.closeColor, "close")
         loadGlassColor(DockSettings.thumbColor, "thumb", SettingsActivity.thumbColorDefaults())
+        loadGlassColor(DockSettings.accentNormal, "accn", SettingsActivity.accentNormalDefaults())
+        loadGlassColor(DockSettings.accentPhotos, "accp", SettingsActivity.accentPhotosDefaults())
         DockSettings.chromaStrength = prefs.getInt(SettingsActivity.KEY_CHROMA_STRENGTH, 100).toFloat()
         DockSettings.chromaTop = prefs.getInt(SettingsActivity.KEY_CHROMA_TOP, 100).toFloat()
         DockSettings.darkRimWidthTop = prefs.getInt(

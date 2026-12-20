@@ -1437,6 +1437,125 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_TOP_BUTTON_BLUR_DP, 0, 30, "dp"
         ),
         SettingSpec(
+            KEY_ACCN_COLOR_ON,
+            AppStrings.pick("Màu tuỳ chỉnh cho tab đang chọn (chữ và icon trong viên nổi)", "Custom colour for the selected tab (label and icon in the thumb)"),
+            AppStrings.pick("màu tab chọn", "selected tab colour"),
+            AppStrings.pick("Bật để chọn màu bên dưới. Có bốn màu: giao diện sáng và tối, mỗi bên có màu thường và màu khi ảnh lướt qua phía sau thanh dock. Khi bật, hai thanh làm sáng và làm mờ cũ không còn tác dụng.", "Turn on to choose the colours below. There are four: light and dark theme, each with a normal colour and a colour for when photos pass behind the dock. While on, the old brighten and fade sliders have no effect."),
+            0, 0, 1, ""
+        ),
+        SettingSpec(
+            KEY_ACCN_COLOR_LR,
+            AppStrings.pick("Đỏ (R) — sáng thường", "Red (R) — light normal"),
+            AppStrings.pick("R sáng thường", "R light normal"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentNormalDefaults()[0], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCN_COLOR_LG,
+            AppStrings.pick("Xanh lá (G) — sáng thường", "Green (G) — light normal"),
+            AppStrings.pick("G sáng thường", "G light normal"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentNormalDefaults()[1], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCN_COLOR_LB,
+            AppStrings.pick("Xanh dương (B) — sáng thường", "Blue (B) — light normal"),
+            AppStrings.pick("B sáng thường", "B light normal"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentNormalDefaults()[2], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCN_COLOR_LA,
+            AppStrings.pick("Độ đặc (A) — sáng thường", "Opacity (A) — light normal"),
+            AppStrings.pick("A sáng thường", "A light normal"),
+            AppStrings.pick("0 đến 100%.", "0 to 100%."),
+            accentNormalDefaults()[3], 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_ACCP_COLOR_LR,
+            AppStrings.pick("Đỏ (R) — sáng, ảnh phía sau", "Red (R) — light, photos behind"),
+            AppStrings.pick("R sáng, ảnh phía sau", "R light, photos behind"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentPhotosDefaults()[0], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCP_COLOR_LG,
+            AppStrings.pick("Xanh lá (G) — sáng, ảnh phía sau", "Green (G) — light, photos behind"),
+            AppStrings.pick("G sáng, ảnh phía sau", "G light, photos behind"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentPhotosDefaults()[1], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCP_COLOR_LB,
+            AppStrings.pick("Xanh dương (B) — sáng, ảnh phía sau", "Blue (B) — light, photos behind"),
+            AppStrings.pick("B sáng, ảnh phía sau", "B light, photos behind"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentPhotosDefaults()[2], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCP_COLOR_LA,
+            AppStrings.pick("Độ đặc (A) — sáng, ảnh phía sau", "Opacity (A) — light, photos behind"),
+            AppStrings.pick("A sáng, ảnh phía sau", "A light, photos behind"),
+            AppStrings.pick("0 đến 100%.", "0 to 100%."),
+            accentPhotosDefaults()[3], 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_ACCN_COLOR_DR,
+            AppStrings.pick("Đỏ (R) — tối thường", "Red (R) — dark normal"),
+            AppStrings.pick("R tối thường", "R dark normal"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentNormalDefaults()[4], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCN_COLOR_DG,
+            AppStrings.pick("Xanh lá (G) — tối thường", "Green (G) — dark normal"),
+            AppStrings.pick("G tối thường", "G dark normal"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentNormalDefaults()[5], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCN_COLOR_DB,
+            AppStrings.pick("Xanh dương (B) — tối thường", "Blue (B) — dark normal"),
+            AppStrings.pick("B tối thường", "B dark normal"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentNormalDefaults()[6], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCN_COLOR_DA,
+            AppStrings.pick("Độ đặc (A) — tối thường", "Opacity (A) — dark normal"),
+            AppStrings.pick("A tối thường", "A dark normal"),
+            AppStrings.pick("0 đến 100%.", "0 to 100%."),
+            accentNormalDefaults()[7], 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_ACCP_COLOR_DR,
+            AppStrings.pick("Đỏ (R) — tối, ảnh phía sau", "Red (R) — dark, photos behind"),
+            AppStrings.pick("R tối, ảnh phía sau", "R dark, photos behind"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentPhotosDefaults()[4], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCP_COLOR_DG,
+            AppStrings.pick("Xanh lá (G) — tối, ảnh phía sau", "Green (G) — dark, photos behind"),
+            AppStrings.pick("G tối, ảnh phía sau", "G dark, photos behind"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentPhotosDefaults()[5], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCP_COLOR_DB,
+            AppStrings.pick("Xanh dương (B) — tối, ảnh phía sau", "Blue (B) — dark, photos behind"),
+            AppStrings.pick("B tối, ảnh phía sau", "B dark, photos behind"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            accentPhotosDefaults()[6], 0, 255, ""
+        ),
+        SettingSpec(
+            KEY_ACCP_COLOR_DA,
+            AppStrings.pick("Độ đặc (A) — tối, ảnh phía sau", "Opacity (A) — dark, photos behind"),
+            AppStrings.pick("A tối, ảnh phía sau", "A dark, photos behind"),
+            AppStrings.pick("0 đến 100%.", "0 to 100%."),
+            accentPhotosDefaults()[7], 0, 100, "%"
+        ),
+        SettingSpec(
             KEY_SAFE_ZONE_EXTRA,
             AppStrings.pick("Vùng an toàn phía dưới (cao thêm trên thanh dock)", "Bottom safe zone (extra height above the dock)"),
             AppStrings.pick("vùng an toàn", "safe zone"),
@@ -1667,6 +1786,17 @@ class SettingsActivity : ComponentActivity() {
             listOf(KEY_GLASS_SHADOW, KEY_THUMB_BLACK, KEY_THUMB_BLACK_ALPHA, KEY_THUMB_BLACK_DARK, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DARK_RIM_WIDTH_TOP, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
                 KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
             profilePicker = true
+        ),
+        SettingsGroup(
+            AppStrings.pick("Màu tab đang chọn", "Selected tab colour"),
+            AppStrings.pick("Màu chữ và icon của tab đang chọn trong thanh dock: giao diện sáng, tối, và khi ảnh lướt qua phía sau", "Label and icon colour of the selected dock tab: light, dark, and when photos pass behind"),
+            listOf(KEY_ACCN_COLOR_ON, KEY_ACCN_COLOR_LR, KEY_ACCN_COLOR_LG, KEY_ACCN_COLOR_LB, KEY_ACCN_COLOR_LA, KEY_ACCP_COLOR_LR, KEY_ACCP_COLOR_LG, KEY_ACCP_COLOR_LB, KEY_ACCP_COLOR_LA, KEY_ACCN_COLOR_DR, KEY_ACCN_COLOR_DG, KEY_ACCN_COLOR_DB, KEY_ACCN_COLOR_DA, KEY_ACCP_COLOR_DR, KEY_ACCP_COLOR_DG, KEY_ACCP_COLOR_DB, KEY_ACCP_COLOR_DA),
+            colorPickers = listOf(
+                ColorPickerSpec(AppStrings.pick("Tab đang chọn — sáng thường", "Selected tab — light normal"), KEY_ACCN_COLOR_LR, KEY_ACCN_COLOR_LG, KEY_ACCN_COLOR_LB, KEY_ACCN_COLOR_LA),
+                ColorPickerSpec(AppStrings.pick("Tab đang chọn — sáng, ảnh phía sau", "Selected tab — light, photos behind"), KEY_ACCP_COLOR_LR, KEY_ACCP_COLOR_LG, KEY_ACCP_COLOR_LB, KEY_ACCP_COLOR_LA),
+                ColorPickerSpec(AppStrings.pick("Tab đang chọn — tối thường", "Selected tab — dark normal"), KEY_ACCN_COLOR_DR, KEY_ACCN_COLOR_DG, KEY_ACCN_COLOR_DB, KEY_ACCN_COLOR_DA),
+                ColorPickerSpec(AppStrings.pick("Tab đang chọn — tối, ảnh phía sau", "Selected tab — dark, photos behind"), KEY_ACCP_COLOR_DR, KEY_ACCP_COLOR_DG, KEY_ACCP_COLOR_DB, KEY_ACCP_COLOR_DA)
+            )
         ),
         SettingsGroup(
             AppStrings.pick("Màu kính (RGB)", "Glass colour (RGB)"),
@@ -1923,6 +2053,25 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_CLOSE_COLOR_DB = "close_color_db"
         const val KEY_CLOSE_COLOR_DA = "close_color_da"
         fun glassColorDefaults() = intArrayOf(248, 248, 248, 30, 24, 24, 26, 70)
+        const val KEY_ACCN_COLOR_LR = "accn_color_lr"
+        const val KEY_ACCN_COLOR_LG = "accn_color_lg"
+        const val KEY_ACCN_COLOR_LB = "accn_color_lb"
+        const val KEY_ACCN_COLOR_LA = "accn_color_la"
+        const val KEY_ACCN_COLOR_DR = "accn_color_dr"
+        const val KEY_ACCN_COLOR_DG = "accn_color_dg"
+        const val KEY_ACCN_COLOR_DB = "accn_color_db"
+        const val KEY_ACCN_COLOR_DA = "accn_color_da"
+        const val KEY_ACCP_COLOR_LR = "accp_color_lr"
+        const val KEY_ACCP_COLOR_LG = "accp_color_lg"
+        const val KEY_ACCP_COLOR_LB = "accp_color_lb"
+        const val KEY_ACCP_COLOR_LA = "accp_color_la"
+        const val KEY_ACCP_COLOR_DR = "accp_color_dr"
+        const val KEY_ACCP_COLOR_DG = "accp_color_dg"
+        const val KEY_ACCP_COLOR_DB = "accp_color_db"
+        const val KEY_ACCP_COLOR_DA = "accp_color_da"
+        const val KEY_ACCN_COLOR_ON = "accn_color_on"
+        fun accentNormalDefaults() = intArrayOf(0, 136, 255, 100, 69, 178, 255, 100)
+        fun accentPhotosDefaults() = intArrayOf(126, 222, 252, 100, 126, 222, 252, 100)
         fun thumbColorDefaults() = intArrayOf(248, 248, 248, 30, 0, 0, 0, 70)
         const val KEY_LIGHT_RIM_SCALE = "light_rim_scale"
         const val KEY_DOCK_HL_BRIGHTNESS = "dock_hl_brightness"
