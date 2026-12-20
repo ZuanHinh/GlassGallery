@@ -479,7 +479,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     DisposableEffect(Unit) { onDispose { SystemBars.override = null } }
     val bgBase = if (dark) Color.Black else Color.White
     val bg = lerp(bgBase, Color.Black, im)
-    val fg = if (dark) Color.White else Color.Black
+    // Light theme + the picture at full-screen size (black page): the buttons and icons take the dark style
+    val fg = if (dark) Color.White else lerp(Color.Black, Color.White, im)
     val pageBackdrop = rememberLayerBackdrop()
     val btn = DockSettings.viewerButtonDp
     val stripH = DockSettings.viewerStripHeightDp
@@ -492,7 +493,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     SideEffect { SystemBars.hidden = statusHidden }
     DisposableEffect(Unit) { onDispose { SystemBars.hidden = false } }
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val gray = (if (dark) DockSettings.viewerDarkGray else DockSettings.viewerLightGray) / 100f
+    val gray = (if (dark) DockSettings.viewerDarkGray else DockSettings.viewerLightGray + (DockSettings.viewerDarkGray - DockSettings.viewerLightGray) * im) / 100f
     val surface = Color(gray, gray, gray, (1f - DockSettings.viewerTransparencyPercent / 100f) * 0.8f)
     val iconSize = (btn * 0.48f).dp
 
@@ -865,6 +866,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             isInteractive = interactive,
             surfaceColor = tint ?: surface,
             customTint = false,
+            darkProgress = { if (dark) 1f else im },
             blurDp = DockSettings.viewerBlurDp,
             horizontalPadding = horizontalPadding,
             highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,

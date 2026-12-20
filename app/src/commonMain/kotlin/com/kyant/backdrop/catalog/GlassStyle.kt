@@ -68,6 +68,17 @@ fun glassButtonColor(dark: Boolean): Color? =
 fun glassCloseColor(dark: Boolean): Color? =
     if (DockSettings.closeColor.on) DockSettings.closeColor.color(dark) else null
 
+/** Same colours, but blended between the light and dark values (0 = light style, 1 = dark style) like the dock does. */
+fun glassButtonColorMix(dark: Float): Color? =
+    if (DockSettings.buttonColor.on)
+        androidx.compose.ui.graphics.lerp(DockSettings.buttonColor.color(false), DockSettings.buttonColor.color(true), dark.coerceIn(0f, 1f))
+    else null
+
+fun glassCloseColorMix(dark: Float): Color? =
+    if (DockSettings.closeColor.on)
+        androidx.compose.ui.graphics.lerp(DockSettings.closeColor.color(false), DockSettings.closeColor.color(true), dark.coerceIn(0f, 1f))
+    else null
+
 /** Sets the app-wide glass shadow strength (percent, 0 = no shadow). */
 fun setGlassShadow(percent: Float) {
     com.kyant.backdrop.GlassShadow.alpha = percent / 100f

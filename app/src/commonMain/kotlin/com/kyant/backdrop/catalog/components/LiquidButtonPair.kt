@@ -47,6 +47,7 @@ import com.kyant.backdrop.catalog.glassHighlight
 import com.kyant.backdrop.catalog.glassDarkRim
 import com.kyant.backdrop.catalog.glassDarkRimTop
 import com.kyant.backdrop.catalog.glassButtonColor
+import com.kyant.backdrop.catalog.glassButtonColorMix
 import com.kyant.backdrop.catalog.glassLightTint
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
@@ -88,6 +89,8 @@ fun LiquidButtonPair(
     highlightBrightness: Float = 1f,
     highlightDark: Float = DockSettings.buttonDarkRim / 100f,
     refraction: Float = 1f,
+    /** 0 = normal style, 1 = dark style (light theme while photos pass behind the buttons). */
+    darkProgress: () -> Float = { 0f },
     /** Spring damping on release: 0.5 = original bounce, 1 = none. */
     dampingRatio: Float = 0.5f,
     /** The most (dp) a button may slide away from its place while dragged. */
@@ -145,16 +148,20 @@ fun LiquidButtonPair(
                 darkHighlight = { glassDarkRim(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)).forPair(geometry.shape(first, second)) },
                 darkHighlight2 = { glassDarkRimTop(highlightDark * (if (systemDark) 1f else DockSettings.lightRimScale / 100f)).forPair(geometry.shape(first, second)) },
                 onDrawSurface = {
-                    val custom = glassButtonColor(systemDark)
+                    val dk = if (systemDark) 1f else darkProgress().coerceIn(0f, 1f)
+                    val custom = glassButtonColorMix(dk)
                     if (custom != null) {
                         drawRect(custom)
                     } else {
-                        if (!systemDark) drawRect(glassLightTint())
+                        if (!systemDark) {
+                            val lt = glassLightTint()
+                            drawRect(lt.copy(alpha = lt.alpha * (1f - dk)))
+                        }
                         if (surfaceColor.isSpecified) drawRect(surfaceColor)
                     }
                     if (needsVeil) {
                         drawRect(
-                            (if (systemDark) Color(0xFF1C1C1E) else Color.White).copy(alpha = veilAlpha)
+                            androidx.compose.ui.graphics.lerp(Color.White, Color(0xFF1C1C1E), dk).copy(alpha = veilAlpha)
                         )
                     }
                 }

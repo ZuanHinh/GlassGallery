@@ -319,6 +319,11 @@ private fun BottomTabsContentInner() {
         )
         val topTransparency = DockSettings.topButtonTransparencyPercent +
             (100f - DockSettings.topButtonTransparencyPercent) * buttonsAtTop
+        // Light theme: once photos scroll behind the title buttons they take the dark glass style, like the dock
+        val topDark by animateFloatAsState(
+            if (isLightTheme && selectedTabIndex == 0 && !photoController.atTop) 1f else 0f,
+            tween(AnimCurves.dockColor.durationMs, easing = AnimCurves.dockColor.easing())
+        )
         val topButtonSurface = Color(topLevel, topLevel, topLevel)
             .copy(alpha = (1f - topTransparency / 100f) * 0.8f)
         val selectPainter = rememberVectorPainter(SelectIcon)
@@ -352,6 +357,7 @@ private fun BottomTabsContentInner() {
                 .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
             secondHorizontalPadding = if (selectedTabIndex == 0) (16f * btnScale).dp else 0f.dp,
             surfaceColor = topButtonSurface,
+            darkProgress = { topDark },
             blurDp = DockSettings.topButtonBlurDp,
             highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
             refraction = DockSettings.buttonRefractionPercent / 100f,

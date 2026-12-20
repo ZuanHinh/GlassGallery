@@ -35,6 +35,8 @@ import com.kyant.backdrop.catalog.glassDarkRim
 import com.kyant.backdrop.catalog.glassDarkRimTop
 import com.kyant.backdrop.catalog.glassButtonColor
 import com.kyant.backdrop.catalog.glassCloseColor
+import com.kyant.backdrop.catalog.glassButtonColorMix
+import com.kyant.backdrop.catalog.glassCloseColorMix
 import com.kyant.backdrop.catalog.glassLightTint
 import com.kyant.backdrop.catalog.DockSettings
 import com.kyant.shapes.Capsule
@@ -123,11 +125,16 @@ fun LiquidButton(
                     null
                 },
                 onDrawSurface = {
-                    val custom = if (tint.isUnspecified) (if (customTint) glassButtonColor(systemDark) else glassCloseColor(systemDark)) else null
+                    // 0 = light style, 1 = dark style (the dock's rule: photos behind a light-theme button)
+                    val dk = if (systemDark) 1f else darkProgress().coerceIn(0f, 1f)
+                    val custom = if (tint.isUnspecified) (if (customTint) glassButtonColorMix(dk) else glassCloseColorMix(dk)) else null
                     if (custom != null) {
                         drawRect(custom)
                     } else {
-                        if (!systemDark) drawRect(glassLightTint())
+                        if (!systemDark) {
+                            val lt = glassLightTint()
+                            drawRect(lt.copy(alpha = lt.alpha * (1f - dk)))
+                        }
                         if (tint.isSpecified) {
                             drawRect(tint, blendMode = BlendMode.Hue)
                             drawRect(tint.copy(alpha = 0.75f))
