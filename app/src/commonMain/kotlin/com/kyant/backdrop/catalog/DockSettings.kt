@@ -397,6 +397,9 @@ object DockSettings {
 
     // The "more" menu of the viewer: how it follows a finger
     var viewerMenuBounce by mutableFloatStateOf(40f)
+    var viewerMenuIconDp by mutableFloatStateOf(26f)
+    var viewerMenuLabelSp by mutableFloatStateOf(12f)
+    var viewerMenuLabelWeight by mutableFloatStateOf(400f)
     var viewerMenuDragLimitDp by mutableFloatStateOf(24f)
     var viewerMenuStretchDp by mutableFloatStateOf(14f)
     var viewerMenuPressDp by mutableFloatStateOf(6f)

@@ -1556,6 +1556,27 @@ class SettingsActivity : ComponentActivity() {
             accentPhotosDefaults()[7], 0, 100, "%"
         ),
         SettingSpec(
+            KEY_VMENU_ICON,
+            AppStrings.pick("Cỡ icon Sao chép / Nhân bản / Ẩn", "Size of the Copy / Duplicate / Hide icons"),
+            AppStrings.pick("cỡ icon menu", "menu icon size"),
+            AppStrings.pick("Cỡ ba icon đặc ở hàng trên của menu ba chấm.", "Size of the three solid icons in the top row of the more menu."),
+            26, 12, 48, "dp"
+        ),
+        SettingSpec(
+            KEY_VMENU_LABEL,
+            AppStrings.pick("Cỡ chữ Sao chép / Nhân bản / Ẩn", "Size of the Copy / Duplicate / Hide labels"),
+            AppStrings.pick("cỡ chữ menu", "menu label size"),
+            AppStrings.pick("Cỡ chữ dưới ba icon.", "Size of the text under the three icons."),
+            12, 8, 22, "sp"
+        ),
+        SettingSpec(
+            KEY_VMENU_WEIGHT,
+            AppStrings.pick("Độ dày chữ Sao chép / Nhân bản / Ẩn", "Weight of the Copy / Duplicate / Hide labels"),
+            AppStrings.pick("dày chữ menu", "menu label weight"),
+            AppStrings.pick("100 là rất mỏng, 900 là rất dày.", "100 is very thin, 900 is very bold."),
+            400, 100, 900, ""
+        ),
+        SettingSpec(
             KEY_VMENU_BOUNCE,
             AppStrings.pick("Độ nảy của menu ba chấm khi thả tay", "Bounce of the more menu when you let go"),
             AppStrings.pick("nảy menu", "menu bounce"),
@@ -1832,7 +1853,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Menu ba chấm (trình xem ảnh)", "More menu (photo viewer)"),
             AppStrings.pick("Menu kéo giãn và sáng theo ngón tay: độ nảy, độ trượt, độ giãn, độ phóng, ánh sáng", "A menu that stretches and lights up with the finger: bounce, slide, stretch, grow, light"),
-            listOf(KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
+            listOf(KEY_VMENU_ICON, KEY_VMENU_LABEL, KEY_VMENU_WEIGHT, KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
         ),
         SettingsGroup(
             AppStrings.pick("Màu tab đang chọn", "Selected tab colour"),
@@ -2307,6 +2328,9 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_DOCK_BLUR = "dock_blur_dp"
         const val KEY_SAFE_ZONE_EXTRA = "safe_zone_extra_dp"
         const val KEY_VMENU_BOUNCE = "vmenu_bounce"
+        const val KEY_VMENU_ICON = "vmenu_icon"
+        const val KEY_VMENU_LABEL = "vmenu_label"
+        const val KEY_VMENU_WEIGHT = "vmenu_weight"
         const val KEY_VMENU_DRAG = "vmenu_drag"
         const val KEY_VMENU_STRETCH = "vmenu_stretch"
         const val KEY_VMENU_PRESS = "vmenu_press"

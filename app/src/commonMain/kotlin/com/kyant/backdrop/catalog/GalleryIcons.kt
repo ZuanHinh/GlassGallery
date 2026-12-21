@@ -570,3 +570,52 @@ internal val ViewerPenIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+
+/** "doc_on_doc_fill" (Cupertino Icons). */
+internal val MenuCopyFillIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "MenuCopyFillIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M381.3 398.3V289Q381.3 249.6 352.8 221.1L248.2 116.5Q219.7 88 180.3 88H156.4V78.8Q156.4 21 213.3 21H309.7V132.1Q309.7 162.4 340 162.4H449.2V340.5Q449.2 398.3 392.3 398.3ZM343.7 139.4Q332.7 139.4 332.7 128.4V30.2Q340 31.1 350.1 41.2L429 122Q439.1 132.1 440.1 139.4ZM119.7 491Q62.8 491 62.8 433.2V171.5Q62.8 113.7 119.7 113.7H187.6V248.7Q187.6 284.5 222.5 284.5H356.5V433.2Q356.5 491 298.7 491ZM221.6 258.8Q212.4 258.8 212.4 249.6V122.9Q222.5 125.6 235.3 138.5L330.8 236.7Q344.6 250.5 346.4 258.8Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "plus_square_fill_on_square_fill" (Cupertino Icons). */
+internal val MenuDuplicateFillIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "MenuDuplicateFillIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M99 189V384H88Q21 384 21 317V92Q21 25 88 25H317Q384 25 384 92V97H192Q99 97 99 189ZM195 487Q128 487 128 420V193Q128 126 195 126H424Q491 126 491 193V420Q491 487 424 487ZM310 403Q318 403 323 397.5Q328 392 328 384V325H386Q394 325 400 319.5Q406 314 406 306Q406 299 400 293.5Q394 288 386 288H328V229Q328 221 322.5 215.5Q317 210 310 210Q303 210 298 215.5Q293 221 293 229V288H232Q225 288 219 293.5Q213 299 213 306Q213 314 219 319.5Q225 325 232 325H293V384Q293 403 310 403Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}
+
+/** "eye_slash_fill" (Cupertino Icons). */
+internal val MenuHideFillIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "MenuHideFillIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 512f,
+        viewportHeight = 512f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M390 408.4 103.6 122Q99.9 118.3 99.9 112.8Q99.9 108.2 104.5 104.1Q109.1 99.9 113.7 99.9Q119.2 99.9 122.9 103.6L408.4 389.1Q412.1 392.8 412.1 399.2Q412.1 404.7 407.9 408.4Q403.8 412.1 399.2 412.1Q393.7 412.1 390 408.4ZM405.6 359.7 343.2 296.4Q351.5 279.9 351.5 259.7Q351.5 220.2 323.9 192.7Q296.4 165.1 256 165.1Q236.7 165.1 219.3 172.5L175.2 127.5Q213.8 114.6 256 114.6Q305.6 114.6 351.5 132.1Q397.4 149.5 426.7 173.8Q456.1 198.2 473.6 222Q491 245.9 491 259.7Q491 276.2 467.1 305.6Q443.3 334.9 405.6 359.7ZM256 405.6Q207.3 405.6 161.4 387.7Q115.6 369.8 86.2 345.5Q56.8 321.2 38.9 297.3Q21 273.4 21 259.7Q21 243.1 46.2 212.9Q71.5 182.6 111 157.8L170.6 217.4Q160.5 237.6 160.5 259.7Q160.5 299.1 188.5 327.1Q216.5 355.1 256 355.1Q278 355.1 298.2 345L343.2 390Q298.2 405.6 256 405.6ZM310.2 256V263.3L249.6 202.8Q250.5 202.8 252.8 202.3Q255.1 201.8 256 201.8Q278.9 201.8 294.6 217.4Q310.2 233.1 310.2 256ZM201.8 256V248.7L263.3 310.2H256Q233.1 310.2 217.4 294.6Q201.8 278.9 201.8 256Z"),
+            fill = SolidColor(Color.Black)
+        )
+    }.build()
+}

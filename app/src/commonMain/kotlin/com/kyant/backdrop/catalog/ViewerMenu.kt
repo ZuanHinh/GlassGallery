@@ -239,9 +239,9 @@ internal fun ViewerMenu(
                     .padding(vertical = VM_PAD.dp)
             ) {
                 Row(Modifier.fillMaxWidth().height(VM_TOP_ROW.dp).padding(horizontal = 6.dp)) {
-                    TopCell(MenuCopyIcon, AppStrings.pick("Sao chép", "Copy"), fg, hover == VMENU_COPY, Modifier.weight(1f))
-                    TopCell(MenuDuplicateIcon, AppStrings.pick("Nhân bản", "Duplicate"), fg, hover == VMENU_DUPLICATE, Modifier.weight(1f))
-                    TopCell(MenuHideIcon, AppStrings.pick("Ẩn", "Hide"), fg, hover == VMENU_HIDE, Modifier.weight(1f))
+                    TopCell(MenuCopyFillIcon, AppStrings.pick("Sao chép", "Copy"), fg, hover == VMENU_COPY, Modifier.weight(1f))
+                    TopCell(MenuDuplicateFillIcon, AppStrings.pick("Nhân bản", "Duplicate"), fg, hover == VMENU_DUPLICATE, Modifier.weight(1f))
+                    TopCell(MenuHideFillIcon, AppStrings.pick("Ẩn", "Hide"), fg, hover == VMENU_HIDE, Modifier.weight(1f))
                 }
                 Box(
                     Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = 22.dp),
@@ -265,14 +265,14 @@ private fun TopCell(icon: ImageVector, label: String, fg: Color, hot: Boolean, m
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.size(26.dp).paint(
+                Modifier.size(DockSettings.viewerMenuIconDp.dp).paint(
                     rememberVectorPainter(icon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
                 )
             )
             Spacer(Modifier.height(6.dp))
             BasicText(
                 label, maxLines = 1,
-                style = TextStyle(fg, 12.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
+                style = TextStyle(fg, DockSettings.viewerMenuLabelSp.sp, fontFamily = AppFonts.family(DockSettings.viewerMenuLabelWeight.toInt()), fontSynthesis = FontSynthesis.None)
             )
         }
     }
