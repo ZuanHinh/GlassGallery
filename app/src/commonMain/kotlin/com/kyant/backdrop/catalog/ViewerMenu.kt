@@ -100,10 +100,30 @@ internal fun ViewerMenu(
     val gray = (if (dark) DockSettings.holdMenuDarkGray else DockSettings.holdMenuLightGray) / 100f
     val surface = Color(gray, gray, gray, if (veil) 0.8f else 0.5f)
     val btnDp = anchorSize / density
-    val pc = p.coerceIn(0f, 1.15f)
-    val wDp = btnDp + (VM_W - btnDp) * pc
-    val hDp = btnDp + (VM_H - btnDp) * pc
-    val radius = (btnDp / 2f + (30f - btnDp / 2f) * pc.coerceIn(0f, 1f)).coerceAtLeast(8f)
+    // Two steps: the button swells into a round drop that drifts towards the middle of the menu,
+    // then the drop stretches into the menu (closing runs the same way backwards)
+    val pc = p.coerceIn(0f, 1.1f)
+    val drop = 140f
+    val wDp: Float
+    val hDp: Float
+    val radius: Float
+    if (pc < 0.5f) {
+        val a = pc / 0.5f
+        wDp = btnDp + (drop - btnDp) * a
+        hDp = wDp
+        radius = wDp / 2f
+    } else {
+        val b = (pc - 0.5f) / 0.5f
+        wDp = drop + (VM_W - drop) * b
+        hDp = drop + (VM_H - drop) * b
+        radius = minOf(drop / 2f + (30f - drop / 2f) * b.coerceIn(0f, 1f), minOf(wDp, hDp) / 2f)
+    }
+    val cx0 = anchorRight - anchorSize / 2f
+    val cy0 = anchorTop + anchorSize / 2f
+    val cx1 = anchorRight - VM_W * density / 2f
+    val cy1 = anchorTop + VM_H * density / 2f
+    val boxLeft = cx0 + (cx1 - cx0) * pc - wDp * density / 2f
+    val boxTop = cy0 + (cy1 - cy0) * pc - hDp * density / 2f
 
     Box(
         Modifier
@@ -119,7 +139,7 @@ internal fun ViewerMenu(
     ) {
         Box(
             Modifier
-                .offset { IntOffset((anchorRight - wDp * density).roundToInt(), anchorTop.roundToInt()) }
+                .offset { IntOffset(boxLeft.roundToInt(), boxTop.roundToInt()) }
                 .size(wDp.dp, hDp.dp)
                 .drawBackdrop(
                     backdrop = backdrop,
@@ -147,8 +167,8 @@ internal fun ViewerMenu(
             Column(
                 Modifier
                     .requiredSize(VM_W.dp, VM_H.dp)
-                    .align(Alignment.TopEnd)
-                    .graphicsLayer { alpha = ((p - 0.3f) / 0.7f).coerceIn(0f, 1f) }
+                    .align(Alignment.Center)
+                    .graphicsLayer { alpha = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f) }
                     .padding(vertical = VM_PAD.dp)
             ) {
                 Row(Modifier.fillMaxWidth().height(VM_TOP_ROW.dp).padding(horizontal = 6.dp)) {
