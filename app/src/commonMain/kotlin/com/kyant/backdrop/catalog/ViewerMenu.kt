@@ -18,6 +18,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.util.fastCoerceAtMost
+import androidx.compose.ui.util.lerp
+import com.kyant.backdrop.catalog.utils.InteractiveHighlight
+import kotlinx.coroutines.CoroutineScope
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tanh
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -72,6 +84,24 @@ fun viewerMenuIndexAt(x: Float, y: Float): Int {
     return -1
 }
 
+/**
+ * What follows a finger on the menu: the stretch and the light. Positions are in the screen's space;
+ * [origin] is where the menu's top-left corner is right now.
+ */
+class ViewerMenuTouch(scope: CoroutineScope, damping: Float) {
+    val origin = floatArrayOf(0f, 0f)
+    val hl = InteractiveHighlight(
+        animationScope = scope,
+        dampingRatio = damping,
+        position = { _, off -> off - Offset(origin[0], origin[1]) },
+        lightAlpha = { DockSettings.viewerMenuLightPercent / 100f },
+        lightRadius = { DockSettings.viewerMenuLightRadiusPercent / 100f }
+    )
+    fun press(p: Offset) = hl.pressAt(p)
+    fun move(p: Offset) = hl.moveTo(p)
+    fun release() = hl.release()
+}
+
 /** The menu index under a finger, given where the menu's top-right corner is (px). */
 fun viewerMenuIndexFor(px: Float, py: Float, right: Float, top: Float, density: Float): Int =
     viewerMenuIndexAt((px - (right - VM_W * density)) / density, (py - top) / density)
@@ -88,6 +118,7 @@ internal fun ViewerMenu(
     anchorSize: Float,
     open: Boolean,
     hover: Int,
+    touch: ViewerMenuTouch,
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -124,6 +155,8 @@ internal fun ViewerMenu(
     val cy1 = anchorTop + VM_H * density / 2f
     val boxLeft = cx0 + (cx1 - cx0) * pc - wDp * density / 2f
     val boxTop = cy0 + (cy1 - cy0) * pc - hDp * density / 2f
+    touch.origin[0] = boxLeft
+    touch.origin[1] = boxTop
 
     Box(
         Modifier
@@ -133,6 +166,24 @@ internal fun ViewerMenu(
                     detectTapGestures { off ->
                         val i = viewerMenuIndexFor(off.x, off.y, anchorRight, anchorTop, density)
                         if (i >= 0) onPick(i) else onDismiss()
+                    }
+                } else Modifier
+            )
+            .then(
+                // A finger that goes down on the open menu: the stretch and the light follow it
+                if (open) Modifier.pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val d = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            touch.press(d.position)
+                            while (true) {
+                                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                val ch = ev.changes.firstOrNull { it.id == d.id } ?: break
+                                touch.move(ch.position)
+                                if (!ch.pressed) break
+                            }
+                            touch.release()
+                        }
                     }
                 } else Modifier
             )
@@ -152,6 +203,21 @@ internal fun ViewerMenu(
                     highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f) },
                     darkHighlight = { glassDarkRim(DockSettings.buttonDarkRim / 100f) },
                     darkHighlight2 = { glassDarkRimTop(DockSettings.buttonDarkRim / 100f) },
+                    layerBlock = {
+                        // The whole menu (and its text) stretches towards the finger and slides a little
+                        val width = size.width
+                        val height = size.height
+                        val progress = touch.hl.pressProgress
+                        val scale = lerp(1f, 1f + DockSettings.viewerMenuPressDp.dp.toPx() / height, progress)
+                        val maxOffset = minOf(size.minDimension, DockSettings.viewerMenuDragLimitDp.dp.toPx()).coerceAtLeast(0.01f)
+                        val offset = touch.hl.offset
+                        translationX = maxOffset * tanh(0.05f * offset.x / maxOffset)
+                        translationY = maxOffset * tanh(0.05f * offset.y / maxOffset)
+                        val maxDragScale = DockSettings.viewerMenuStretchDp.dp.toPx() / height
+                        val offsetAngle = atan2(offset.y, offset.x)
+                        scaleX = scale + maxDragScale * abs(cos(offsetAngle) * offset.x / size.maxDimension) * (width / height).fastCoerceAtMost(1f)
+                        scaleY = scale + maxDragScale * abs(sin(offsetAngle) * offset.y / size.maxDimension) * (height / width).fastCoerceAtMost(1f)
+                    },
                     onDrawSurface = {
                         val custom = glassButtonColor(dark)
                         if (custom != null) {
@@ -162,6 +228,7 @@ internal fun ViewerMenu(
                         }
                     }
                 )
+                .then(touch.hl.modifier)
                 .clip(RoundedCornerShape(radius.dp))
         ) {
             Column(

@@ -901,6 +901,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var moreBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val menuDensity = LocalDensity.current.density
     val moreAlpha by animateFloatAsState(if (menuOpen) 0f else 1f, tween(120))
+    val menuTouch = remember(req, DockSettings.viewerMenuBounce) { ViewerMenuTouch(scope, 1f - 0.8f * DockSettings.viewerMenuBounce / 100f) }
     val menuPick: (Int) -> Unit = { i ->
         req.menuAction(
             index,
@@ -1785,11 +1786,13 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                 var moved = false
                                 menuOpen = true
                                 menuHover = -1
+                                menuTouch.press(start)
                                 req.haptic(DockSettings.viewerHapticPercent)
                                 while (true) {
                                     val ev = awaitPointerEvent(PointerEventPass.Initial)
                                     val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                                     val pos = b0.topLeft + ch.position
+                                    menuTouch.move(pos)
                                     if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
                                     menuHover = if (moved) viewerMenuIndexFor(pos.x, pos.y, b0.right, b0.top, menuDensity) else -1
                                     if (!ch.pressed) {
@@ -1800,6 +1803,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                         break
                                     }
                                 }
+                                menuTouch.release()
                             }
                         }
                     }
@@ -1826,6 +1830,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             anchorSize = moreBounds.width,
             open = menuOpen,
             hover = menuHover,
+            touch = menuTouch,
             onPick = menuPick,
             onDismiss = { menuOpen = false; menuHover = -1 }
         )

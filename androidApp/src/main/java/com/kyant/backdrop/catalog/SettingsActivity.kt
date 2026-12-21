@@ -1556,6 +1556,48 @@ class SettingsActivity : ComponentActivity() {
             accentPhotosDefaults()[7], 0, 100, "%"
         ),
         SettingSpec(
+            KEY_VMENU_BOUNCE,
+            AppStrings.pick("Độ nảy của menu ba chấm khi thả tay", "Bounce of the more menu when you let go"),
+            AppStrings.pick("nảy menu", "menu bounce"),
+            AppStrings.pick("0 là không nảy, 100% là nảy nhiều nhất.", "0 is no bounce, 100% is the most."),
+            40, 0, 100, "%"
+        ),
+        SettingSpec(
+            KEY_VMENU_DRAG,
+            AppStrings.pick("Menu ba chấm trượt theo tay tối đa", "Most the more menu slides with a finger"),
+            AppStrings.pick("menu trượt", "menu slide"),
+            AppStrings.pick("Số dp tối đa menu dời đi khi kéo ngón tay.", "The most dp the menu moves away when a finger is dragged."),
+            24, 0, 80, "dp"
+        ),
+        SettingSpec(
+            KEY_VMENU_STRETCH,
+            AppStrings.pick("Độ giãn của menu theo tay", "Stretch of the menu with a finger"),
+            AppStrings.pick("menu giãn", "menu stretch"),
+            AppStrings.pick("Menu và chữ bên trong giãn ra theo hướng kéo, tính bằng dp thêm vào kích cỡ.", "The menu and its text stretch the way you drag, in dp added to its size."),
+            14, 0, 60, "dp"
+        ),
+        SettingSpec(
+            KEY_VMENU_PRESS,
+            AppStrings.pick("Độ phóng menu khi ấn", "Menu grow when pressed"),
+            AppStrings.pick("menu phóng", "menu grow"),
+            AppStrings.pick("Menu và chữ bên trong phóng to thêm bấy nhiêu dp khi ngón tay chạm vào.", "The menu and its text grow by this many dp when touched."),
+            6, 0, 30, "dp"
+        ),
+        SettingSpec(
+            KEY_VMENU_LIGHT,
+            AppStrings.pick("Độ sáng của ánh sáng theo tay (menu)", "Brightness of the light that follows the finger (menu)"),
+            AppStrings.pick("ánh sáng menu", "menu light"),
+            AppStrings.pick("0 là tắt.", "0 is off."),
+            15, 0, 60, "%"
+        ),
+        SettingSpec(
+            KEY_VMENU_LIGHT_R,
+            AppStrings.pick("Độ lan của ánh sáng theo tay (menu)", "Spread of the light that follows the finger (menu)"),
+            AppStrings.pick("lan sáng menu", "menu light spread"),
+            AppStrings.pick("Càng lớn càng lan rộng.", "The larger, the wider it spreads."),
+            150, 50, 400, "%"
+        ),
+        SettingSpec(
             KEY_SAFE_ZONE_EXTRA,
             AppStrings.pick("Vùng an toàn phía dưới (cao thêm trên thanh dock)", "Bottom safe zone (extra height above the dock)"),
             AppStrings.pick("vùng an toàn", "safe zone"),
@@ -1786,6 +1828,11 @@ class SettingsActivity : ComponentActivity() {
             listOf(KEY_GLASS_SHADOW, KEY_THUMB_BLACK, KEY_THUMB_BLACK_ALPHA, KEY_THUMB_BLACK_DARK, KEY_LIGHT_RIM_SCALE, KEY_DARK_RIM_TOP, KEY_DARK_RIM_WIDTH, KEY_DARK_RIM_WIDTH_TOP, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_BTN_HL_BRIGHTNESS, KEY_BTN_DARK_RIM, KEY_VIEWER_HIGHLIGHT, KEY_HOLD_MENU_HL,
                 KEY_DOCK_REFRACTION, KEY_BTN_REFRACTION, KEY_VIEWER_REFRACTION, KEY_HOLD_MENU_REFRACT),
             profilePicker = true
+        ),
+        SettingsGroup(
+            AppStrings.pick("Menu ba chấm (trình xem ảnh)", "More menu (photo viewer)"),
+            AppStrings.pick("Menu kéo giãn và sáng theo ngón tay: độ nảy, độ trượt, độ giãn, độ phóng, ánh sáng", "A menu that stretches and lights up with the finger: bounce, slide, stretch, grow, light"),
+            listOf(KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
         ),
         SettingsGroup(
             AppStrings.pick("Màu tab đang chọn", "Selected tab colour"),
@@ -2259,6 +2306,12 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_TOP_BUTTON_BLUR = "top_button_blur_dp"
         const val KEY_DOCK_BLUR = "dock_blur_dp"
         const val KEY_SAFE_ZONE_EXTRA = "safe_zone_extra_dp"
+        const val KEY_VMENU_BOUNCE = "vmenu_bounce"
+        const val KEY_VMENU_DRAG = "vmenu_drag"
+        const val KEY_VMENU_STRETCH = "vmenu_stretch"
+        const val KEY_VMENU_PRESS = "vmenu_press"
+        const val KEY_VMENU_LIGHT = "vmenu_light"
+        const val KEY_VMENU_LIGHT_R = "vmenu_light_r"
         const val KEY_LEGACY_HEADER_DARKNESS = "legacy_header_darkness"
         const val KEY_HAPTIC_STRENGTH = "haptic_strength"
         const val KEY_PILL_RADIUS = "pill_radius_dp"

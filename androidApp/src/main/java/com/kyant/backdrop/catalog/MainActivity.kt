@@ -434,6 +434,12 @@ class MainActivity : ComponentActivity() {
         DockSettings.topButtonBlurDp = prefs.getInt(
             SettingsActivity.KEY_TOP_BUTTON_BLUR, DockSettings.DEFAULT_TOP_BUTTON_BLUR_DP
         ).toFloat()
+        DockSettings.viewerMenuBounce = prefs.getInt(SettingsActivity.KEY_VMENU_BOUNCE, 40).toFloat()
+        DockSettings.viewerMenuDragLimitDp = prefs.getInt(SettingsActivity.KEY_VMENU_DRAG, 24).toFloat()
+        DockSettings.viewerMenuStretchDp = prefs.getInt(SettingsActivity.KEY_VMENU_STRETCH, 14).toFloat()
+        DockSettings.viewerMenuPressDp = prefs.getInt(SettingsActivity.KEY_VMENU_PRESS, 6).toFloat()
+        DockSettings.viewerMenuLightPercent = prefs.getInt(SettingsActivity.KEY_VMENU_LIGHT, 15).toFloat()
+        DockSettings.viewerMenuLightRadiusPercent = prefs.getInt(SettingsActivity.KEY_VMENU_LIGHT_R, 150).toFloat()
         DockSettings.safeZoneExtraDp = prefs.getInt(SettingsActivity.KEY_SAFE_ZONE_EXTRA, 0).toFloat()
         DockSettings.dockBlurDp = prefs.getInt(
             SettingsActivity.KEY_DOCK_BLUR, DockSettings.DEFAULT_DOCK_BLUR_DP

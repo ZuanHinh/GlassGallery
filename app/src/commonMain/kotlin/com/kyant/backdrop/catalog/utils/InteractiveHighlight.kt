@@ -23,7 +23,11 @@ class InteractiveHighlight(
     val animationScope: CoroutineScope,
     /** Spring damping when pressing / releasing: lower = more bounce (0.5 is the original). */
     dampingRatio: Float = 0.5f,
-    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset }
+    val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset },
+    /** Strength of the light that follows the finger (0.15 is the original). */
+    val lightAlpha: () -> Float = { 0.15f },
+    /** Size of that light as a multiple of the smaller side (1.5 is the original). */
+    val lightRadius: () -> Float = { 1.5f }
 ) {
 
     private val pressProgressAnimationSpec =
@@ -71,8 +75,8 @@ half4 main(float2 coord) {
                     shader.apply {
                         val position = position(size, positionAnimation.value)
                         setFloatUniform("size", size.width, size.height)
-                        setColorUniform("color", Color.White.copy(0.15f * progress))
-                        setFloatUniform("radius", size.minDimension * 1.5f)
+                        setColorUniform("color", Color.White.copy(lightAlpha() * progress))
+                        setFloatUniform("radius", size.minDimension * lightRadius())
                         setFloatUniform(
                             "position",
                             position.x.fastCoerceIn(0f, size.width),
@@ -93,6 +97,26 @@ half4 main(float2 coord) {
 
             drawContent()
         }
+
+    /** Starts a press by hand (a finger that went down somewhere else), at [pos] in this node's own space. */
+    fun pressAt(pos: Offset) {
+        startPosition = pos
+        animationScope.launch {
+            launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
+            launch { positionAnimation.snapTo(pos) }
+        }
+    }
+
+    fun moveTo(pos: Offset) {
+        animationScope.launch { positionAnimation.snapTo(pos) }
+    }
+
+    fun release() {
+        animationScope.launch {
+            launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
+            launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
+        }
+    }
 
     val gestureModifier: Modifier =
         Modifier.pointerInput(animationScope) {

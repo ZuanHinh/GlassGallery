@@ -395,6 +395,14 @@ object DockSettings {
     var topButtonBlurDp by mutableFloatStateOf(DEFAULT_TOP_BUTTON_BLUR_DP.toFloat())
     var dockBlurDp by mutableFloatStateOf(DEFAULT_DOCK_BLUR_DP.toFloat())
 
+    // The "more" menu of the viewer: how it follows a finger
+    var viewerMenuBounce by mutableFloatStateOf(40f)
+    var viewerMenuDragLimitDp by mutableFloatStateOf(24f)
+    var viewerMenuStretchDp by mutableFloatStateOf(14f)
+    var viewerMenuPressDp by mutableFloatStateOf(6f)
+    var viewerMenuLightPercent by mutableFloatStateOf(15f)
+    var viewerMenuLightRadiusPercent by mutableFloatStateOf(150f)
+
     /** Extra height (dp) above the top of the dock where photos cannot be touched. 0 = from the top of the dock down. */
     var safeZoneExtraDp by mutableFloatStateOf(0f)
     var legacyHeaderDarknessPercent by mutableFloatStateOf(DEFAULT_LEGACY_HEADER_DARKNESS_PERCENT.toFloat())
