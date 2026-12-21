@@ -1840,7 +1840,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ trong suốt, cỡ icon, chữ, viền sáng, khúc xạ", "Transparency, icon size, labels, rim light, refraction"),
             listOf(
                 KEY_DOCK_TRANSPARENCY, KEY_V_DOCK_LIGHT, KEY_V_DOCK_DARK, KEY_THUMB_TRANSPARENCY, KEY_ICON_SIZE, KEY_LABEL_SIZE,
-                KEY_SAFE_ZONE_EXTRA, KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_DOCK_REFRACTION
+                KEY_SAFE_ZONE_EXTRA, KEY_CHROMA_STRENGTH, KEY_CHROMA_TOP, KEY_DOCK_BLUR, KEY_THUMB_BLUR, KEY_TAB_FADE, KEY_TAB_LIFT, KEY_DOCK_HL_BRIGHTNESS, KEY_DOCK_DARK_RIM, KEY_DOCK_REFRACTION
             )
         ),
         SettingsGroup(
