@@ -93,7 +93,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
@@ -224,7 +226,9 @@ class ViewerRequest(
     /** The words in photo i (for a video, in the frame at the given position in ms), or null. */
     val ocr: suspend (Int, Long) -> List<OcrWord>? = { _, _ -> null },
     /** Puts text on the clipboard. */
-    val copyText: (String) -> Unit = {}
+    val copyText: (String) -> Unit = {},
+    /** An entry of the "more" menu for photo i: HOLD_COPY, HOLD_DUPLICATE, HOLD_HIDE or HOLD_ADD. */
+    val menuAction: (Int, Int) -> Unit = { _, _ -> }
 )
 
 /** One recognised word; the box is a fraction (0..1) of the picture. [line] numbers its line of text. */
@@ -891,6 +895,29 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var copied by remember(req) { mutableStateOf(false) }
     var touchTick by remember(req) { mutableIntStateOf(0) }
     var bottomH by remember(req) { mutableIntStateOf(0) }
+    // The "more" menu: grows out of the button; a finger that stays down can slide onto an entry
+    var menuOpen by remember(req) { mutableStateOf(false) }
+    var menuHover by remember(req) { mutableIntStateOf(-1) }
+    var moreBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val menuDensity = LocalDensity.current.density
+    val moreAlpha by animateFloatAsState(if (menuOpen) 0f else 1f, tween(120))
+    val menuPick: (Int) -> Unit = { i ->
+        req.menuAction(
+            index,
+            when (i) {
+                VMENU_COPY -> HOLD_COPY
+                VMENU_DUPLICATE -> HOLD_DUPLICATE
+                VMENU_HIDE -> HOLD_HIDE
+                else -> HOLD_ADD
+            }
+        )
+        menuOpen = false
+        menuHover = -1
+    }
+    LaunchedEffect(index, closing, info > 0.5f, topAlpha < 0.5f) {
+        menuOpen = false
+        menuHover = -1
+    }
     val ocrTmp = remember { FloatArray(5) }
     val vPlaying = video?.playing == true
     LaunchedEffect(index, touchTick, settled, vPlaying, info > 0.5f) {
@@ -1743,20 +1770,65 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                     )
                 }
             }
-            GlassButton(
-                Modifier.size(btn.dp),
-                onClick = {
-                    if (editing) {
-                        savedCaption = draftCaption
-                        req.saveCaption(index, draftCaption)
-                        focusManager.clearFocus()
+            Box(
+                Modifier
+                    .size(btn.dp)
+                    .onGloballyPositioned { moreBounds = it.boundsInRoot() }
+                    .graphicsLayer { alpha = if (editing) 1f else moreAlpha }
+                    .pointerInput(editing) {
+                        if (editing) return@pointerInput
+                        awaitPointerEventScope {
+                            while (true) {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val b0 = moreBounds
+                                val start = b0.topLeft + down.position
+                                var moved = false
+                                menuOpen = true
+                                menuHover = -1
+                                req.haptic(DockSettings.viewerHapticPercent)
+                                while (true) {
+                                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    val pos = b0.topLeft + ch.position
+                                    if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
+                                    menuHover = if (moved) viewerMenuIndexFor(pos.x, pos.y, b0.right, b0.top, menuDensity) else -1
+                                    if (!ch.pressed) {
+                                        val h = menuHover
+                                        if (moved && h >= 0) menuPick(h)
+                                        else if (moved) menuOpen = false
+                                        menuHover = -1
+                                        break
+                                    }
+                                }
+                            }
+                        }
                     }
-                },
-                tint = if (editing) DockSettings.tickColor() else null
             ) {
-                if (editing) Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) else Glyph(EllipsisIcon, DockSettings.viewerIconMore.dp)
+                GlassButton(
+                    Modifier.size(btn.dp),
+                    onClick = {
+                        if (editing) {
+                            savedCaption = draftCaption
+                            req.saveCaption(index, draftCaption)
+                            focusManager.clearFocus()
+                        }
+                    },
+                    tint = if (editing) DockSettings.tickColor() else null
+                ) {
+                    if (editing) Glyph(ViewerCheckIcon, DockSettings.viewerCheckIconDp.dp, tint = Color.White) else Glyph(EllipsisIcon, DockSettings.viewerIconMore.dp)
+                }
             }
         }
+        if (!editing && moreBounds.width > 1f && topAlpha > 0.01f) ViewerMenu(
+            backdrop = pageBackdrop,
+            anchorRight = moreBounds.right,
+            anchorTop = moreBounds.top,
+            anchorSize = moreBounds.width,
+            open = menuOpen,
+            hover = menuHover,
+            onPick = menuPick,
+            onDismiss = { menuOpen = false; menuHover = -1 }
+        )
 
         // Bottom: the strip of every photo, then share, three joined buttons, delete
         if (bottomAlpha > 0.01f) Column(

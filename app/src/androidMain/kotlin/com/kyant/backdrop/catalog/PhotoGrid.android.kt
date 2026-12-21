@@ -1563,7 +1563,8 @@ actual fun PhotoGrid(
                     if (text.isBlank()) e.remove(captionKey(ph)) else e.putString(captionKey(ph), text)
                     e.apply()
                 }
-            }
+            },
+            menuAction = { i, a -> photos.getOrNull(i)?.let { viewerMenuAction(context, it, a) } }
         )
     }
 
@@ -3053,6 +3054,23 @@ private fun holdAction(context: Context, photo: Photo, action: Int) {
             }
         }
     } catch (_: Throwable) {
+    }
+}
+
+
+/** What the "more" menu of the viewer does: copy and duplicate work, hide and add come later. */
+internal fun viewerMenuAction(context: Context, photo: Photo, action: Int) {
+    when (action) {
+        HOLD_COPY -> holdAction(context, photo, HOLD_COPY)
+        HOLD_DUPLICATE -> kotlinx.coroutines.MainScope().launch {
+            val ok = withContext(Dispatchers.IO) { duplicateMedia(context, photo) }
+            if (ok) PhotoLibraryState.refreshTick++
+            android.widget.Toast.makeText(
+                context,
+                if (ok) AppStrings.pick("Đã nhân bản", "Duplicated") else AppStrings.pick("Không nhân bản được", "Could not duplicate"),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 }
 

@@ -207,6 +207,7 @@ internal fun openSearchViewer(
                     if (text.isBlank()) e.remove(captionKey(ph)) else e.putString(captionKey(ph), text)
                     e.apply()
                 }
-            }
+            },
+            menuAction = { i, a -> photos.getOrNull(i)?.let { viewerMenuAction(context, it, a) } }
     )
 }
