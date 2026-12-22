@@ -30,6 +30,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.sqrt
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tanh
@@ -48,6 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -160,7 +168,7 @@ private const val VM_LIFT = 14f
 /** Frame 0 is the moment the drop shows up: a small drop below the button, then it bursts open into the menu and settles. */
 private val VM_OPEN = arrayOf(
     vk(0f, 558f, 97f, 646f, 183f, 44f, 44f, 44f, 44f, 0.0f, 14f, 1.14f),
-    vk(1.5f, 426f, 172f, 624f, 395f, 100f, 28f, 100f, 100f, 0.22f, 14f, 1.14f),
+    vk(1.5f, 426f, 192f, 618f, 402f, 100f, 28f, 100f, 100f, 0.22f, 14f, 1.14f),
     vk(3f, 271f, 203f, 639f, 614f, 165f, 100f, 200f, 165f, 0.40f, 12f, 1.14f),
     vk(4f, 236f, 198f, 641f, 663f, 160f, 100f, 190f, 160f, 0.50f, 11f, 1.14f),
     vk(6f, 205f, 184f, 643f, 695f, 135f, 95f, 165f, 135f, 0.58f, 10f, 1.13f),
@@ -217,6 +225,98 @@ private fun vmAt(keys: Array<VmKey>, f: Float): VmKey {
         m(a.rtl, b.rtl), m(a.rtr, b.rtr), m(a.rbr, b.rbr), m(a.rbl, b.rbl),
         m(a.ca, b.ca), m(a.cb, b.cb), m(a.cs, b.cs), m(a.cty, b.cty)
     )
+}
+
+/** An outline that was already worked out (in the node's own pixels). */
+private class PathShape(private val path: Path) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Generic(path)
+}
+
+/** Distance from (x, y) to the edge of a box with its own rounding per corner; negative inside. */
+private fun boxDistance(
+    x: Float, y: Float, l: Float, t: Float, r: Float, b: Float,
+    rtl: Float, rtr: Float, rbr: Float, rbl: Float
+): Float {
+    val hw = (r - l) / 2f
+    val hh = (b - t) / 2f
+    val px = x - (l + r) / 2f
+    val py = y - (t + b) / 2f
+    val corner = if (px < 0f) (if (py < 0f) rtl else rbl) else (if (py < 0f) rtr else rbr)
+    val rad = minOf(corner, hw, hh).coerceAtLeast(0f)
+    val qx = abs(px) - hw + rad
+    val qy = abs(py) - hh + rad
+    val ox = maxOf(qx, 0f)
+    val oy = maxOf(qy, 0f)
+    return sqrt(ox * ox + oy * oy) + minOf(maxOf(qx, qy), 0f) - rad
+}
+
+/**
+ * The outline of a distance field (inside where it is negative) over a [width] x [height] area:
+ * the field is sampled on a grid and the zero line is followed around (marching squares).
+ */
+private fun contourPath(width: Float, height: Float, cell: Float, field: (Float, Float) -> Float): Path {
+    val nx = ceil(width / cell).toInt().coerceIn(2, 200)
+    val ny = ceil(height / cell).toInt().coerceIn(2, 240)
+    val dx = width / nx
+    val dy = height / ny
+    val row = nx + 1
+    val v = FloatArray(row * (ny + 1))
+    for (j in 0..ny) for (i in 0..nx) {
+        v[j * row + i] = if (i == 0 || j == 0 || i == nx || j == ny) 1f else field(i * dx, j * dy)
+    }
+    // Edge numbers: even = the edge going right from a grid point, odd = the edge going down from it
+    val next = HashMap<Int, Int>()
+    for (j in 0 until ny) for (i in 0 until nx) {
+        val p = j * row + i
+        var code = 0
+        if (v[p] < 0f) code = code or 1
+        if (v[p + 1] < 0f) code = code or 2
+        if (v[p + row + 1] < 0f) code = code or 4
+        if (v[p + row] < 0f) code = code or 8
+        if (code == 0 || code == 15) continue
+        val top = p * 2
+        val bottom = (p + row) * 2
+        val left = p * 2 + 1
+        val right = (p + 1) * 2 + 1
+        when (code) {
+            1 -> next[top] = left
+            2 -> next[right] = top
+            3 -> next[right] = left
+            4 -> next[bottom] = right
+            5 -> { next[top] = left; next[bottom] = right }
+            6 -> next[bottom] = top
+            7 -> next[bottom] = left
+            8 -> next[left] = bottom
+            9 -> next[top] = bottom
+            10 -> { next[right] = top; next[left] = bottom }
+            11 -> next[right] = bottom
+            12 -> next[left] = right
+            13 -> next[top] = right
+            14 -> next[left] = top
+        }
+    }
+    val path = Path()
+    while (next.isNotEmpty()) {
+        val start = next.keys.first()
+        var edge = start
+        var first = true
+        while (true) {
+            val to = next.remove(edge) ?: break
+            val p = edge / 2
+            val down = edge % 2 == 1
+            val a = v[p]
+            val b = v[if (down) p + row else p + 1]
+            val u = if (a == b) 0.5f else (a / (a - b)).coerceIn(0f, 1f)
+            val x = (p % row + if (down) 0f else u) * dx
+            val y = (p / row + if (down) u else 0f) * dy
+            if (first) path.moveTo(x, y) else path.lineTo(x, y)
+            first = false
+            edge = to
+        }
+        path.close()
+    }
+    return path
 }
 
 /**
@@ -288,7 +388,7 @@ internal fun ViewerMenu(
             btnLift = 0f
         }
         4 -> {
-            btnAlpha = ((tauC.value - 8f) / 5f).coerceIn(0f, 1f)
+            btnAlpha = ((tauC.value - 7f) / 6f).coerceIn(0f, 1f)
             btnLift = -VM_LIFT * ((tauC.value - 8f) / 2f).coerceIn(0f, 1f)
         }
         else -> {
@@ -334,14 +434,48 @@ internal fun ViewerMenu(
     }
     top = anchorTop + (s.t - 97f) * kPx
     right = anchorRight + (s.r - 646f) * kPx
-    val w = (right - left).coerceAtLeast(2f)
-    val h = (bottom - top).coerceAtLeast(2f)
     val rs = 30f * density / 60f
-    val shape = RoundedCornerShape(
-        topStart = s.rtl * rs, topEnd = s.rtr * rs, bottomEnd = s.rbr * rs, bottomStart = s.rbl * rs
-    )
-    touch.origin[0] = left
-    touch.origin[1] = top
+
+    // The neck: while the drop leaves the button (and when it comes back) the button's circle and
+    // the menu are melted into one outline, so a waist of glass joins them until it pulls apart.
+    val near = when (phase) {
+        4 -> ((tauC.value - 2.5f) / 3f).coerceIn(0f, 1f)
+        3 -> 0f
+        else -> 1f - ((tau.value - 5f) / 4f).coerceIn(0f, 1f)
+    }
+    val neckK = 80f * kPx * near * (DockSettings.viewerMenuNeckPercent / 100f)
+    val gooey = neckK > 1f
+    val circleX = anchorRight - anchorSize / 2f
+    val circleY = anchorTop + anchorSize / 2f - (if (phase == 4) VM_LIFT * kPx else 0f)
+    val circleR = anchorSize / 2f * (0.4f + 0.6f * near)
+    // The node covers the menu, and the button too while they are joined
+    val margin = if (gooey) 12f * kPx else 0f
+    val nodeLeft = if (gooey) minOf(left, circleX - circleR) - margin else left
+    val nodeTop = if (gooey) minOf(top, circleY - circleR) - margin else top
+    val nodeRight = if (gooey) maxOf(right, circleX + circleR) + margin else right
+    val nodeBottom = if (gooey) maxOf(bottom, circleY + circleR) + margin else bottom
+    val w = (nodeRight - nodeLeft).coerceAtLeast(2f)
+    val h = (nodeBottom - nodeTop).coerceAtLeast(2f)
+    val shape: Shape = if (gooey) {
+        PathShape(
+            contourPath(w, h, (anchorSize / 16f).coerceAtLeast(4f)) { x, y ->
+                val px = x + nodeLeft
+                val py = y + nodeTop
+                val menu = boxDistance(px, py, left, top, right, bottom, s.rtl * rs, s.rtr * rs, s.rbr * rs, s.rbl * rs)
+                val cx = px - circleX
+                val cy = py - circleY
+                val button = sqrt(cx * cx + cy * cy) - circleR
+                val m = maxOf(neckK - abs(menu - button), 0f) / neckK
+                minOf(menu, button) - m * m * neckK / 4f
+            }
+        )
+    } else {
+        RoundedCornerShape(
+            topStart = s.rtl * rs, topEnd = s.rtr * rs, bottomEnd = s.rbr * rs, bottomStart = s.rbl * rs
+        )
+    }
+    touch.origin[0] = nodeLeft
+    touch.origin[1] = nodeTop
     val glassAlpha = if (phase == 4) 1f - ((tauC.value - 15f) / 3f).coerceIn(0f, 1f) else 1f
     // At first the glass is lighter, then it darkens to its resting colour (dark theme)
     val boost = if (dark && phase != 4) 0.12f * (1f - (tau.value / 13f).coerceIn(0f, 1f)) else 0f
@@ -382,7 +516,7 @@ internal fun ViewerMenu(
     ) {
         Box(
             Modifier
-                .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+                .offset { IntOffset(nodeLeft.roundToInt(), nodeTop.roundToInt()) }
                 .size((w / density).dp, (h / density).dp)
                 .then(if (glassAlpha < 0.999f) Modifier.graphicsLayer { alpha = glassAlpha } else Modifier)
                 .drawBackdrop(
@@ -391,7 +525,10 @@ internal fun ViewerMenu(
                     effects = {
                         vibrancy()
                         blur(DockSettings.holdMenuBlurDp.dp.toPx())
-                        lens(10.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f, 20.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f)
+                        // The bending of light only knows rounded boxes, not the joined outline
+                        if (!gooey) {
+                            lens(10.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f, 20.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f)
+                        }
                     },
                     highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f) },
                     darkHighlight = { glassDarkRim(DockSettings.buttonDarkRim / 100f) },
@@ -430,7 +567,7 @@ internal fun ViewerMenu(
                 Modifier.layout { m, c ->
                     val p = m.measure(Constraints.fixed((VM_W * density).roundToInt(), (VM_H * density).roundToInt()))
                     layout(c.maxWidth, c.maxHeight) {
-                        p.place((finalLeft - left).roundToInt(), (anchorTop - top).roundToInt())
+                        p.place((finalLeft - nodeLeft).roundToInt(), (anchorTop - nodeTop).roundToInt())
                     }
                 }
             ) {

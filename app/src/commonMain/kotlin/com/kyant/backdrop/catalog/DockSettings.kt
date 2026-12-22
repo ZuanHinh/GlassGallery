@@ -411,6 +411,7 @@ object DockSettings {
     var viewerMenuBlurPercent by mutableFloatStateOf(100f)
     /** How long the button shows its pressed look before the menu starts to come out. */
     var viewerMenuDelayMs by mutableFloatStateOf(50f)
+    var viewerMenuNeckPercent by mutableFloatStateOf(100f)
 
     /** Extra height (dp) above the top of the dock where photos cannot be touched. 0 = from the top of the dock down. */
     var safeZoneExtraDp by mutableFloatStateOf(0f)

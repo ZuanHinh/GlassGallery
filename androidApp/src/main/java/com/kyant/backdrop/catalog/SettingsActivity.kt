@@ -1577,6 +1577,13 @@ class SettingsActivity : ComponentActivity() {
             50, 0, 400, "ms"
         ),
         SettingSpec(
+            KEY_VMENU_NECK,
+            AppStrings.pick("Độ dày cổ nối nút ba chấm với menu", "Thickness of the neck between the button and the menu"),
+            AppStrings.pick("cổ nối menu", "menu neck"),
+            AppStrings.pick("0 là không nối. Cao hơn thì cổ dày và lâu đứt hơn.", "0 is no neck. Higher is thicker and breaks later."),
+            100, 0, 200, "%"
+        ),
+        SettingSpec(
             KEY_VMENU_ICON,
             AppStrings.pick("Cỡ icon Sao chép / Nhân bản / Ẩn", "Size of the Copy / Duplicate / Hide icons"),
             AppStrings.pick("cỡ icon menu", "menu icon size"),
@@ -1874,7 +1881,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Menu ba chấm (trình xem ảnh)", "More menu (photo viewer)"),
             AppStrings.pick("Cách menu mở / đóng (tốc độ, độ nhòe chữ) và cách nó kéo giãn, sáng theo ngón tay", "How the menu opens and closes (speed, text blur) and how it stretches and lights up with the finger"),
-            listOf(KEY_VMENU_SPEED, KEY_VMENU_BLUR, KEY_VMENU_DELAY, KEY_VMENU_ICON, KEY_VMENU_LABEL, KEY_VMENU_WEIGHT, KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
+            listOf(KEY_VMENU_SPEED, KEY_VMENU_NECK, KEY_VMENU_BLUR, KEY_VMENU_DELAY, KEY_VMENU_ICON, KEY_VMENU_LABEL, KEY_VMENU_WEIGHT, KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
         ),
         SettingsGroup(
             AppStrings.pick("Màu tab đang chọn", "Selected tab colour"),
@@ -2358,6 +2365,7 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_VMENU_LIGHT = "vmenu_light"
         const val KEY_VMENU_LIGHT_R = "vmenu_light_r"
         const val KEY_VMENU_SPEED = "vmenu_speed"
+        const val KEY_VMENU_NECK = "vmenu_neck"
         const val KEY_VMENU_BLUR = "vmenu_blur"
         const val KEY_VMENU_DELAY = "vmenu_delay"
         const val KEY_LEGACY_HEADER_DARKNESS = "legacy_header_darkness"
