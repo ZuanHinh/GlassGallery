@@ -1559,8 +1559,8 @@ class SettingsActivity : ComponentActivity() {
             KEY_VMENU_SPEED,
             AppStrings.pick("Tốc độ mở / đóng menu ba chấm", "Speed of the more menu opening and closing"),
             AppStrings.pick("tốc độ menu", "menu speed"),
-            AppStrings.pick("100% là đúng tốc độ trong video mẫu. Cao hơn thì nhanh hơn.", "100% is the speed of the recording it follows. Higher is faster."),
-            100, 25, 300, "%"
+            AppStrings.pick("100% là tốc độ video mẫu quay chậm 0.5x. 200% là tốc độ thật. Cao hơn thì nhanh hơn.", "100% is the speed of the 0.5x recording it follows. 200% is real time."),
+            200, 25, 400, "%"
         ),
         SettingSpec(
             KEY_VMENU_BLUR,
@@ -1573,8 +1573,8 @@ class SettingsActivity : ComponentActivity() {
             KEY_VMENU_DELAY,
             AppStrings.pick("Độ trễ trước khi menu bung ra", "Wait before the menu bursts out"),
             AppStrings.pick("trễ menu", "menu delay"),
-            AppStrings.pick("Thời gian nút ba chấm giữ dáng bị ấn trước khi giọt kính xuất hiện. Video mẫu khoảng 330 ms.", "How long the button stays pressed before the glass drop appears. The recording has about 330 ms."),
-            100, 0, 400, "ms"
+            AppStrings.pick("Thời gian nút ba chấm giữ dáng bị ấn trước khi giọt kính xuất hiện. Video mẫu (quay chậm 0.5x) khoảng 330 ms, tốc độ thật khoảng 165 ms.", "How long the button stays pressed before the glass drop appears. The recording has about 330 ms."),
+            50, 0, 400, "ms"
         ),
         SettingSpec(
             KEY_VMENU_ICON,

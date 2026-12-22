@@ -159,8 +159,8 @@ private const val VM_LIFT = 14f
 
 /** Frame 0 is the moment the drop shows up: a small drop below the button, then it bursts open into the menu and settles. */
 private val VM_OPEN = arrayOf(
-    vk(0f, 426f, 172f, 624f, 395f, 100f, 28f, 100f, 100f, 0.20f, 14f, 1.14f),
-    vk(1f, 426f, 172f, 624f, 395f, 100f, 28f, 100f, 100f, 0.22f, 14f, 1.14f),
+    vk(0f, 558f, 97f, 646f, 183f, 44f, 44f, 44f, 44f, 0.0f, 14f, 1.14f),
+    vk(1.5f, 426f, 172f, 624f, 395f, 100f, 28f, 100f, 100f, 0.22f, 14f, 1.14f),
     vk(3f, 271f, 203f, 639f, 614f, 165f, 100f, 200f, 165f, 0.40f, 12f, 1.14f),
     vk(4f, 236f, 198f, 641f, 663f, 160f, 100f, 190f, 160f, 0.50f, 11f, 1.14f),
     vk(6f, 205f, 184f, 643f, 695f, 135f, 95f, 165f, 135f, 0.58f, 10f, 1.13f),
@@ -284,7 +284,7 @@ internal fun ViewerMenu(
     val btnLift: Float
     when (phase) {
         2, 3, 5 -> {
-            btnAlpha = 1f - (tau.value / 0.6f).coerceIn(0f, 1f)
+            btnAlpha = 1f - (tau.value / 2.5f).coerceIn(0f, 1f)
             btnLift = 0f
         }
         4 -> {
