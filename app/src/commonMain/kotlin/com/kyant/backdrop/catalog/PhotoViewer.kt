@@ -900,7 +900,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var menuHover by remember(req) { mutableIntStateOf(-1) }
     var moreBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val menuDensity = LocalDensity.current.density
-    val moreAlpha by animateFloatAsState(if (menuOpen) 0f else 1f, tween(120))
+    val menuAnim = remember { ViewerMenuAnim() }
     val menuTouch = remember(req, DockSettings.viewerMenuBounce) { ViewerMenuTouch(scope, 1f - 0.8f * DockSettings.viewerMenuBounce / 100f) }
     val menuPick: (Int) -> Unit = { i ->
         req.menuAction(
@@ -1775,7 +1775,11 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 Modifier
                     .size(btn.dp)
                     .onGloballyPositioned { moreBounds = it.boundsInRoot() }
-                    .graphicsLayer { alpha = if (editing) 1f else moreAlpha }
+                    .graphicsLayer {
+                        // The button goes when the menu's drop appears and comes back when the drop is taken in
+                        alpha = if (editing) 1f else menuAnim.buttonAlpha
+                        translationY = if (editing) 0f else menuAnim.buttonShiftDp * menuDensity
+                    }
                     .pointerInput(editing) {
                         if (editing) return@pointerInput
                         awaitPointerEventScope {
@@ -1831,6 +1835,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             open = menuOpen,
             hover = menuHover,
             touch = menuTouch,
+            anim = menuAnim,
             onPick = menuPick,
             onDismiss = { menuOpen = false; menuHover = -1 }
         )

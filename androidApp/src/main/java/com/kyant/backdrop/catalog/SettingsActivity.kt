@@ -1556,6 +1556,27 @@ class SettingsActivity : ComponentActivity() {
             accentPhotosDefaults()[7], 0, 100, "%"
         ),
         SettingSpec(
+            KEY_VMENU_SPEED,
+            AppStrings.pick("Tốc độ mở / đóng menu ba chấm", "Speed of the more menu opening and closing"),
+            AppStrings.pick("tốc độ menu", "menu speed"),
+            AppStrings.pick("100% là đúng tốc độ trong video mẫu. Cao hơn thì nhanh hơn.", "100% is the speed of the recording it follows. Higher is faster."),
+            100, 25, 300, "%"
+        ),
+        SettingSpec(
+            KEY_VMENU_BLUR,
+            AppStrings.pick("Độ nhòe chữ khi menu mở / đóng", "Blur of the text while the menu opens and closes"),
+            AppStrings.pick("nhòe chữ menu", "menu text blur"),
+            AppStrings.pick("0 là chữ luôn nét. 100% là như video mẫu (chữ nhòe rồi nét dần). Cần Android 12 trở lên.", "0 keeps the text sharp. 100% is like the recording (blurred, then sharpening). Needs Android 12 or newer."),
+            100, 0, 300, "%"
+        ),
+        SettingSpec(
+            KEY_VMENU_DELAY,
+            AppStrings.pick("Độ trễ trước khi menu bung ra", "Wait before the menu bursts out"),
+            AppStrings.pick("trễ menu", "menu delay"),
+            AppStrings.pick("Thời gian nút ba chấm giữ dáng bị ấn trước khi giọt kính xuất hiện. Video mẫu khoảng 330 ms.", "How long the button stays pressed before the glass drop appears. The recording has about 330 ms."),
+            100, 0, 400, "ms"
+        ),
+        SettingSpec(
             KEY_VMENU_ICON,
             AppStrings.pick("Cỡ icon Sao chép / Nhân bản / Ẩn", "Size of the Copy / Duplicate / Hide icons"),
             AppStrings.pick("cỡ icon menu", "menu icon size"),
@@ -1852,8 +1873,8 @@ class SettingsActivity : ComponentActivity() {
         ),
         SettingsGroup(
             AppStrings.pick("Menu ba chấm (trình xem ảnh)", "More menu (photo viewer)"),
-            AppStrings.pick("Menu kéo giãn và sáng theo ngón tay: độ nảy, độ trượt, độ giãn, độ phóng, ánh sáng", "A menu that stretches and lights up with the finger: bounce, slide, stretch, grow, light"),
-            listOf(KEY_VMENU_ICON, KEY_VMENU_LABEL, KEY_VMENU_WEIGHT, KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
+            AppStrings.pick("Cách menu mở / đóng (tốc độ, độ nhòe chữ) và cách nó kéo giãn, sáng theo ngón tay", "How the menu opens and closes (speed, text blur) and how it stretches and lights up with the finger"),
+            listOf(KEY_VMENU_SPEED, KEY_VMENU_BLUR, KEY_VMENU_DELAY, KEY_VMENU_ICON, KEY_VMENU_LABEL, KEY_VMENU_WEIGHT, KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
         ),
         SettingsGroup(
             AppStrings.pick("Màu tab đang chọn", "Selected tab colour"),
@@ -2336,6 +2357,9 @@ class SettingsActivity : ComponentActivity() {
         const val KEY_VMENU_PRESS = "vmenu_press"
         const val KEY_VMENU_LIGHT = "vmenu_light"
         const val KEY_VMENU_LIGHT_R = "vmenu_light_r"
+        const val KEY_VMENU_SPEED = "vmenu_speed"
+        const val KEY_VMENU_BLUR = "vmenu_blur"
+        const val KEY_VMENU_DELAY = "vmenu_delay"
         const val KEY_LEGACY_HEADER_DARKNESS = "legacy_header_darkness"
         const val KEY_HAPTIC_STRENGTH = "haptic_strength"
         const val KEY_PILL_RADIUS = "pill_radius_dp"

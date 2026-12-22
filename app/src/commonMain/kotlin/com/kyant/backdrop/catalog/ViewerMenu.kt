@@ -1,7 +1,9 @@
 package com.kyant.backdrop.catalog
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -25,6 +27,7 @@ import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -33,21 +36,33 @@ import kotlin.math.tanh
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,8 +122,107 @@ fun viewerMenuIndexFor(px: Float, py: Float, right: Float, top: Float, density: 
     viewerMenuIndexAt((px - (right - VM_W * density)) / density, (py - top) / density)
 
 /**
- * The menu that grows out of the "more" button: three round actions on top, then two rows.
+ * What the "more" button does while the menu comes and goes: it is gone while the drop is out and
+ * comes back, a little high, when the drop is taken in. Read in the button's graphics layer.
+ */
+class ViewerMenuAnim {
+    var buttonAlpha by mutableFloatStateOf(1f)
+    var buttonShiftDp by mutableFloatStateOf(0f)
+    fun reset() {
+        buttonAlpha = 1f
+        buttonShiftDp = 0f
+    }
+}
+
+/**
+ * One moment of the recording this animation follows (30 frames a second): where the edges of the
+ * menu are, how round each corner is, and how its text looks. Lengths are in "reference pixels",
+ * where the round button is 88 wide, and the edges are given as in the recording: the button's
+ * top-right corner is at (646, 97) and the finished menu is (152, 97) to (646, 689).
+ */
+private class VmKey(
+    val f: Float,
+    val l: Float, val t: Float, val r: Float, val b: Float,
+    val rtl: Float, val rtr: Float, val rbr: Float, val rbl: Float,
+    val ca: Float, val cb: Float, val cs: Float, val cty: Float
+)
+
+private fun vk(
+    f: Float, l: Float, t: Float, r: Float, b: Float,
+    rtl: Float, rtr: Float, rbr: Float, rbl: Float,
+    ca: Float, cb: Float, cs: Float, cty: Float = 0f
+) = VmKey(f, l, t, r, b, rtl, rtr, rbr, rbl, ca, cb, cs, cty)
+
+private const val VM_OPEN_END = 31f
+private const val VM_CLOSE_END = 18f
+private const val VM_LIFT = 14f
+
+/** Frame 0 is the moment the drop shows up: a small drop below the button, then it bursts open into the menu and settles. */
+private val VM_OPEN = arrayOf(
+    vk(0f, 426f, 172f, 624f, 395f, 100f, 28f, 100f, 100f, 0.20f, 14f, 1.14f),
+    vk(1f, 426f, 172f, 624f, 395f, 100f, 28f, 100f, 100f, 0.22f, 14f, 1.14f),
+    vk(3f, 271f, 203f, 639f, 614f, 165f, 100f, 200f, 165f, 0.40f, 12f, 1.14f),
+    vk(4f, 236f, 198f, 641f, 663f, 160f, 100f, 190f, 160f, 0.50f, 11f, 1.14f),
+    vk(6f, 205f, 184f, 643f, 695f, 135f, 95f, 165f, 135f, 0.58f, 10f, 1.13f),
+    vk(8f, 164f, 150f, 645f, 720f, 100f, 80f, 115f, 100f, 0.75f, 6f, 1.145f),
+    vk(9.5f, 146f, 119f, 646f, 730f, 85f, 70f, 90f, 85f, 0.92f, 3.5f, 1.123f),
+    vk(11f, 140f, 112f, 647f, 720f, 72f, 64f, 68f, 72f, 1f, 1.2f, 1.082f),
+    vk(12f, 138f, 104f, 647f, 714f, 66f, 62f, 64f, 66f, 1f, 0.4f, 1.06f),
+    vk(13f, 137f, 98f, 647f, 710f, 62f, 60f, 62f, 62f, 1f, 0f, 1.046f),
+    vk(14f, 137f, 95f, 647f, 704f, 60f, 60f, 60f, 60f, 1f, 0f, 1.035f),
+    vk(15f, 140f, 92f, 647f, 702f, 60f, 60f, 60f, 60f, 1f, 0f, 1.028f),
+    vk(16f, 141f, 91f, 647f, 697f, 60f, 60f, 60f, 60f, 1f, 0f, 1.02f),
+    vk(17f, 144f, 91f, 647f, 695f, 60f, 60f, 60f, 60f, 1f, 0f, 1.014f),
+    vk(19f, 145f, 91f, 647f, 692f, 60f, 60f, 60f, 60f, 1f, 0f, 1.008f),
+    vk(20f, 147f, 92f, 647f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1.004f),
+    vk(22f, 149f, 93f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
+    vk(24f, 150f, 94f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
+    vk(26f, 151f, 95f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
+    vk(31f, 152f, 97f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f)
+)
+
+/** Frame 0 is the finished menu; it sinks, loses its text, turns into a drop, and the button takes the drop in. */
+private val VM_CLOSE = arrayOf(
+    vk(0f, 152f, 97f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f, 0f),
+    vk(1f, 159f, 121f, 646f, 706f, 62f, 62f, 62f, 62f, 0.80f, 1f, 1.01f, 20f),
+    vk(2f, 183f, 166f, 645f, 714f, 72f, 72f, 72f, 72f, 0.38f, 5f, 1.02f, 50f),
+    vk(3.5f, 251f, 203f, 641f, 659f, 112f, 112f, 112f, 112f, 0.10f, 8f, 1f, 55f),
+    vk(5f, 291f, 203f, 639f, 605f, 115f, 100f, 120f, 120f, 0.03f, 10f, 1f, 55f),
+    vk(6f, 331f, 198f, 633f, 548f, 115f, 95f, 120f, 120f, 0f, 10f, 1f, 55f),
+    vk(7f, 367f, 188f, 631f, 487f, 120f, 85f, 115f, 120f, 0f, 10f, 1f, 55f),
+    vk(8f, 403f, 172f, 629f, 430f, 115f, 45f, 105f, 115f, 0f, 10f, 1f, 55f),
+    vk(9f, 437f, 150f, 626f, 377f, 100f, 30f, 100f, 100f, 0f, 10f, 1f, 55f),
+    vk(10f, 466f, 160f, 626f, 332f, 80f, 40f, 80f, 80f, 0f, 10f, 1f, 55f),
+    vk(11f, 492f, 158f, 625f, 292f, 66f, 40f, 66f, 66f, 0f, 10f, 1f, 55f),
+    vk(12f, 512f, 157f, 624f, 259f, 55f, 40f, 55f, 55f, 0f, 10f, 1f, 55f),
+    vk(13f, 530f, 157f, 620f, 232f, 48f, 40f, 48f, 48f, 0f, 10f, 1f, 55f),
+    vk(14f, 548f, 140f, 632f, 212f, 48f, 44f, 48f, 48f, 0f, 10f, 1f, 55f),
+    vk(15f, 557f, 104f, 641f, 196f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f),
+    vk(16f, 558f, 90f, 645f, 184f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f),
+    vk(17f, 558f, 83f, 646f, 169f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f),
+    vk(18f, 558f, 83f, 646f, 169f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f)
+)
+
+private fun vmAt(keys: Array<VmKey>, f: Float): VmKey {
+    if (f <= keys.first().f) return keys.first()
+    if (f >= keys.last().f) return keys.last()
+    var i = 0
+    while (i < keys.size - 2 && f > keys[i + 1].f) i++
+    val a = keys[i]
+    val b = keys[i + 1]
+    val u = (f - a.f) / (b.f - a.f)
+    fun m(x: Float, y: Float) = x + (y - x) * u
+    return VmKey(
+        f, m(a.l, b.l), m(a.t, b.t), m(a.r, b.r), m(a.b, b.b),
+        m(a.rtl, b.rtl), m(a.rtr, b.rtr), m(a.rbr, b.rbr), m(a.rbl, b.rbl),
+        m(a.ca, b.ca), m(a.cb, b.cb), m(a.cs, b.cs), m(a.cty, b.cty)
+    )
+}
+
+/**
+ * The menu that comes out of the "more" button: three round actions on top, then two rows.
  * [anchorRight] / [anchorTop] / [anchorSize] are the button's top-right corner and size in px.
+ * The way it opens and closes follows a screen recording of the real thing, frame by frame.
  */
 @Composable
 internal fun ViewerMenu(
@@ -119,44 +233,122 @@ internal fun ViewerMenu(
     open: Boolean,
     hover: Int,
     touch: ViewerMenuTouch,
+    anim: ViewerMenuAnim,
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val p by animateFloatAsState(if (open) 1f else 0f, spring(dampingRatio = 0.82f, stiffness = 420f))
-    if (p <= 0.002f && !open) return
     val density = LocalDensity.current.density
+    val speed = (DockSettings.viewerMenuSpeedPercent / 100f).coerceIn(0.1f, 5f)
+    // 0 not shown · 1 finger is down, the button still shows · 2 the drop grows into the menu
+    // 3 open · 4 closing · 5 backing out of a half-open menu
+    var phase by remember { mutableIntStateOf(0) }
+    val tau = remember { Animatable(0f) }
+    val tauC = remember { Animatable(0f) }
+    val settle = remember { Animatable(0f) }
+    DisposableEffect(Unit) { onDispose { anim.reset() } }
+    LaunchedEffect(open) {
+        if (open) {
+            anim.reset()
+            phase = 1
+            delay(DockSettings.viewerMenuDelayMs.toLong().coerceAtLeast(0L))
+            tau.snapTo(0f)
+            tauC.snapTo(0f)
+            settle.snapTo(0f)
+            phase = 2
+            tau.animateTo(VM_OPEN_END, tween((VM_OPEN_END / 30f * 1000f / speed).toInt().coerceAtLeast(1), easing = LinearEasing))
+            phase = 3
+        } else {
+            when (phase) {
+                1 -> {
+                    phase = 0
+                }
+                2, 5 -> {
+                    phase = 5
+                    tau.animateTo(0f, tween((tau.value / 30f * 1000f / (speed * 1.6f)).toInt().coerceAtLeast(1), easing = LinearEasing))
+                    phase = 0
+                }
+                3 -> {
+                    phase = 4
+                    tauC.snapTo(0f)
+                    tauC.animateTo(VM_CLOSE_END, tween((VM_CLOSE_END / 30f * 1000f / speed).toInt().coerceAtLeast(1), easing = LinearEasing))
+                    settle.snapTo(-VM_LIFT)
+                    phase = 0
+                    settle.animateTo(0f, tween((450f / speed).toInt().coerceAtLeast(1), easing = CubicBezierEasing(0.15f, 0.7f, 0.2f, 1f)))
+                }
+            }
+        }
+    }
+
+    // The button: gone the moment the drop shows up; back (a little high) as the drop is taken in
+    val btnAlpha: Float
+    val btnLift: Float
+    when (phase) {
+        2, 3, 5 -> {
+            btnAlpha = 1f - (tau.value / 0.6f).coerceIn(0f, 1f)
+            btnLift = 0f
+        }
+        4 -> {
+            btnAlpha = ((tauC.value - 8f) / 5f).coerceIn(0f, 1f)
+            btnLift = -VM_LIFT * ((tauC.value - 8f) / 2f).coerceIn(0f, 1f)
+        }
+        else -> {
+            btnAlpha = 1f
+            btnLift = settle.value
+        }
+    }
+    val kDp = anchorSize / density / 88f
+    SideEffect {
+        anim.buttonAlpha = btnAlpha
+        anim.buttonShiftDp = btnLift * kDp
+    }
+    if (phase <= 1) return
+
     val dark = isSystemInDarkTheme()
     val fg = if (dark) Color.White else Color.Black
     val veil = !isRuntimeShaderSupported()
     val gray = (if (dark) DockSettings.holdMenuDarkGray else DockSettings.holdMenuLightGray) / 100f
     val surface = Color(gray, gray, gray, if (veil) 0.8f else 0.5f)
-    val btnDp = anchorSize / density
-    // Two steps: the button swells into a round drop that drifts towards the middle of the menu,
-    // then the drop stretches into the menu (closing runs the same way backwards)
-    val pc = p.coerceIn(0f, 1.1f)
-    val drop = 140f
-    val wDp: Float
-    val hDp: Float
-    val radius: Float
-    if (pc < 0.5f) {
-        val a = pc / 0.5f
-        wDp = btnDp + (drop - btnDp) * a
-        hDp = wDp
-        radius = wDp / 2f
+
+    // Where the edges are now. Left and bottom travel between the drop (or the button) and the
+    // finished menu; top and right stay tied to the button's top-right corner.
+    val kPx = anchorSize / 88f
+    val finalLeft = anchorRight - VM_W * density
+    val finalBottom = anchorTop + VM_H * density
+    val s: VmKey
+    val left: Float
+    val top: Float
+    val right: Float
+    val bottom: Float
+    if (phase == 4) {
+        s = vmAt(VM_CLOSE, tauC.value)
+        val btnLeft = anchorRight - anchorSize
+        val btnBottom = anchorTop + anchorSize - VM_LIFT * kPx
+        left = finalLeft + (s.l - 152f) / (558f - 152f) * (btnLeft - finalLeft)
+        bottom = finalBottom + (689f - s.b) / (689f - 169f) * (btnBottom - finalBottom)
     } else {
-        val b = (pc - 0.5f) / 0.5f
-        wDp = drop + (VM_W - drop) * b
-        hDp = drop + (VM_H - drop) * b
-        radius = minOf(drop / 2f + (30f - drop / 2f) * b.coerceIn(0f, 1f), minOf(wDp, hDp) / 2f)
+        s = vmAt(VM_OPEN, if (phase == 3) VM_OPEN_END else tau.value)
+        val blobLeft = anchorRight + (426f - 646f) * kPx
+        val blobBottom = anchorTop + (395f - 97f) * kPx
+        left = blobLeft + (426f - s.l) / (426f - 152f) * (finalLeft - blobLeft)
+        bottom = blobBottom + (s.b - 395f) / (689f - 395f) * (finalBottom - blobBottom)
     }
-    val cx0 = anchorRight - anchorSize / 2f
-    val cy0 = anchorTop + anchorSize / 2f
-    val cx1 = anchorRight - VM_W * density / 2f
-    val cy1 = anchorTop + VM_H * density / 2f
-    val boxLeft = cx0 + (cx1 - cx0) * pc - wDp * density / 2f
-    val boxTop = cy0 + (cy1 - cy0) * pc - hDp * density / 2f
-    touch.origin[0] = boxLeft
-    touch.origin[1] = boxTop
+    top = anchorTop + (s.t - 97f) * kPx
+    right = anchorRight + (s.r - 646f) * kPx
+    val w = (right - left).coerceAtLeast(2f)
+    val h = (bottom - top).coerceAtLeast(2f)
+    val rs = 30f * density / 60f
+    val shape = RoundedCornerShape(
+        topStart = s.rtl * rs, topEnd = s.rtr * rs, bottomEnd = s.rbr * rs, bottomStart = s.rbl * rs
+    )
+    touch.origin[0] = left
+    touch.origin[1] = top
+    val glassAlpha = if (phase == 4) 1f - ((tauC.value - 15f) / 3f).coerceIn(0f, 1f) else 1f
+    // At first the glass is lighter, then it darkens to its resting colour (dark theme)
+    val boost = if (dark && phase != 4) 0.12f * (1f - (tau.value / 13f).coerceIn(0f, 1f)) else 0f
+    val blurPx = s.cb * kPx * (DockSettings.viewerMenuBlurPercent / 100f)
+    val contentAlpha = s.ca
+    val contentStretch = s.cs
+    val contentSlide = s.cty * kPx
 
     Box(
         Modifier
@@ -190,11 +382,12 @@ internal fun ViewerMenu(
     ) {
         Box(
             Modifier
-                .offset { IntOffset(boxLeft.roundToInt(), boxTop.roundToInt()) }
-                .size(wDp.dp, hDp.dp)
+                .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+                .size((w / density).dp, (h / density).dp)
+                .then(if (glassAlpha < 0.999f) Modifier.graphicsLayer { alpha = glassAlpha } else Modifier)
                 .drawBackdrop(
                     backdrop = backdrop,
-                    shape = { RoundedCornerShape(radius.dp) },
+                    shape = { shape },
                     effects = {
                         vibrancy()
                         blur(DockSettings.holdMenuBlurDp.dp.toPx())
@@ -226,29 +419,45 @@ internal fun ViewerMenu(
                             if (!dark) drawRect(glassLightTint())
                             drawRect(surface)
                         }
+                        if (boost > 0.003f) drawRect(Color.White.copy(alpha = boost))
                     }
                 )
                 .then(touch.hl.modifier)
-                .clip(RoundedCornerShape(radius.dp))
+                .clip(shape)
         ) {
-            Column(
-                Modifier
-                    .requiredSize(VM_W.dp, VM_H.dp)
-                    .align(Alignment.Center)
-                    .graphicsLayer { alpha = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f) }
-                    .padding(vertical = VM_PAD.dp)
-            ) {
-                Row(Modifier.fillMaxWidth().height(VM_TOP_ROW.dp).padding(horizontal = 6.dp)) {
-                    TopCell(MenuCopyFillIcon, AppStrings.pick("Sao chép", "Copy"), fg, hover == VMENU_COPY, Modifier.weight(1f))
-                    TopCell(MenuDuplicateFillIcon, AppStrings.pick("Nhân bản", "Duplicate"), fg, hover == VMENU_DUPLICATE, Modifier.weight(1f))
-                    TopCell(MenuHideFillIcon, AppStrings.pick("Ẩn", "Hide"), fg, hover == VMENU_HIDE, Modifier.weight(1f))
+            // The text stays where it will be in the finished menu; the growing glass uncovers it
+            Box(
+                Modifier.layout { m, c ->
+                    val p = m.measure(Constraints.fixed((VM_W * density).roundToInt(), (VM_H * density).roundToInt()))
+                    layout(c.maxWidth, c.maxHeight) {
+                        p.place((finalLeft - left).roundToInt(), (anchorTop - top).roundToInt())
+                    }
                 }
-                Box(
-                    Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = 22.dp),
-                    contentAlignment = Alignment.Center
-                ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.18f))) }
-                MenuRow(MenuAddIcon, AppStrings.pick("Thêm vào", "Add to"), fg, hover == VMENU_ADD)
-                MenuRow(ViewerInfoIcon, AppStrings.pick("Điều chỉnh thông tin", "Adjust information"), fg, hover == VMENU_ADJUST)
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = contentAlpha
+                            scaleY = contentStretch
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                            translationY = contentSlide
+                            renderEffect = if (blurPx > 0.5f) BlurEffect(blurPx, blurPx, TileMode.Decal) else null
+                        }
+                        .padding(vertical = VM_PAD.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().height(VM_TOP_ROW.dp).padding(horizontal = 6.dp)) {
+                        TopCell(MenuCopyFillIcon, AppStrings.pick("Sao chép", "Copy"), fg, hover == VMENU_COPY, Modifier.weight(1f))
+                        TopCell(MenuDuplicateFillIcon, AppStrings.pick("Nhân bản", "Duplicate"), fg, hover == VMENU_DUPLICATE, Modifier.weight(1f))
+                        TopCell(MenuHideFillIcon, AppStrings.pick("Ẩn", "Hide"), fg, hover == VMENU_HIDE, Modifier.weight(1f))
+                    }
+                    Box(
+                        Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = 22.dp),
+                        contentAlignment = Alignment.Center
+                    ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.18f))) }
+                    MenuRow(MenuAddIcon, AppStrings.pick("Thêm vào", "Add to"), fg, hover == VMENU_ADD)
+                    MenuRow(ViewerInfoIcon, AppStrings.pick("Điều chỉnh thông tin", "Adjust information"), fg, hover == VMENU_ADJUST)
+                }
             }
         }
     }
