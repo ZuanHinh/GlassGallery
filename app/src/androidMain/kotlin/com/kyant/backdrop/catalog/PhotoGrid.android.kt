@@ -3062,6 +3062,16 @@ private fun holdAction(context: Context, photo: Photo, action: Int) {
 internal fun viewerMenuAction(context: Context, photo: Photo, action: Int) {
     when (action) {
         HOLD_COPY -> holdAction(context, photo, HOLD_COPY)
+        HOLD_SAVE_VIDEO -> kotlinx.coroutines.MainScope().launch {
+            val folder = withContext(Dispatchers.IO) { saveMotionAsVideo(context, photo) }
+            if (folder != null) PhotoLibraryState.refreshTick++
+            android.widget.Toast.makeText(
+                context,
+                if (folder != null) AppStrings.pick("Đã lưu video vào $folder", "Video saved to $folder")
+                else AppStrings.pick("Không lưu được video", "Could not save the video"),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
         HOLD_DUPLICATE -> kotlinx.coroutines.MainScope().launch {
             val ok = withContext(Dispatchers.IO) { duplicateMedia(context, photo) }
             if (ok) PhotoLibraryState.refreshTick++
@@ -3074,6 +3084,61 @@ internal fun viewerMenuAction(context: Context, photo: Photo, action: Int) {
     }
 }
 
+
+/**
+ * Writes the moving part of a Live / Motion Photo as a video of its own, next to the picture when
+ * the folder may hold videos. Returns the folder, or null when it could not be done.
+ */
+private fun saveMotionAsVideo(context: Context, photo: Photo): String? {
+    return try {
+        val cr = context.contentResolver
+        // iPhone: the clip is a file of its own; others: it sits at the end of the picture's file
+        val live = LivePhotos.videoFor(photo)
+        val source = live?.uri ?: MotionPhotos.extract(context, photo)?.let { android.net.Uri.fromFile(it) } ?: return null
+        var name: String? = null
+        var taken = 0L
+        var rel: String? = null
+        val proj = if (Build.VERSION.SDK_INT >= 29) arrayOf("_display_name", "datetaken", "relative_path")
+        else arrayOf("_display_name", "datetaken")
+        cr.query(photo.uri, proj, null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                name = c.getString(0)
+                taken = c.getLong(1)
+                if (Build.VERSION.SDK_INT >= 29) rel = c.getString(2)
+            }
+        }
+        val mime = live?.let { cr.getType(it.uri) } ?: "video/mp4"
+        val ext = if (mime == "video/quicktime") "mov" else "mp4"
+        // Not the picture's own name: a video with the same name would be taken for its Live clip
+        val fileName = (name ?: "video").substringBeforeLast('.') + "_video." + ext
+        val folder = rel?.takeIf { it.startsWith("DCIM/") || it.startsWith("Pictures/") || it.startsWith("Movies/") } ?: "Movies/"
+        val values = android.content.ContentValues().apply {
+            put("_display_name", fileName)
+            put("mime_type", mime)
+            if (taken > 0) put("datetaken", taken)
+            if (Build.VERSION.SDK_INT >= 29) {
+                put("relative_path", folder)
+                put("is_pending", 1)
+            }
+        }
+        val dest = cr.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+        var ok = false
+        try {
+            cr.openInputStream(source)?.use { i -> cr.openOutputStream(dest)?.use { o -> i.copyTo(o); ok = true } }
+        } finally {
+            if (!ok) cr.delete(dest, null, null)
+        }
+        if (!ok) return null
+        if (Build.VERSION.SDK_INT >= 29) {
+            cr.update(dest, android.content.ContentValues().apply { put("is_pending", 0) }, null, null)
+            folder.trimEnd('/')
+        } else {
+            "Movies"
+        }
+    } catch (_: Throwable) {
+        null
+    }
+}
 
 /** Makes an exact copy of the photo or video next to the original, named Copy_<old name>. */
 private fun duplicateMedia(context: Context, photo: Photo): Boolean {

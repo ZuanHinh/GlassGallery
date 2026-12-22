@@ -227,7 +227,7 @@ class ViewerRequest(
     val ocr: suspend (Int, Long) -> List<OcrWord>? = { _, _ -> null },
     /** Puts text on the clipboard. */
     val copyText: (String) -> Unit = {},
-    /** An entry of the "more" menu for photo i: HOLD_COPY, HOLD_DUPLICATE, HOLD_HIDE or HOLD_ADD. */
+    /** An entry of the "more" menu for photo i: HOLD_COPY, HOLD_DUPLICATE, HOLD_HIDE, HOLD_ADD or HOLD_SAVE_VIDEO. */
     val menuAction: (Int, Int) -> Unit = { _, _ -> }
 )
 
@@ -909,6 +909,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 VMENU_COPY -> HOLD_COPY
                 VMENU_DUPLICATE -> HOLD_DUPLICATE
                 VMENU_HIDE -> HOLD_HIDE
+                VMENU_SAVE_VIDEO -> HOLD_SAVE_VIDEO
                 else -> HOLD_ADD
             }
         )
@@ -1800,11 +1801,14 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     val pos = b0.topLeft + ch.position
                                     menuTouch.move(pos)
                                     if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
-                                    menuHover = if (moved) viewerMenuIndexFor(pos.x, pos.y, b0.right, b0.top, menuDensity) else -1
+                                    val isMotion = req.item(index).isMotion
+                                    menuHover = if (moved) viewerMenuIndexFor(pos.x, pos.y, b0.right, b0.top, menuDensity, isMotion) else -1
+                                    // The drag belongs to the menu: nothing under it may swipe or close it
+                                    if (moved) ch.consume()
                                     if (!ch.pressed) {
                                         val h = menuHover
                                         if (moved && h >= 0) menuPick(h)
-                                        else if (moved) menuOpen = false
+                                        else if (moved && !viewerMenuContains(pos.x, pos.y, b0.right, b0.top, menuDensity, isMotion)) menuOpen = false
                                         menuHover = -1
                                         break
                                     }
@@ -1838,6 +1842,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             hover = menuHover,
             touch = menuTouch,
             anim = menuAnim,
+            motion = curItem.isMotion,
+            onHover = { menuHover = it },
             onPick = menuPick,
             onDismiss = { menuOpen = false; menuHover = -1 }
         )

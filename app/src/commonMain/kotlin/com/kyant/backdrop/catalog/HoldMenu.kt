@@ -59,6 +59,8 @@ const val HOLD_DUPLICATE = 3
 const val HOLD_HIDE = 4
 const val HOLD_ADD = 5
 const val HOLD_DELETE = 6
+/** Only in the viewer's "more" menu, for Live / Motion Photos. */
+const val HOLD_SAVE_VIDEO = 7
 
 /** Top (dp, inside the menu) of an entry's row. */
 fun holdMenuRowTopDp(i: Int): Float = 6f + i * HOLD_ROW_DP + (if (i >= HOLD_DELETE) HOLD_DIVIDER_DP else 0)

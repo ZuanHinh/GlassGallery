@@ -89,7 +89,15 @@ private fun RuntimeShader.setGoo(outline: GooOutline, origin: Float, height: Flo
 
 /** The shader for [gooWarpEffect], or null on phones that cannot run it. */
 fun createGooShader(): RuntimeShader? =
-    if (isRuntimeShaderSupported()) runCatching { RuntimeShader(GooLensShaderString) }.getOrNull() else null
+    if (isRuntimeShaderSupported()) {
+        runCatching { RuntimeShader(GooLensShaderString) }
+            .onFailure { gooShaderError = it.message ?: it.toString() }
+            .getOrNull()
+    } else null
+
+/** Why [createGooShader] last failed, for showing on screen. */
+var gooShaderError: String = ""
+    private set
 
 /** Bends whatever a layer draws near the rim of [outline], as if seen through the edge of the glass. */
 fun gooWarpEffect(shader: RuntimeShader, outline: GooOutline, height: Float, amount: Float): RenderEffect {

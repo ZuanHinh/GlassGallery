@@ -619,3 +619,22 @@ internal val MenuHideFillIcon: ImageVector by lazy {
         )
     }.build()
 }
+
+/** A video camera in outline, for "save as video". */
+internal val MenuVideoIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "MenuVideoIcon",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        addPath(
+            pathData = addPathNodes("M4.5 6H13.5Q16 6 16 8.5V15.5Q16 18 13.5 18H4.5Q2 18 2 15.5V8.5Q2 6 4.5 6ZM16 10.5L22 7V17L16 13.5"),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.7f,
+            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round,
+            strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+    }.build()
+}
