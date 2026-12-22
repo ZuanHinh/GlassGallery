@@ -5,7 +5,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -486,12 +486,37 @@ internal fun ViewerMenu(
 
     Box(
         Modifier
+            // Above the bottom bar and the other buttons, so a touch on them closes the menu too
+            .zIndex(10f)
             .fillMaxSize()
             .then(
-                if (open) Modifier.pointerInput(Unit) {
-                    detectTapGestures { off ->
-                        val i = viewerMenuIndexFor(off.x, off.y, anchorRight, anchorTop, density)
-                        if (i >= 0) onPick(i) else onDismiss()
+                // While the menu is open this covers the whole screen. A finger that goes down outside
+                // closes it, however much that finger moves and whatever lies under it.
+                if (open) Modifier.pointerInput(anchorRight, anchorTop) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val d = awaitFirstDown(requireUnconsumed = false)
+                            val menuLeft = anchorRight - VM_W * density
+                            val menuBottom = anchorTop + VM_H * density
+                            fun inside(p: Offset) = p.x in menuLeft..anchorRight && p.y in anchorTop..menuBottom
+                            val startedInside = inside(d.position)
+                            d.consume()
+                            var last = d.position
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                for (ch in ev.changes) {
+                                    if (ch.id == d.id) last = ch.position
+                                    ch.consume()
+                                }
+                                if (ev.changes.none { it.pressed }) break
+                            }
+                            if (!startedInside) {
+                                onDismiss()
+                            } else if (inside(last)) {
+                                val i = viewerMenuIndexFor(last.x, last.y, anchorRight, anchorTop, density)
+                                if (i >= 0) onPick(i)
+                            }
+                        }
                     }
                 } else Modifier
             )
