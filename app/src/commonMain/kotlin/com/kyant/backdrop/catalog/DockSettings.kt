@@ -410,7 +410,7 @@ object DockSettings {
     /** How blurred the text is while the menu opens and closes (100 = as in the recording). */
     var viewerMenuBlurPercent by mutableFloatStateOf(100f)
     /** How long the button shows its pressed look before the menu starts to come out. */
-    var viewerMenuDelayMs by mutableFloatStateOf(50f)
+    var viewerMenuDelayMs by mutableFloatStateOf(120f)
     var viewerMenuNeckPercent by mutableFloatStateOf(100f)
 
     /** Extra height (dp) above the top of the dock where photos cannot be touched. 0 = from the top of the dock down. */

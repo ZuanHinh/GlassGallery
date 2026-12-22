@@ -76,6 +76,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.GooOutline
+import com.kyant.backdrop.effects.createGooShader
+import com.kyant.backdrop.effects.gooLens
+import com.kyant.backdrop.effects.gooWarpEffect
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
@@ -136,7 +140,9 @@ fun viewerMenuIndexFor(px: Float, py: Float, right: Float, top: Float, density: 
 class ViewerMenuAnim {
     var buttonAlpha by mutableFloatStateOf(1f)
     var buttonShiftDp by mutableFloatStateOf(0f)
+    var buttonScale by mutableFloatStateOf(1f)
     fun reset() {
+        buttonScale = 1f
         buttonAlpha = 1f
         buttonShiftDp = 0f
     }
@@ -167,8 +173,8 @@ private const val VM_LIFT = 14f
 
 /** Frame 0 is the moment the drop shows up: a small drop below the button, then it bursts open into the menu and settles. */
 private val VM_OPEN = arrayOf(
-    vk(0f, 558f, 97f, 646f, 183f, 44f, 44f, 44f, 44f, 0.0f, 14f, 1.14f),
-    vk(1.5f, 426f, 192f, 618f, 402f, 100f, 28f, 100f, 100f, 0.22f, 14f, 1.14f),
+    vk(0f, 500f, 120f, 640f, 300f, 70f, 40f, 70f, 70f, 0.0f, 14f, 1.14f),
+    vk(1.5f, 426f, 172f, 624f, 395f, 100f, 28f, 100f, 100f, 0.22f, 14f, 1.14f),
     vk(3f, 271f, 203f, 639f, 614f, 165f, 100f, 200f, 165f, 0.40f, 12f, 1.14f),
     vk(4f, 236f, 198f, 641f, 663f, 160f, 100f, 190f, 160f, 0.50f, 11f, 1.14f),
     vk(6f, 205f, 184f, 643f, 695f, 135f, 95f, 165f, 135f, 0.58f, 10f, 1.13f),
@@ -345,12 +351,17 @@ internal fun ViewerMenu(
     val tau = remember { Animatable(0f) }
     val tauC = remember { Animatable(0f) }
     val settle = remember { Animatable(0f) }
+    // The button swells under the finger before the drop leaves it
+    val press = remember { Animatable(0f) }
+    val contentShader = remember { createGooShader() }
     DisposableEffect(Unit) { onDispose { anim.reset() } }
     LaunchedEffect(open) {
         if (open) {
             anim.reset()
             phase = 1
-            delay(DockSettings.viewerMenuDelayMs.toLong().coerceAtLeast(0L))
+            press.snapTo(0f)
+            val wait = DockSettings.viewerMenuDelayMs.toInt().coerceAtLeast(0)
+            if (wait > 0) press.animateTo(1f, tween(wait, easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)))
             tau.snapTo(0f)
             tauC.snapTo(0f)
             settle.snapTo(0f)
@@ -384,11 +395,11 @@ internal fun ViewerMenu(
     val btnLift: Float
     when (phase) {
         2, 3, 5 -> {
-            btnAlpha = 1f - (tau.value / 2.5f).coerceIn(0f, 1f)
+            btnAlpha = 0f
             btnLift = 0f
         }
         4 -> {
-            btnAlpha = ((tauC.value - 7f) / 6f).coerceIn(0f, 1f)
+            btnAlpha = ((tauC.value - 15f) / 3f).coerceIn(0f, 1f)
             btnLift = -VM_LIFT * ((tauC.value - 8f) / 2f).coerceIn(0f, 1f)
         }
         else -> {
@@ -396,8 +407,10 @@ internal fun ViewerMenu(
             btnLift = settle.value
         }
     }
+    val btnScale = if (phase == 1) 1f + 0.12f * press.value else 1f
     val kDp = anchorSize / density / 88f
     SideEffect {
+        anim.buttonScale = btnScale
         anim.buttonAlpha = btnAlpha
         anim.buttonShiftDp = btnLift * kDp
     }
@@ -436,18 +449,33 @@ internal fun ViewerMenu(
     right = anchorRight + (s.r - 646f) * kPx
     val rs = 30f * density / 60f
 
-    // The neck: while the drop leaves the button (and when it comes back) the button's circle and
-    // the menu are melted into one outline, so a waist of glass joins them until it pulls apart.
-    val near = when (phase) {
-        4 -> ((tauC.value - 2.5f) / 3f).coerceIn(0f, 1f)
-        3 -> 0f
-        else -> 1f - ((tau.value - 5f) / 4f).coerceIn(0f, 1f)
+    // The joined outline: the drop is pulled out of the button (a neck of glass), keeps a little
+    // point towards it while it grows, and on the way back reaches the button again.
+    fun ramp(x: Float) = x.coerceIn(0f, 1f)
+    val toTip: Float
+    val hold: Float
+    when (phase) {
+        4 -> {
+            toTip = 1f - ramp((tauC.value - 6f) / 3f)
+            hold = ramp((tauC.value - 2f) / 3f) * (1f - ramp((tauC.value - 13f) / 3f))
+        }
+        3 -> {
+            toTip = 1f
+            hold = 0f
+        }
+        else -> {
+            toTip = ramp((tau.value - 0.5f) / 2.5f)
+            hold = 1f - ramp((tau.value - 7f) / 6f)
+        }
     }
-    val neckK = 80f * kPx * near * (DockSettings.viewerMenuNeckPercent / 100f)
+    val buttonX = anchorRight - anchorSize / 2f
+    val buttonY = anchorTop + anchorSize / 2f - (if (phase == 4) VM_LIFT * kPx else 0f)
+    val buttonR = anchorSize / 2f * (if (phase == 4) 1f else 1.1f)
+    val circleX = lerp(buttonX, right - 0.2f * (right - left), toTip)
+    val circleY = lerp(buttonY, top + 6f * kPx, toTip)
+    val circleR = lerp(buttonR, 11f * kPx * hold, toTip)
+    val neckK = lerp(55f, 42f, toTip) * kPx * hold * (DockSettings.viewerMenuNeckPercent / 100f)
     val gooey = neckK > 1f
-    val circleX = anchorRight - anchorSize / 2f
-    val circleY = anchorTop + anchorSize / 2f - (if (phase == 4) VM_LIFT * kPx else 0f)
-    val circleR = anchorSize / 2f * (0.4f + 0.6f * near)
     // The node covers the menu, and the button too while they are joined
     val margin = if (gooey) 12f * kPx else 0f
     val nodeLeft = if (gooey) minOf(left, circleX - circleR) - margin else left
@@ -456,17 +484,24 @@ internal fun ViewerMenu(
     val nodeBottom = if (gooey) maxOf(bottom, circleY + circleR) + margin else bottom
     val w = (nodeRight - nodeLeft).coerceAtLeast(2f)
     val h = (nodeBottom - nodeTop).coerceAtLeast(2f)
+    val outline = GooOutline(
+        left - nodeLeft, top - nodeTop, right - nodeLeft, bottom - nodeTop,
+        s.rtl * rs, s.rtr * rs, s.rbr * rs, s.rbl * rs,
+        circleX - nodeLeft, circleY - nodeTop, circleR,
+        if (gooey) neckK else 0f
+    )
     val shape: Shape = if (gooey) {
         PathShape(
             contourPath(w, h, (anchorSize / 16f).coerceAtLeast(4f)) { x, y ->
-                val px = x + nodeLeft
-                val py = y + nodeTop
-                val menu = boxDistance(px, py, left, top, right, bottom, s.rtl * rs, s.rtr * rs, s.rbr * rs, s.rbl * rs)
-                val cx = px - circleX
-                val cy = py - circleY
-                val button = sqrt(cx * cx + cy * cy) - circleR
-                val m = maxOf(neckK - abs(menu - button), 0f) / neckK
-                minOf(menu, button) - m * m * neckK / 4f
+                val menu = boxDistance(
+                    x, y, outline.left, outline.top, outline.right, outline.bottom,
+                    outline.topLeft, outline.topRight, outline.bottomRight, outline.bottomLeft
+                )
+                val cx = x - outline.circleX
+                val cy = y - outline.circleY
+                val other = sqrt(cx * cx + cy * cy) - outline.circleRadius
+                val m = maxOf(neckK - abs(menu - other), 0f) / neckK
+                minOf(menu, other) - m * m * neckK / 4f
             }
         )
     } else {
@@ -474,15 +509,31 @@ internal fun ViewerMenu(
             topStart = s.rtl * rs, topEnd = s.rtr * rs, bottomEnd = s.rbr * rs, bottomStart = s.rbl * rs
         )
     }
+    // While it moves the rim bends light (and the text) much more than when it rests
+    val moving = when (phase) {
+        4 -> ramp(tauC.value / 2f)
+        3 -> 0f
+        else -> 1f - ramp((tau.value - 9f) / 12f)
+    }
+    val refract = DockSettings.holdMenuRefractPercent / 100f
+    val dots = when (phase) {
+        4 -> ramp((tauC.value - 8f) / 3f) * (1f - ramp((tauC.value - 15f) / 3f))
+        3 -> 0f
+        else -> 1f - ramp(tau.value / 2.5f)
+    }
     touch.origin[0] = nodeLeft
     touch.origin[1] = nodeTop
     val glassAlpha = if (phase == 4) 1f - ((tauC.value - 15f) / 3f).coerceIn(0f, 1f) else 1f
     // At first the glass is lighter, then it darkens to its resting colour (dark theme)
-    val boost = if (dark && phase != 4) 0.12f * (1f - (tau.value / 13f).coerceIn(0f, 1f)) else 0f
+    val boost = if (dark && phase != 4) 0.04f * (1f - (tau.value / 13f).coerceIn(0f, 1f)) else 0f
     val blurPx = s.cb * kPx * (DockSettings.viewerMenuBlurPercent / 100f)
     val contentAlpha = s.ca
     val contentStretch = s.cs
-    val contentSlide = s.cty * kPx
+    // The text shrinks and grows with the glass, staying centred under its top edge
+    val contentScale = (0.35f + 0.65f * (((right - left) / (VM_W * density) + (bottom - top) / (VM_H * density)) / 2f))
+        .coerceAtMost(1.03f)
+    val contentShiftX = if (phase == 3) 0f else (left + right) / 2f - (finalLeft + VM_W * density / 2f)
+    val contentShiftY = if (phase == 3) 0f else top - anchorTop
 
     Box(
         Modifier
@@ -550,9 +601,10 @@ internal fun ViewerMenu(
                     effects = {
                         vibrancy()
                         blur(DockSettings.holdMenuBlurDp.dp.toPx())
-                        // The bending of light only knows rounded boxes, not the joined outline
-                        if (!gooey) {
-                            lens(10.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f, 20.dp.toPx() * DockSettings.holdMenuRefractPercent / 100f)
+                        if (moving > 0f || gooey) {
+                            gooLens(outline, (10f + 12f * moving).dp.toPx() * refract, (20f + 16f * moving).dp.toPx() * refract)
+                        } else {
+                            lens(10.dp.toPx() * refract, 20.dp.toPx() * refract)
                         }
                     },
                     highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f) },
@@ -589,7 +641,14 @@ internal fun ViewerMenu(
         ) {
             // The text stays where it will be in the finished menu; the growing glass uncovers it
             Box(
-                Modifier.layout { m, c ->
+                Modifier
+                    .graphicsLayer {
+                        val bend = 26.dp.toPx() * moving * refract
+                        renderEffect = if (contentShader != null && bend > 0.5f) {
+                            gooWarpEffect(contentShader, outline, 22.dp.toPx(), bend)
+                        } else null
+                    }
+                    .layout { m, c ->
                     val p = m.measure(Constraints.fixed((VM_W * density).roundToInt(), (VM_H * density).roundToInt()))
                     layout(c.maxWidth, c.maxHeight) {
                         p.place((finalLeft - nodeLeft).roundToInt(), (anchorTop - nodeTop).roundToInt())
@@ -601,9 +660,11 @@ internal fun ViewerMenu(
                         .fillMaxSize()
                         .graphicsLayer {
                             alpha = contentAlpha
-                            scaleY = contentStretch
+                            scaleX = contentScale
+                            scaleY = contentScale * contentStretch
                             transformOrigin = TransformOrigin(0.5f, 0f)
-                            translationY = contentSlide
+                            translationX = contentShiftX
+                            translationY = contentShiftY
                             renderEffect = if (blurPx > 0.5f) BlurEffect(blurPx, blurPx, TileMode.Decal) else null
                         }
                         .padding(vertical = VM_PAD.dp)
@@ -621,6 +682,23 @@ internal fun ViewerMenu(
                     MenuRow(ViewerInfoIcon, AppStrings.pick("Điều chỉnh thông tin", "Adjust information"), fg, hover == VMENU_ADJUST)
                 }
             }
+        }
+        if (dots > 0.01f) {
+            val icon = DockSettings.viewerIconMore
+            Box(
+                Modifier
+                    .offset {
+                        IntOffset(
+                            (buttonX - icon * density / 2f).roundToInt(),
+                            (buttonY - icon * density / 2f).roundToInt()
+                        )
+                    }
+                    .size(icon.dp)
+                    .paint(
+                        rememberVectorPainter(EllipsisIcon), colorFilter = ColorFilter.tint(fg), alpha = dots,
+                        contentScale = ContentScale.Fit
+                    )
+            )
         }
     }
 }

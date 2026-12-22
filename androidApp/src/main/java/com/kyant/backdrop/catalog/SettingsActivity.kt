@@ -1574,7 +1574,7 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Độ trễ trước khi menu bung ra", "Wait before the menu bursts out"),
             AppStrings.pick("trễ menu", "menu delay"),
             AppStrings.pick("Thời gian nút ba chấm giữ dáng bị ấn trước khi giọt kính xuất hiện. Video mẫu (quay chậm 0.5x) khoảng 330 ms, tốc độ thật khoảng 165 ms.", "How long the button stays pressed before the glass drop appears. The recording has about 330 ms."),
-            50, 0, 400, "ms"
+            120, 0, 400, "ms"
         ),
         SettingSpec(
             KEY_VMENU_NECK,

@@ -445,7 +445,7 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerMenuLightRadiusPercent = prefs.getInt(SettingsActivity.KEY_VMENU_LIGHT_R, 150).toFloat()
         DockSettings.viewerMenuSpeedPercent = prefs.getInt(SettingsActivity.KEY_VMENU_SPEED, 200).toFloat()
         DockSettings.viewerMenuBlurPercent = prefs.getInt(SettingsActivity.KEY_VMENU_BLUR, 100).toFloat()
-        DockSettings.viewerMenuDelayMs = prefs.getInt(SettingsActivity.KEY_VMENU_DELAY, 50).toFloat()
+        DockSettings.viewerMenuDelayMs = prefs.getInt(SettingsActivity.KEY_VMENU_DELAY, 120).toFloat()
         DockSettings.viewerMenuNeckPercent = prefs.getInt(SettingsActivity.KEY_VMENU_NECK, 100).toFloat()
         DockSettings.safeZoneExtraDp = prefs.getInt(SettingsActivity.KEY_SAFE_ZONE_EXTRA, 0).toFloat()
         DockSettings.dockBlurDp = prefs.getInt(

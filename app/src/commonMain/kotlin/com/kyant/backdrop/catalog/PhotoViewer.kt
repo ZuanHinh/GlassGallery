@@ -1779,6 +1779,8 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         // The button goes when the menu's drop appears and comes back when the drop is taken in
                         alpha = if (editing) 1f else menuAnim.buttonAlpha
                         translationY = if (editing) 0f else menuAnim.buttonShiftDp * menuDensity
+                        scaleX = if (editing) 1f else menuAnim.buttonScale
+                        scaleY = if (editing) 1f else menuAnim.buttonScale
                     }
                     .pointerInput(editing) {
                         if (editing) return@pointerInput
