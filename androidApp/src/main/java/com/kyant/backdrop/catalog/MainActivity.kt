@@ -7,6 +7,11 @@ import androidx.core.view.WindowCompat
 
 class MainActivity : ComponentActivity() {
 
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent?): Boolean {
+        noteTouch()
+        return super.dispatchTouchEvent(ev)
+    }
+
     private var frameStats: FrameStatsOverlay? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {

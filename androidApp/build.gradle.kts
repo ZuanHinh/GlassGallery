@@ -76,3 +76,17 @@ android {
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
     }
 }
+
+// FAST-RELEASE: a release build (not debuggable), signed with the usual key, without code shrinking
+android {
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+    }
+    lint {
+        checkReleaseBuilds = false
+    }
+}

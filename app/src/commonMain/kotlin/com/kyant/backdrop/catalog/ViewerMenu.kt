@@ -356,7 +356,13 @@ private fun contourPath(width: Float, height: Float, cell: Float, field: (Float,
         v[j * row + i] = if (i == 0 || j == 0 || i == nx || j == ny) 1f else field(i * dx, j * dy)
     }
     // Edge numbers: even = the edge going right from a grid point, odd = the edge going down from it
-    val next = HashMap<Int, Int>()
+    val next = IntArray(v.size * 2) { -1 }
+    val starts = IntArray(v.size * 2)
+    var count = 0
+    fun link(from: Int, to: Int) {
+        next[from] = to
+        starts[count++] = from
+    }
     for (j in 0 until ny) for (i in 0 until nx) {
         val p = j * row + i
         var code = 0
@@ -370,29 +376,32 @@ private fun contourPath(width: Float, height: Float, cell: Float, field: (Float,
         val left = p * 2 + 1
         val right = (p + 1) * 2 + 1
         when (code) {
-            1 -> next[top] = left
-            2 -> next[right] = top
-            3 -> next[right] = left
-            4 -> next[bottom] = right
-            5 -> { next[top] = left; next[bottom] = right }
-            6 -> next[bottom] = top
-            7 -> next[bottom] = left
-            8 -> next[left] = bottom
-            9 -> next[top] = bottom
-            10 -> { next[right] = top; next[left] = bottom }
-            11 -> next[right] = bottom
-            12 -> next[left] = right
-            13 -> next[top] = right
-            14 -> next[left] = top
+            1 -> link(top, left)
+            2 -> link(right, top)
+            3 -> link(right, left)
+            4 -> link(bottom, right)
+            5 -> { link(top, left); link(bottom, right) }
+            6 -> link(bottom, top)
+            7 -> link(bottom, left)
+            8 -> link(left, bottom)
+            9 -> link(top, bottom)
+            10 -> { link(right, top); link(left, bottom) }
+            11 -> link(right, bottom)
+            12 -> link(left, right)
+            13 -> link(top, right)
+            14 -> link(left, top)
         }
     }
     val path = Path()
-    while (next.isNotEmpty()) {
-        val start = next.keys.first()
+    for (s in 0 until count) {
+        val start = starts[s]
+        if (next[start] < 0) continue
         var edge = start
         var first = true
         while (true) {
-            val to = next.remove(edge) ?: break
+            val to = next[edge]
+            if (to < 0) break
+            next[edge] = -1
             val p = edge / 2
             val down = edge % 2 == 1
             val a = v[p]
@@ -625,7 +634,7 @@ internal fun ViewerMenu(
     )
     val shape: Shape = if (gooey) {
         PathShape(
-            contourPath(w, h, (anchorSize / 16f).coerceAtLeast(4f)) { x, y ->
+            contourPath(w, h, (anchorSize / 12f).coerceAtLeast(5f)) { x, y ->
                 val menu = boxDistance(
                     x, y, outline.left, outline.top, outline.right, outline.bottom,
                     outline.topLeft, outline.topRight, outline.bottomRight, outline.bottomLeft

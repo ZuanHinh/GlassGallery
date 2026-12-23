@@ -205,6 +205,13 @@ private class IndexDb(context: Context) : SQLiteOpenHelper(context, "search_inde
  * (never while a finger is on the screen), and kept in a small database on the phone.
  */
 internal object SearchIndex {
+    private val indexDispatcher = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            r.run()
+        }.apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+
     val entries = java.util.concurrent.ConcurrentHashMap<String, SearchEntry>()
     /** Bumped every few photos so an open search page can look again. */
     val version = mutableIntStateOf(0)
@@ -220,7 +227,9 @@ internal object SearchIndex {
         current = photos
         if (job?.isActive == true) return
         val app = context.applicationContext
-        job = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, _ -> }).launch {
+        job = CoroutineScope(SupervisorJob() + indexDispatcher + kotlinx.coroutines.CoroutineExceptionHandler { _, _ -> }).launch {
+            // Opening the app comes first: the first screen of photos must not share the phone with this
+            delay(20_000)
             // Whatever goes wrong, searching in the background must never take the app down: try again later
             while (true) {
                 try {
@@ -318,7 +327,7 @@ internal object SearchIndex {
             var sinceBump = 0
             for (p in todo) {
                 // Never compete with the hand: wait until the screen has been quiet for a while
-                while (android.os.SystemClock.uptimeMillis() - lastTouchMs < 2500) delay(500)
+                while (System.currentTimeMillis() - lastTouchMs < 6000) delay(1000)
                 val key = captionKey(p)
                 val old = entries[key]
                 var flags = old?.flags ?: 0
@@ -374,7 +383,7 @@ internal object SearchIndex {
                     delay(minOf(600_000L, 15_000L * failures))
                     break
                 }
-                delay(120)
+                delay(350)
             }
             version.intValue++
         }

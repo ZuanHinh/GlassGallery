@@ -625,6 +625,11 @@ private val tinyDispatcher = backgroundPool(1, android.os.Process.THREAD_PRIORIT
 @Volatile
 internal var lastTouchMs = 0L
 
+/** Called by the activity for every touch, wherever it lands. */
+fun noteTouch() {
+    lastTouchMs = System.currentTimeMillis()
+}
+
 /** True while the list is moving too fast to read: nothing is decoded until it slows down. */
 private val scrollFastFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
 
@@ -2397,6 +2402,7 @@ internal fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, g
     val diag = DockSettings.diagMode.toInt()
     val radiusPx = with(LocalDensity.current) { cornerFor(level).dp.toPx() }
     val aspect = if (level == 0) photos[first].aspect else 1f
+    val path = remember { Path() }
     Spacer(
         Modifier
             .fillMaxWidth()
@@ -2435,9 +2441,8 @@ internal fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, g
                     val dstSize = IntSize(cellW.roundToInt().coerceAtLeast(1), cellH.roundToInt().coerceAtLeast(1))
                     val back = img.hasAlpha
                     if (radiusPx > 0f) {
-                        val path = Path().apply {
-                            addRoundRect(RoundRect(x, 0f, x + cellW, cellH, CornerRadius(radiusPx)))
-                        }
+                        path.reset()
+                        path.addRoundRect(RoundRect(x, 0f, x + cellW, cellH, CornerRadius(radiusPx)))
                         clipPath(path) {
                             if (back) drawRect(gridBackdrop, Offset(x, 0f), androidx.compose.ui.geometry.Size(cellW, cellH))
                             drawImage(img, srcOffset, IntSize(sw, sh), dstOffset, dstSize, filterQuality = FilterQuality.Low)
