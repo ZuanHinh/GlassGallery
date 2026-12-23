@@ -412,6 +412,8 @@ object DockSettings {
     /** How long the button shows its pressed look before the menu starts to come out. */
     var viewerMenuDelayMs by mutableFloatStateOf(120f)
     var viewerMenuNeckPercent by mutableFloatStateOf(100f)
+    var vmSoft by mutableFloatStateOf(100f)
+    var vmElastic by mutableFloatStateOf(100f)
 
     // Size and glass of the "more" menu
     var vmW by mutableFloatStateOf(250f)

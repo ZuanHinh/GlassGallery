@@ -36,6 +36,7 @@ import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.sqrt
@@ -236,7 +237,7 @@ private val VM_CLOSE = arrayOf(
     vk(18f, 558f, 83f, 646f, 169f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f)
 )
 
-private fun vmAt(keys: Array<VmKey>, f: Float): VmKey {
+private fun vmLine(keys: Array<VmKey>, f: Float): VmKey {
     if (f <= keys.first().f) return keys.first()
     if (f >= keys.last().f) return keys.last()
     var i = 0
@@ -250,6 +251,69 @@ private fun vmAt(keys: Array<VmKey>, f: Float): VmKey {
         m(a.rtl, b.rtl), m(a.rtr, b.rtr), m(a.rbr, b.rbr), m(a.rbl, b.rbl),
         m(a.ca, b.ca), m(a.cb, b.cb), m(a.cs, b.cs), m(a.cty, b.cty)
     )
+}
+
+/**
+ * The shape at frame [f], with the corners of the path through the key frames rounded off, so the
+ * speed never jumps from one key to the next. [sigma] is how far (in frames) it looks around.
+ * The first and last frames stay exactly where they are.
+ */
+private fun vmAt(keys: Array<VmKey>, f: Float, sigma: Float): VmKey {
+    val line = vmLine(keys, f)
+    if (sigma <= 0.01f) return line
+    val first = keys.first()
+    val last = keys.last()
+    val sum = FloatArray(12)
+    var weight = 0f
+    for (n in -6..6) {
+        val x = f + n * sigma / 3f
+        val g = exp(-0.5f * (n / 3f) * (n / 3f))
+        // Past either end the path carries on mirrored through the end point
+        val end: VmKey?
+        val k: VmKey
+        if (x < first.f) {
+            end = first
+            k = vmLine(keys, 2f * first.f - x)
+        } else if (x > last.f) {
+            end = last
+            k = vmLine(keys, 2f * last.f - x)
+        } else {
+            end = null
+            k = vmLine(keys, x)
+        }
+        fun add(i: Int, value: Float, at: Float) {
+            sum[i] += g * (if (end == null) value else 2f * at - value)
+        }
+        val e = end ?: k
+        add(0, k.l, e.l)
+        add(1, k.t, e.t)
+        add(2, k.r, e.r)
+        add(3, k.b, e.b)
+        add(4, k.rtl, e.rtl)
+        add(5, k.rtr, e.rtr)
+        add(6, k.rbr, e.rbr)
+        add(7, k.rbl, e.rbl)
+        add(8, k.ca, e.ca)
+        add(9, k.cb, e.cb)
+        add(10, k.cs, e.cs)
+        add(11, k.cty, e.cty)
+        weight += g
+    }
+    for (i in sum.indices) sum[i] /= weight
+    return VmKey(
+        f, sum[0], sum[1], sum[2], sum[3], sum[4], sum[5], sum[6], sum[7],
+        sum[8].coerceIn(0f, 1f), sum[9].coerceAtLeast(0f), sum[10], sum[11]
+    )
+}
+
+/** The opening shape with its overshoot (past where it comes to rest) made bigger or smaller. */
+private fun VmKey.springy(amount: Float): VmKey {
+    val w = amount - 1f
+    if (w == 0f) return this
+    val k = 1f + w * ((f - 8f) / 4f).coerceIn(0f, 1f)
+    val rest = VM_OPEN.last()
+    fun m(x: Float, to: Float) = to + (x - to) * k
+    return VmKey(f, m(l, rest.l), m(t, rest.t), m(r, rest.r), m(b, rest.b), rtl, rtr, rbr, rbl, ca, cb, m(cs, rest.cs), cty)
 }
 
 /** An outline that was already worked out (in the node's own pixels). */
@@ -405,7 +469,7 @@ internal fun ViewerMenu(
                     tauC.animateTo(VM_CLOSE_END, tween((VM_CLOSE_END / 30f * 1000f / speed).toInt().coerceAtLeast(1), easing = LinearEasing))
                     settle.snapTo(-VM_LIFT)
                     phase = 0
-                    settle.animateTo(0f, tween((450f / speed).toInt().coerceAtLeast(1), easing = CubicBezierEasing(0.15f, 0.7f, 0.2f, 1f)))
+                    settle.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = (260f * speed * speed).coerceIn(50f, 4000f)))
                 }
             }
         }
@@ -446,6 +510,7 @@ internal fun ViewerMenu(
     // Where the edges are now. Left and bottom travel between the drop (or the button) and the
     // finished menu; top and right stay tied to the button's top-right corner.
     val kPx = anchorSize / 88f
+    val soft = (DockSettings.vmSoft / 100f).coerceIn(0f, 3f)
     val shiftX = DockSettings.vmX * density
     val shiftY = DockSettings.vmY * density
     val finalLeft = anchorRight - VM_W * density
@@ -456,13 +521,13 @@ internal fun ViewerMenu(
     val right: Float
     var bottom: Float
     if (phase == 4) {
-        s = vmAt(VM_CLOSE, tauC.value)
+        s = vmAt(VM_CLOSE, tauC.value, 0.9f * soft)
         val btnLeft = anchorRight - anchorSize
         val btnBottom = anchorTop + anchorSize - VM_LIFT * kPx
         left = finalLeft + (s.l - 152f) / (558f - 152f) * (btnLeft - finalLeft)
         bottom = finalBottom + (689f - s.b) / (689f - 169f) * (btnBottom - finalBottom)
     } else {
-        s = vmAt(VM_OPEN, if (phase == 3) VM_OPEN_END else tau.value)
+        s = vmAt(VM_OPEN, if (phase == 3) VM_OPEN_END else tau.value, 1.1f * soft).springy(DockSettings.vmElastic / 100f)
         val blobLeft = anchorRight + (426f - 646f) * kPx
         val blobBottom = anchorTop + (395f - 97f) * kPx
         left = blobLeft + (426f - s.l) / (426f - 152f) * (finalLeft - blobLeft)
@@ -481,7 +546,7 @@ internal fun ViewerMenu(
 
     // The joined outline: the drop is pulled out of the button (a neck of glass), keeps a little
     // point towards it while it grows, and on the way back reaches the button again.
-    fun ramp(x: Float) = x.coerceIn(0f, 1f)
+    fun ramp(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
     val toTip: Float
     val hold: Float
     when (phase) {

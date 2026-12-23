@@ -1787,6 +1787,20 @@ class SettingsActivity : ComponentActivity() {
             400, 100, 900, ""
         ),
         SettingSpec(
+            "vmx_soft",
+            AppStrings.pick("Độ mượt khi menu ba chấm mở / đóng", "Smoothness of the more menu opening and closing"),
+            AppStrings.pick("mượt menu", "menu smoothness"),
+            AppStrings.pick("Cao thì chuyển động mềm hơn, 0 là bám đúng từng mốc (cứng nhất).", "Higher is softer, 0 follows every key frame (stiffest)."),
+            100, 0, 250, "%"
+        ),
+        SettingSpec(
+            "vmx_elastic",
+            AppStrings.pick("Độ đàn hồi khi menu ba chấm bung ra", "Elasticity of the more menu as it opens"),
+            AppStrings.pick("đàn hồi menu", "menu elasticity"),
+            AppStrings.pick("Bảng vọt quá rồi thu về bao nhiêu. 0 là không vọt.", "How far the panel overshoots before settling. 0 is no overshoot."),
+            100, 0, 250, "%"
+        ),
+        SettingSpec(
             KEY_VMENU_BOUNCE,
             AppStrings.pick("Độ nảy của menu ba chấm khi thả tay", "Bounce of the more menu when you let go"),
             AppStrings.pick("nảy menu", "menu bounce"),
@@ -2063,7 +2077,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Menu ba chấm (trình xem ảnh)", "More menu (photo viewer)"),
             AppStrings.pick("Cách menu mở / đóng (tốc độ, độ nhòe chữ) và cách nó kéo giãn, sáng theo ngón tay", "How the menu opens and closes (speed, text blur) and how it stretches and lights up with the finger"),
-            listOf(KEY_VMENU_SPEED, KEY_VMENU_NECK, KEY_VMENU_BLUR, KEY_VMENU_DELAY, KEY_VMENU_ICON, KEY_VMENU_LABEL, KEY_VMENU_WEIGHT, KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
+            listOf(KEY_VMENU_SPEED, "vmx_soft", "vmx_elastic", KEY_VMENU_NECK, KEY_VMENU_BLUR, KEY_VMENU_DELAY, KEY_VMENU_ICON, KEY_VMENU_LABEL, KEY_VMENU_WEIGHT, KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
         ),
         SettingsGroup(
             AppStrings.pick("Menu ba chấm: kích thước và kính", "More menu: size and glass"),

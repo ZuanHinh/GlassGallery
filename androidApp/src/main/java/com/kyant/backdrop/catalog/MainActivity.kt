@@ -447,6 +447,8 @@ class MainActivity : ComponentActivity() {
         DockSettings.viewerMenuBlurPercent = prefs.getInt(SettingsActivity.KEY_VMENU_BLUR, 100).toFloat()
         DockSettings.viewerMenuDelayMs = prefs.getInt(SettingsActivity.KEY_VMENU_DELAY, 120).toFloat()
         DockSettings.viewerMenuNeckPercent = prefs.getInt(SettingsActivity.KEY_VMENU_NECK, 100).toFloat()
+        DockSettings.vmSoft = prefs.getInt("vmx_soft", 100).toFloat()
+        DockSettings.vmElastic = prefs.getInt("vmx_elastic", 100).toFloat()
         DockSettings.vmW = prefs.getInt("vmx_width", 250).toFloat()
         DockSettings.vmCorner = prefs.getInt("vmx_corner", 30).toFloat()
         DockSettings.vmX = prefs.getInt("vmx_x", 0).toFloat()
