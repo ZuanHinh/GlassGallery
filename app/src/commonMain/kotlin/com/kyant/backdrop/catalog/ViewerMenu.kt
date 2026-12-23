@@ -101,12 +101,12 @@ const val VMENU_ADD = 3
 const val VMENU_ADJUST = 4
 const val VMENU_SAVE_VIDEO = 5
 
-private const val VM_W = 250f
-private const val VM_PAD = 6f
-private const val VM_TOP_ROW = 76f
-private const val VM_DIV = 10f
-private const val VM_ROW = 46f
-private const val VM_H = VM_PAD + VM_TOP_ROW + VM_DIV + VM_ROW * 2 + VM_PAD
+private val VM_W: Float get() = DockSettings.vmW
+private val VM_PAD: Float get() = DockSettings.vmPad
+private val VM_TOP_ROW: Float get() = DockSettings.vmTopRow
+private val VM_DIV: Float get() = DockSettings.vmDiv
+private val VM_ROW: Float get() = DockSettings.vmRow
+private val VM_H: Float get() = VM_PAD + VM_TOP_ROW + VM_DIV + VM_ROW * 2 + VM_PAD
 
 /** A Live / Motion Photo has one more entry, "save as video", with a line under it. */
 private fun vmHeight(motion: Boolean) = if (motion) VM_H + VM_ROW + VM_DIV else VM_H
@@ -440,19 +440,21 @@ internal fun ViewerMenu(
     val dark = isSystemInDarkTheme()
     val fg = if (dark) Color.White else Color.Black
     val veil = !isRuntimeShaderSupported()
-    val gray = (if (dark) DockSettings.holdMenuDarkGray else DockSettings.holdMenuLightGray) / 100f
-    val surface = Color(gray, gray, gray, if (veil) 0.8f else 0.5f)
+    val gray = ((if (dark) DockSettings.holdMenuDarkGray else DockSettings.holdMenuLightGray) / 100f * DockSettings.vmGlassGray / 100f).coerceIn(0f, 1f)
+    val surface = Color(gray, gray, gray, ((if (veil) 0.8f else 0.5f) * DockSettings.vmGlassAlpha / 100f).coerceIn(0f, 1f))
 
     // Where the edges are now. Left and bottom travel between the drop (or the button) and the
     // finished menu; top and right stay tied to the button's top-right corner.
     val kPx = anchorSize / 88f
+    val shiftX = DockSettings.vmX * density
+    val shiftY = DockSettings.vmY * density
     val finalLeft = anchorRight - VM_W * density
     val finalBottom = anchorTop + vmHeight(motion) * density
     val s: VmKey
-    val left: Float
+    var left: Float
     val top: Float
     val right: Float
-    val bottom: Float
+    var bottom: Float
     if (phase == 4) {
         s = vmAt(VM_CLOSE, tauC.value)
         val btnLeft = anchorRight - anchorSize
@@ -466,9 +468,16 @@ internal fun ViewerMenu(
         left = blobLeft + (426f - s.l) / (426f - 152f) * (finalLeft - blobLeft)
         bottom = blobBottom + (s.b - 395f) / (689f - 395f) * (finalBottom - blobBottom)
     }
-    top = anchorTop + (s.t - 97f) * kPx
-    right = anchorRight + (s.r - 646f) * kPx
-    val rs = 30f * density / 60f
+    val away = when (phase) {
+        4 -> 1f - (tauC.value / 8f).coerceIn(0f, 1f)
+        3 -> 1f
+        else -> ((tau.value - 1f) / 11f).coerceIn(0f, 1f)
+    }
+    top = anchorTop + (s.t - 97f) * kPx + shiftY * away
+    right = anchorRight + (s.r - 646f) * kPx + shiftX * away
+    left += shiftX * away
+    bottom += shiftY * away
+    val rs = DockSettings.vmCorner * density / 60f
 
     // The joined outline: the drop is pulled out of the button (a neck of glass), keeps a little
     // point towards it while it grows, and on the way back reaches the button again.
@@ -536,7 +545,7 @@ internal fun ViewerMenu(
         3 -> 0f
         else -> 1f - ramp((tau.value - 9f) / 12f)
     }
-    val refract = DockSettings.holdMenuRefractPercent / 100f
+    val refract = DockSettings.holdMenuRefractPercent / 100f * DockSettings.vmGlassBend / 100f
     val dots = when (phase) {
         4 -> ramp((tauC.value - 8f) / 3f) * (1f - ramp((tauC.value - 15f) / 3f))
         3 -> 0f
@@ -553,25 +562,27 @@ internal fun ViewerMenu(
     // The text shrinks and grows with the glass, staying centred under its top edge
     val contentScale = (0.85f + 0.15f * (((right - left) / (VM_W * density) + (bottom - top) / (vmHeight(motion) * density)) / 2f))
         .coerceAtMost(1.03f)
-    val contentShiftX = if (phase == 3) 0f else (left + right) / 2f - (finalLeft + VM_W * density / 2f)
-    val contentShiftY = if (phase == 3) 0f else top - anchorTop
+    val contentShiftX = if (phase == 3) 0f else (left + right) / 2f - (finalLeft + shiftX + VM_W * density / 2f)
+    val contentShiftY = if (phase == 3) 0f else top - anchorTop - shiftY
 
     // The dark pad under the finger glides from entry to entry: a wide pill on the rows, drawing
     // itself into a rounded square on the three actions on top.
     var lastPad by remember { mutableIntStateOf(0) }
     if (hover >= 0) lastPad = hover
     val cellW = (VM_W - 12f) / 3f
+    val square = DockSettings.vmSquare
+    val side = DockSettings.vmSide
     val rowsTop = (VM_PAD + VM_TOP_ROW + VM_DIV).toFloat()
     val extra = if (motion) (VM_ROW + VM_DIV).toFloat() else 0f
     val onTop = lastPad <= VMENU_HIDE
-    val padW = if (onTop) VM_TOP_ROW - 2f else VM_W - 16f
-    val padH = if (onTop) VM_TOP_ROW - 2f else VM_ROW.toFloat()
-    val padX = if (onTop) 6f + cellW * (lastPad + 0.5f) - padW / 2f else 8f
+    val padW = if (onTop) square else VM_W - side * 2f
+    val padH = if (onTop) square else VM_ROW
+    val padX = if (onTop) 6f + cellW * (lastPad + 0.5f) - padW / 2f else side
     val padY = when (lastPad) {
         VMENU_SAVE_VIDEO -> rowsTop
         VMENU_ADD -> rowsTop + extra
         VMENU_ADJUST -> rowsTop + extra + VM_ROW
-        else -> VM_PAD + 1f
+        else -> VM_PAD + (VM_TOP_ROW - square) / 2f
     }
     val padAlpha by animateFloatAsState(if (hover >= 0) 1f else 0f, tween(AnimCurves.holdPill.durationMs, easing = AnimCurves.holdPill.easing()))
     val glide: AnimationSpec<Float> = if (padAlpha < 0.05f) snap() else spring(stiffness = 800f)
@@ -588,14 +599,15 @@ internal fun ViewerMenu(
             .then(
                 // While the menu is open this covers the whole screen. A finger that goes down outside
                 // closes it, however much that finger moves and whatever lies under it.
-                if (open) Modifier.pointerInput(anchorRight, anchorTop, motion) {
+                if (open) Modifier.pointerInput(anchorRight + shiftX, anchorTop + shiftY, motion) {
                     awaitPointerEventScope {
                         while (true) {
                             val d = awaitFirstDown(requireUnconsumed = false)
                             d.consume()
                             var last = d.position
-                            fun inside(p: Offset) = viewerMenuContains(p.x, p.y, anchorRight, anchorTop, density, motion)
-                            fun at(p: Offset) = viewerMenuIndexFor(p.x, p.y, anchorRight, anchorTop, density, motion)
+                            fun inside(p: Offset) = viewerMenuContains(p.x, p.y, anchorRight + shiftX, anchorTop + shiftY, density, motion)
+                            fun at(p: Offset) = viewerMenuIndexFor(p.x, p.y, anchorRight + shiftX, anchorTop + shiftY, density, motion)
+                            val startedInside = inside(d.position)
                             onHover(at(last))
                             // Nothing happens while the finger is down, wherever it goes
                             while (true) {
@@ -608,9 +620,10 @@ internal fun ViewerMenu(
                                 onHover(at(last))
                             }
                             onHover(-1)
-                            if (!inside(last)) {
+                            // A finger that began on the menu never closes it, wherever it is let go
+                            if (!startedInside) {
                                 onDismiss()
-                            } else {
+                            } else if (inside(last)) {
                                 val i = at(last)
                                 if (i >= 0) onPick(i)
                             }
@@ -647,14 +660,14 @@ internal fun ViewerMenu(
                     shape = { shape },
                     effects = {
                         vibrancy()
-                        blur(DockSettings.holdMenuBlurDp.dp.toPx())
+                        blur(DockSettings.holdMenuBlurDp.dp.toPx() * DockSettings.vmGlassBlur / 100f)
                         if (moving > 0f || gooey) {
                             gooLens(outline, (10f + 12f * moving).dp.toPx() * refract, (20f + 16f * moving).dp.toPx() * refract)
                         } else {
                             lens(10.dp.toPx() * refract, 20.dp.toPx() * refract)
                         }
                     },
-                    highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f) },
+                    highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f * DockSettings.vmGlassRim / 100f) },
                     darkHighlight = { glassDarkRim(DockSettings.buttonDarkRim / 100f) },
                     darkHighlight2 = { glassDarkRimTop(DockSettings.buttonDarkRim / 100f) },
                     layerBlock = {
@@ -690,7 +703,7 @@ internal fun ViewerMenu(
             Box(
                 Modifier
                     .graphicsLayer {
-                        val bend = 44.dp.toPx() * moving * refract
+                        val bend = 44.dp.toPx() * moving * (DockSettings.holdMenuRefractPercent / 100f) * (DockSettings.vmWarp / 100f)
                         renderEffect = if (contentShader != null && bend > 0.5f) {
                             gooWarpEffect(contentShader, outline, 32.dp.toPx(), bend)
                         } else null
@@ -698,7 +711,7 @@ internal fun ViewerMenu(
                     .layout { m, c ->
                     val p = m.measure(Constraints.fixed((VM_W * density).roundToInt(), (vmHeight(motion) * density).roundToInt()))
                     layout(c.maxWidth, c.maxHeight) {
-                        p.place((finalLeft - nodeLeft).roundToInt(), (anchorTop - nodeTop).roundToInt())
+                        p.place((finalLeft + shiftX - nodeLeft).roundToInt(), (anchorTop + shiftY - nodeTop).roundToInt())
                     }
                 }
             ) {
@@ -716,10 +729,10 @@ internal fun ViewerMenu(
                         }
                         .drawBehind {
                             if (padAlpha > 0.01f) drawRoundRect(
-                                fg.copy(alpha = 0.14f * padAlpha),
+                                fg.copy(alpha = DockSettings.vmPadAlpha / 100f * padAlpha),
                                 topLeft = Offset(ax.dp.toPx(), ay.dp.toPx()),
                                 size = Size(aw.dp.toPx(), ah.dp.toPx()),
-                                cornerRadius = CornerRadius(22.dp.toPx())
+                                cornerRadius = CornerRadius(DockSettings.vmPadCorner.dp.toPx())
                             )
                         }
                         .padding(vertical = VM_PAD.dp)
@@ -730,15 +743,15 @@ internal fun ViewerMenu(
                         TopCell(MenuHideFillIcon, AppStrings.pick("Ẩn", "Hide"), fg, Modifier.weight(1f))
                     }
                     Box(
-                        Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = 22.dp),
+                        Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = DockSettings.vmDivPad.dp),
                         contentAlignment = Alignment.Center
-                    ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.18f))) }
+                    ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = DockSettings.vmDivAlpha / 100f))) }
                     if (motion) {
                         MenuRow(MenuVideoIcon, AppStrings.pick("Lưu thành video", "Save as video"), fg)
                         Box(
-                            Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = 22.dp),
+                            Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = DockSettings.vmDivPad.dp),
                             contentAlignment = Alignment.Center
-                        ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = 0.18f))) }
+                        ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = DockSettings.vmDivAlpha / 100f))) }
                     }
                     MenuRow(MenuAddIcon, AppStrings.pick("Thêm vào", "Add to"), fg)
                     MenuRow(ViewerInfoIcon, AppStrings.pick("Điều chỉnh thông tin", "Adjust information"), fg)
@@ -786,7 +799,7 @@ private fun TopCell(icon: ImageVector, label: String, fg: Color, modifier: Modif
                     rememberVectorPainter(icon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
                 )
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(DockSettings.vmGap.dp))
             BasicText(
                 label, maxLines = 1,
                 style = TextStyle(fg, DockSettings.viewerMenuLabelSp.sp, fontFamily = AppFonts.family(DockSettings.viewerMenuLabelWeight.toInt()), fontSynthesis = FontSynthesis.None)
@@ -801,22 +814,22 @@ private fun MenuRow(icon: ImageVector, label: String, fg: Color) {
         Modifier
             .fillMaxWidth()
             .height(VM_ROW.dp)
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = DockSettings.vmSide.dp)
     ) {
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxSize().padding(horizontal = DockSettings.vmRowPad.dp),
+            horizontalArrangement = Arrangement.spacedBy(DockSettings.vmRowGap.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.size(22.dp).paint(
+                Modifier.size(DockSettings.vmRowIcon.dp).paint(
                     rememberVectorPainter(icon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
                 )
             )
             BasicText(
                 label, maxLines = 1,
                 modifier = Modifier.weight(1f),
-                style = TextStyle(fg, 16.sp, fontFamily = AppFonts.family(400), fontSynthesis = FontSynthesis.None)
+                style = TextStyle(fg, DockSettings.vmRowText.sp, fontFamily = AppFonts.family(DockSettings.vmRowWeight.toInt()), fontSynthesis = FontSynthesis.None)
             )
             Box(
                 Modifier.size(13.dp).paint(

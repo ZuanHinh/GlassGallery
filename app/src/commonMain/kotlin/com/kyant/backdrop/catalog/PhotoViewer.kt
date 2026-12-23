@@ -1802,13 +1802,15 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                                     menuTouch.move(pos)
                                     if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
                                     val isMotion = req.item(index).isMotion
-                                    menuHover = if (moved) viewerMenuIndexFor(pos.x, pos.y, b0.right, b0.top, menuDensity, isMotion) else -1
+                                    menuHover = if (moved) viewerMenuIndexFor(
+                                        pos.x, pos.y, b0.right + DockSettings.vmX * menuDensity, b0.top + DockSettings.vmY * menuDensity,
+                                        menuDensity, isMotion
+                                    ) else -1
                                     // The drag belongs to the menu: nothing under it may swipe or close it
                                     if (moved) ch.consume()
                                     if (!ch.pressed) {
                                         val h = menuHover
                                         if (moved && h >= 0) menuPick(h)
-                                        else if (moved && !viewerMenuContains(pos.x, pos.y, b0.right, b0.top, menuDensity, isMotion)) menuOpen = false
                                         menuHover = -1
                                         break
                                     }

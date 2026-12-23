@@ -1584,6 +1584,188 @@ class SettingsActivity : ComponentActivity() {
             100, 0, 200, "%"
         ),
         SettingSpec(
+            "vmx_width",
+            AppStrings.pick("Chiều rộng bảng", "Panel width"),
+            AppStrings.pick("chiều rộng bảng", "panel width"),
+            AppStrings.pick("Chiều rộng bảng của menu ba chấm.", "Panel width of the more menu."),
+            250, 180, 360, "dp"
+        ),
+        SettingSpec(
+            "vmx_corner",
+            AppStrings.pick("Bo góc bảng", "Panel corner radius"),
+            AppStrings.pick("bo góc bảng", "panel corner radius"),
+            AppStrings.pick("Bo góc bảng của menu ba chấm.", "Panel corner radius of the more menu."),
+            30, 0, 60, "dp"
+        ),
+        SettingSpec(
+            "vmx_x",
+            AppStrings.pick("Dịch bảng ngang (âm là sang trái)", "Move the panel sideways"),
+            AppStrings.pick("dịch bảng ngang (âm là sang trái)", "move the panel sideways"),
+            AppStrings.pick("Dịch bảng ngang (âm là sang trái) của menu ba chấm.", "Move the panel sideways of the more menu."),
+            0, -150, 150, "dp"
+        ),
+        SettingSpec(
+            "vmx_y",
+            AppStrings.pick("Dịch bảng dọc (âm là lên trên)", "Move the panel up or down"),
+            AppStrings.pick("dịch bảng dọc (âm là lên trên)", "move the panel up or down"),
+            AppStrings.pick("Dịch bảng dọc (âm là lên trên) của menu ba chấm.", "Move the panel up or down of the more menu."),
+            0, -100, 200, "dp"
+        ),
+        SettingSpec(
+            "vmx_pad",
+            AppStrings.pick("Lề trên và dưới bảng", "Top and bottom padding"),
+            AppStrings.pick("lề trên và dưới bảng", "top and bottom padding"),
+            AppStrings.pick("Lề trên và dưới bảng của menu ba chấm.", "Top and bottom padding of the more menu."),
+            6, 0, 24, "dp"
+        ),
+        SettingSpec(
+            "vmx_top_row",
+            AppStrings.pick("Chiều cao hàng 3 nút trên", "Height of the top row"),
+            AppStrings.pick("chiều cao hàng 3 nút trên", "height of the top row"),
+            AppStrings.pick("Chiều cao hàng 3 nút trên của menu ba chấm.", "Height of the top row of the more menu."),
+            76, 50, 130, "dp"
+        ),
+        SettingSpec(
+            "vmx_div",
+            AppStrings.pick("Khoảng chỗ đường kẻ", "Space around a divider"),
+            AppStrings.pick("khoảng chỗ đường kẻ", "space around a divider"),
+            AppStrings.pick("Khoảng chỗ đường kẻ của menu ba chấm.", "Space around a divider of the more menu."),
+            10, 2, 32, "dp"
+        ),
+        SettingSpec(
+            "vmx_row",
+            AppStrings.pick("Chiều cao mỗi dòng", "Height of a row"),
+            AppStrings.pick("chiều cao mỗi dòng", "height of a row"),
+            AppStrings.pick("Chiều cao mỗi dòng của menu ba chấm.", "Height of a row of the more menu."),
+            46, 32, 76, "dp"
+        ),
+        SettingSpec(
+            "vmx_icon_gap",
+            AppStrings.pick("Khoảng cách icon và chữ ở hàng trên", "Gap between icon and label on top"),
+            AppStrings.pick("khoảng cách icon và chữ ở hàng trên", "gap between icon and label on top"),
+            AppStrings.pick("Khoảng cách icon và chữ ở hàng trên của menu ba chấm.", "Gap between icon and label on top of the more menu."),
+            6, 0, 24, "dp"
+        ),
+        SettingSpec(
+            "vmx_row_icon",
+            AppStrings.pick("Cỡ icon mỗi dòng", "Row icon size"),
+            AppStrings.pick("cỡ icon mỗi dòng", "row icon size"),
+            AppStrings.pick("Cỡ icon mỗi dòng của menu ba chấm.", "Row icon size of the more menu."),
+            22, 12, 40, "dp"
+        ),
+        SettingSpec(
+            "vmx_row_text",
+            AppStrings.pick("Cỡ chữ mỗi dòng", "Row text size"),
+            AppStrings.pick("cỡ chữ mỗi dòng", "row text size"),
+            AppStrings.pick("Cỡ chữ mỗi dòng của menu ba chấm.", "Row text size of the more menu."),
+            16, 10, 26, "sp"
+        ),
+        SettingSpec(
+            "vmx_row_weight",
+            AppStrings.pick("Độ dày chữ mỗi dòng", "Row text weight"),
+            AppStrings.pick("độ dày chữ mỗi dòng", "row text weight"),
+            AppStrings.pick("Độ dày chữ mỗi dòng của menu ba chấm.", "Row text weight of the more menu."),
+            400, 100, 900, ""
+        ),
+        SettingSpec(
+            "vmx_row_pad",
+            AppStrings.pick("Lề trong của dòng (trái, phải)", "Inner side padding of a row"),
+            AppStrings.pick("lề trong của dòng (trái, phải)", "inner side padding of a row"),
+            AppStrings.pick("Lề trong của dòng (trái, phải) của menu ba chấm.", "Inner side padding of a row of the more menu."),
+            14, 0, 40, "dp"
+        ),
+        SettingSpec(
+            "vmx_row_gap",
+            AppStrings.pick("Khoảng cách icon và chữ mỗi dòng", "Gap between icon and text in a row"),
+            AppStrings.pick("khoảng cách icon và chữ mỗi dòng", "gap between icon and text in a row"),
+            AppStrings.pick("Khoảng cách icon và chữ mỗi dòng của menu ba chấm.", "Gap between icon and text in a row of the more menu."),
+            14, 0, 32, "dp"
+        ),
+        SettingSpec(
+            "vmx_div_pad",
+            AppStrings.pick("Lề hai đầu đường kẻ", "Divider side padding"),
+            AppStrings.pick("lề hai đầu đường kẻ", "divider side padding"),
+            AppStrings.pick("Lề hai đầu đường kẻ của menu ba chấm.", "Divider side padding of the more menu."),
+            22, 0, 60, "dp"
+        ),
+        SettingSpec(
+            "vmx_div_alpha",
+            AppStrings.pick("Độ đậm đường kẻ", "Divider opacity"),
+            AppStrings.pick("độ đậm đường kẻ", "divider opacity"),
+            AppStrings.pick("Độ đậm đường kẻ của menu ba chấm.", "Divider opacity of the more menu."),
+            18, 0, 100, "%"
+        ),
+        SettingSpec(
+            "vmx_pad_alpha",
+            AppStrings.pick("Độ đậm bóng chọn", "Highlight opacity"),
+            AppStrings.pick("độ đậm bóng chọn", "highlight opacity"),
+            AppStrings.pick("Độ đậm bóng chọn của menu ba chấm.", "Highlight opacity of the more menu."),
+            14, 0, 60, "%"
+        ),
+        SettingSpec(
+            "vmx_pad_corner",
+            AppStrings.pick("Bo góc bóng chọn", "Highlight corner radius"),
+            AppStrings.pick("bo góc bóng chọn", "highlight corner radius"),
+            AppStrings.pick("Bo góc bóng chọn của menu ba chấm.", "Highlight corner radius of the more menu."),
+            22, 0, 40, "dp"
+        ),
+        SettingSpec(
+            "vmx_square",
+            AppStrings.pick("Cỡ bóng chọn vuông ở hàng trên", "Size of the square highlight"),
+            AppStrings.pick("cỡ bóng chọn vuông ở hàng trên", "size of the square highlight"),
+            AppStrings.pick("Cỡ bóng chọn vuông ở hàng trên của menu ba chấm.", "Size of the square highlight of the more menu."),
+            74, 40, 100, "dp"
+        ),
+        SettingSpec(
+            "vmx_side",
+            AppStrings.pick("Lề bóng chọn hai bên ở mỗi dòng", "Side inset of the row highlight"),
+            AppStrings.pick("lề bóng chọn hai bên ở mỗi dòng", "side inset of the row highlight"),
+            AppStrings.pick("Lề bóng chọn hai bên ở mỗi dòng của menu ba chấm.", "Side inset of the row highlight of the more menu."),
+            8, 0, 30, "dp"
+        ),
+        SettingSpec(
+            "vmx_g_blur",
+            AppStrings.pick("Độ mờ kính (so với menu ấn giữ)", "Glass blur (relative to the hold menu)"),
+            AppStrings.pick("độ mờ kính (so với menu ấn giữ)", "glass blur (relative to the hold menu)"),
+            AppStrings.pick("Độ mờ kính (so với menu ấn giữ) của menu ba chấm.", "Glass blur (relative to the hold menu) of the more menu."),
+            100, 0, 400, "%"
+        ),
+        SettingSpec(
+            "vmx_g_bend",
+            AppStrings.pick("Khúc xạ viền kính khi đứng yên", "Rim refraction at rest"),
+            AppStrings.pick("khúc xạ viền kính khi đứng yên", "rim refraction at rest"),
+            AppStrings.pick("Khúc xạ viền kính khi đứng yên của menu ba chấm.", "Rim refraction at rest of the more menu."),
+            100, 0, 400, "%"
+        ),
+        SettingSpec(
+            "vmx_g_rim",
+            AppStrings.pick("Độ sáng viền sáng", "Rim light"),
+            AppStrings.pick("độ sáng viền sáng", "rim light"),
+            AppStrings.pick("Độ sáng viền sáng của menu ba chấm.", "Rim light of the more menu."),
+            100, 0, 400, "%"
+        ),
+        SettingSpec(
+            "vmx_g_gray",
+            AppStrings.pick("Độ sáng màu nền bảng", "Background brightness"),
+            AppStrings.pick("độ sáng màu nền bảng", "background brightness"),
+            AppStrings.pick("Độ sáng màu nền bảng của menu ba chấm.", "Background brightness of the more menu."),
+            100, 0, 300, "%"
+        ),
+        SettingSpec(
+            "vmx_g_alpha",
+            AppStrings.pick("Độ đậm màu nền bảng", "Background opacity"),
+            AppStrings.pick("độ đậm màu nền bảng", "background opacity"),
+            AppStrings.pick("Độ đậm màu nền bảng của menu ba chấm.", "Background opacity of the more menu."),
+            100, 0, 200, "%"
+        ),
+        SettingSpec(
+            "vmx_warp",
+            AppStrings.pick("Độ bẻ cong chữ khi bảng chuyển động", "Text bending while the panel moves"),
+            AppStrings.pick("độ bẻ cong chữ khi bảng chuyển động", "text bending while the panel moves"),
+            AppStrings.pick("Độ bẻ cong chữ khi bảng chuyển động của menu ba chấm.", "Text bending while the panel moves of the more menu."),
+            100, 0, 300, "%"
+        ),
+        SettingSpec(
             KEY_VMENU_ICON,
             AppStrings.pick("Cỡ icon Sao chép / Nhân bản / Ẩn", "Size of the Copy / Duplicate / Hide icons"),
             AppStrings.pick("cỡ icon menu", "menu icon size"),
@@ -1882,6 +2064,11 @@ class SettingsActivity : ComponentActivity() {
             AppStrings.pick("Menu ba chấm (trình xem ảnh)", "More menu (photo viewer)"),
             AppStrings.pick("Cách menu mở / đóng (tốc độ, độ nhòe chữ) và cách nó kéo giãn, sáng theo ngón tay", "How the menu opens and closes (speed, text blur) and how it stretches and lights up with the finger"),
             listOf(KEY_VMENU_SPEED, KEY_VMENU_NECK, KEY_VMENU_BLUR, KEY_VMENU_DELAY, KEY_VMENU_ICON, KEY_VMENU_LABEL, KEY_VMENU_WEIGHT, KEY_VMENU_BOUNCE, KEY_VMENU_DRAG, KEY_VMENU_STRETCH, KEY_VMENU_PRESS, KEY_VMENU_LIGHT, KEY_VMENU_LIGHT_R)
+        ),
+        SettingsGroup(
+            AppStrings.pick("Menu ba chấm: kích thước và kính", "More menu: size and glass"),
+            AppStrings.pick("Kích thước bảng, từng dòng, bóng chọn, đường kẻ và kính", "Size of the panel, rows, highlight, dividers and glass"),
+            listOf("vmx_width", "vmx_corner", "vmx_x", "vmx_y", "vmx_pad", "vmx_top_row", "vmx_div", "vmx_row", "vmx_icon_gap", "vmx_row_icon", "vmx_row_text", "vmx_row_weight", "vmx_row_pad", "vmx_row_gap", "vmx_div_pad", "vmx_div_alpha", "vmx_pad_alpha", "vmx_pad_corner", "vmx_square", "vmx_side", "vmx_g_blur", "vmx_g_bend", "vmx_g_rim", "vmx_g_gray", "vmx_g_alpha", "vmx_warp")
         ),
         SettingsGroup(
             AppStrings.pick("Màu tab đang chọn", "Selected tab colour"),
