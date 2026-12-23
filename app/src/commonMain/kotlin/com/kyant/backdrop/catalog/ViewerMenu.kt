@@ -36,6 +36,7 @@ import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 import kotlin.math.exp
 import kotlin.math.atan2
 import kotlin.math.ceil
@@ -439,39 +440,61 @@ internal fun ViewerMenu(
     // The button swells under the finger before the drop leaves it
     val press = remember { Animatable(0f) }
     val contentShader = remember { createGooShader() }
+    // What was on screen last: left, top, right, bottom, four corners, text alpha, blur, stretch,
+    // neck and bending. When the menu changes its mind half way, it moves on from there.
+    val shown = remember { FloatArray(13) }
+    val from = remember { FloatArray(13) }
+    val blend = remember { Animatable(1f) }
     DisposableEffect(Unit) { onDispose { anim.reset() } }
     LaunchedEffect(open) {
+        // Start the next movement from the shape that is on screen now
+        suspend fun carryOn() {
+            shown.copyInto(from)
+            blend.snapTo(0f)
+            launch { blend.animateTo(1f, tween((260f / speed).toInt().coerceAtLeast(1), easing = LinearEasing)) }
+        }
+        val openMillis = { left: Float -> (left / 30f * 1000f / speed).toInt().coerceAtLeast(1) }
         if (open) {
-            anim.reset()
-            phase = 1
-            press.snapTo(0f)
-            val wait = DockSettings.viewerMenuDelayMs.toInt().coerceAtLeast(0)
-            if (wait > 0) press.animateTo(1f, tween(wait, easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)))
-            tau.snapTo(0f)
-            tauC.snapTo(0f)
-            settle.snapTo(0f)
-            phase = 2
-            tau.animateTo(VM_OPEN_END, tween((VM_OPEN_END / 30f * 1000f / speed).toInt().coerceAtLeast(1), easing = LinearEasing))
-            phase = 3
-        } else {
-            when (phase) {
-                1 -> {
-                    phase = 0
-                }
-                2, 5 -> {
-                    phase = 5
-                    tau.animateTo(0f, tween((tau.value / 30f * 1000f / (speed * 1.6f)).toInt().coerceAtLeast(1), easing = LinearEasing))
-                    phase = 0
-                }
-                3 -> {
-                    phase = 4
-                    tauC.snapTo(0f)
-                    tauC.animateTo(VM_CLOSE_END, tween((VM_CLOSE_END / 30f * 1000f / speed).toInt().coerceAtLeast(1), easing = LinearEasing))
-                    settle.snapTo(-VM_LIFT)
-                    phase = 0
-                    settle.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = (260f * speed * speed).coerceIn(50f, 4000f)))
-                }
+            if (phase == 4 || phase == 5) {
+                // Tapped again while it was still leaving: turn round where it is
+                carryOn()
+                if (phase == 4) tau.snapTo(3f)
+                tauC.snapTo(0f)
+                settle.snapTo(0f)
+                phase = 2
+            } else {
+                anim.reset()
+                phase = 1
+                press.snapTo(0f)
+                blend.snapTo(1f)
+                val wait = DockSettings.viewerMenuDelayMs.toInt().coerceAtLeast(0)
+                if (wait > 0) press.animateTo(1f, tween(wait, easing = CubicBezierEasing(0.2f, 0.8f, 0.3f, 1f)))
+                tau.snapTo(0f)
+                tauC.snapTo(0f)
+                settle.snapTo(0f)
+                phase = 2
             }
+            tau.animateTo(VM_OPEN_END, tween(openMillis(VM_OPEN_END - tau.value), easing = LinearEasing))
+            phase = 3
+        } else if (phase == 1) {
+            phase = 0
+        } else if (phase == 5 || (phase == 2 && tau.value < 6f)) {
+            // Still only a drop: it goes back the way it came
+            carryOn()
+            phase = 5
+            tau.animateTo(0f, tween(openMillis(tau.value).coerceAtLeast((300f / speed).toInt()), easing = LinearEasing))
+            phase = 0
+        } else if (phase != 0) {
+            // Already (nearly) a menu: the full closing movement, even if it was still opening
+            if (phase != 4) {
+                carryOn()
+                tauC.snapTo(0f)
+                phase = 4
+            }
+            tauC.animateTo(VM_CLOSE_END, tween((VM_CLOSE_END / 30f * 1000f / speed).toInt().coerceAtLeast(1), easing = LinearEasing))
+            settle.snapTo(-VM_LIFT)
+            phase = 0
+            settle.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = (260f * speed * speed).coerceIn(50f, 4000f)))
         }
     }
 
@@ -515,10 +538,10 @@ internal fun ViewerMenu(
     val shiftY = DockSettings.vmY * density
     val finalLeft = anchorRight - VM_W * density
     val finalBottom = anchorTop + vmHeight(motion) * density
-    val s: VmKey
+    var s: VmKey
     var left: Float
-    val top: Float
-    val right: Float
+    var top: Float
+    var right: Float
     var bottom: Float
     if (phase == 4) {
         s = vmAt(VM_CLOSE, tauC.value, 0.9f * soft)
@@ -543,12 +566,26 @@ internal fun ViewerMenu(
     left += shiftX * away
     bottom += shiftY * away
     val rs = DockSettings.vmCorner * density / 60f
+    // 1 right after a change of direction, fading to 0
+    val carry = (1f - blend.value).let { it * it * (3f - 2f * it) }.coerceIn(0f, 1f)
+    fun carried(i: Int, value: Float) = value + (from[i] - value) * carry
+    if (carry > 0f) {
+        left = carried(0, left)
+        top = carried(1, top)
+        right = carried(2, right)
+        bottom = carried(3, bottom)
+        s = VmKey(
+            s.f, s.l, s.t, s.r, s.b,
+            carried(4, s.rtl), carried(5, s.rtr), carried(6, s.rbr), carried(7, s.rbl),
+            carried(8, s.ca), carried(9, s.cb), carried(10, s.cs), s.cty
+        )
+    }
 
     // The joined outline: the drop is pulled out of the button (a neck of glass), keeps a little
     // point towards it while it grows, and on the way back reaches the button again.
     fun ramp(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
     val toTip: Float
-    val hold: Float
+    var hold: Float
     when (phase) {
         4 -> {
             toTip = 1f - ramp((tauC.value - 6f) / 3f)
@@ -563,6 +600,7 @@ internal fun ViewerMenu(
             hold = 1f - ramp((tau.value - 7f) / 6f)
         }
     }
+    hold = carried(11, hold)
     val buttonX = anchorRight - anchorSize / 2f
     val buttonY = anchorTop + anchorSize / 2f - (if (phase == 4) VM_LIFT * kPx else 0f)
     val buttonR = anchorSize / 2f * (if (phase == 4) 1f else 1.1f)
@@ -605,11 +643,14 @@ internal fun ViewerMenu(
         )
     }
     // While it moves the rim bends light (and the text) much more than when it rests
-    val moving = when (phase) {
+    var moving = when (phase) {
         4 -> ramp(tauC.value / 2f)
         3 -> 0f
         else -> 1f - ramp((tau.value - 9f) / 12f)
     }
+    moving = carried(12, moving)
+    floatArrayOf(left, top, right, bottom, s.rtl, s.rtr, s.rbr, s.rbl, s.ca, s.cb, s.cs, hold, moving)
+        .copyInto(shown)
     val refract = DockSettings.holdMenuRefractPercent / 100f * DockSettings.vmGlassBend / 100f
     val dots = when (phase) {
         4 -> ramp((tauC.value - 8f) / 3f) * (1f - ramp((tauC.value - 15f) / 3f))
