@@ -2314,6 +2314,77 @@ private fun TinyThumbLoader(photos: List<Photo>) {
     }
 }
 
+// Ten and twenty per row put hundreds of photos on screen, and the glass of the bars draws the grid
+// again for each of its pieces. So there a whole row is glued into one picture: one draw, not twenty.
+private val stripCache = object : LruCache<Long, ImageBitmap>(96 * 1024) {
+    override fun sizeOf(key: Long, value: ImageBitmap): Int = value.width * value.height * 4 / 1024
+}
+
+private fun stripKey(photos: List<Photo>, row: Int, columns: Int, edge: Int): Long {
+    var key = columns * 31L + edge
+    for (i in row * columns until min((row + 1) * columns, photos.size)) key = key * 1_000_003L + cacheKey(photos[i].id, 0)
+    return key
+}
+
+/** Makes the missing row pictures among [rows], in that order. [built] is called after each one. */
+private suspend fun loadStrips(context: Context, photos: List<Photo>, rows: List<Int>, level: Int, built: () -> Unit) {
+    val columns = COLUMN_LEVELS[level]
+    val edge = thumbEdge(level).coerceAtLeast(1)
+    coroutineScope {
+        for (row in rows) {
+            val first = row * columns
+            if (row < 0 || first >= photos.size) continue
+            val key = stripKey(photos, row, columns, edge)
+            if (stripCache.get(key) != null) continue
+            launch {
+                // Nothing is read from disk in the middle of a pinch; rows already in memory go ahead
+                if (pinchActive.value && (first until min(first + columns, photos.size)).any { cachedAtLeast(photos[it].id, level) == null }) {
+                    pinchActive.first { !it }
+                }
+                withContext(decodeDispatcher) {
+                    decodeGate.withPermit {
+                        val strip = Bitmap.createBitmap(columns * edge, edge, Bitmap.Config.ARGB_8888)
+                        val canvas = android.graphics.Canvas(strip)
+                        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+                        var complete = true
+                        for (c in 0 until columns) {
+                            val photo = photos.getOrNull(first + c) ?: break
+                            ensureActive()
+                            // A picture kept in graphics memory cannot be drawn here: read it again
+                            var bmp = cachedAtLeast(photo.id, level)?.asAndroidBitmap()
+                                ?.takeUnless { Build.VERSION.SDK_INT >= 26 && it.config == Bitmap.Config.HARDWARE }
+                            if (bmp == null) {
+                                bmp = loadThumbnail(context, photo, edge, false)
+                                if (bmp != null) thumbCache.put(cacheKey(photo.id, level), bmp.asImageBitmap())
+                            }
+                            if (bmp == null) {
+                                complete = false
+                                continue
+                            }
+                            val side = min(bmp.width, bmp.height)
+                            val left = (bmp.width - side) / 2
+                            val top = (bmp.height - side) / 2
+                            canvas.drawBitmap(
+                                bmp,
+                                android.graphics.Rect(left, top, left + side, top + side),
+                                android.graphics.Rect(c * edge, 0, (c + 1) * edge, edge),
+                                paint
+                            )
+                        }
+                        // A row with a picture that could not be read is still shown photo by photo
+                        if (complete) {
+                            stripCache.put(key, strip.toGpuBitmap().asImageBitmap())
+                        } else {
+                            strip.recycle()
+                        }
+                    }
+                }
+                built()
+            }
+        }
+    }
+}
+
 /** Bumped (a few times a second at most) when thumbnails arrive, so the cells redraw. */
 internal val thumbVersion = mutableIntStateOf(0)
 
@@ -2344,6 +2415,19 @@ private fun ThumbLoader(photos: List<Photo>, state: RowGridState, level: Int, ma
             // Photos flying past never start any work; one wake-up when the list slows down
             delay(40)
             if (scrollFastFlow.value) scrollFastFlow.first { !it }
+            if (level >= 3) {
+                val columns = COLUMN_LEVELS[level]
+                val top = range.first / columns
+                val bottom = range.second / columns
+                val rows = ArrayList<Int>()
+                for (r in top..bottom) rows.add(r)
+                for (n in 1..(if (margin) 16 else 0)) {
+                    rows.add(bottom + n)
+                    rows.add(top - n)
+                }
+                loadStrips(context, photos, rows, level) { dirty = true }
+                return@collectLatest
+            }
             if (pinchActive.value) pinchActive.first { !it }
             val ahead = if (!margin) 0 else if (level == 0) 2 else COLUMN_LEVELS[level] * 6
             val order = ArrayList<Int>()
@@ -2403,6 +2487,10 @@ internal fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, g
     val radiusPx = with(LocalDensity.current) { cornerFor(level).dp.toPx() }
     val aspect = if (level == 0) photos[first].aspect else 1f
     val path = remember { Path() }
+    val strip = if (level >= 3) {
+        val edge = thumbEdge(level).coerceAtLeast(1)
+        remember(photos, row, columns, edge) { stripKey(photos, row, columns, edge) }
+    } else 0L
     Spacer(
         Modifier
             .fillMaxWidth()
@@ -2419,6 +2507,19 @@ internal fun PhotoRow(photos: List<Photo>, row: Int, columns: Int, level: Int, g
                 thumbVersion.intValue // redraw when new thumbnails arrive
                 val cellW = (size.width - gapPx * (columns - 1)) / columns
                 val cellH = size.height
+                val whole = if (level >= 3 && diag == 0) stripCache.get(strip) else null
+                if (whole != null) {
+                    drawImage(
+                        whole, dstSize = IntSize(size.width.roundToInt(), cellH.roundToInt().coerceAtLeast(1)),
+                        filterQuality = FilterQuality.Low
+                    )
+                    // The photo that is open in the viewer leaves a hole
+                    val hole = hiddenPhoto.intValue - first
+                    if (hole in 0 until columns) {
+                        drawRect(gridBackdrop, Offset(hole * cellW, 0f), androidx.compose.ui.geometry.Size(cellW, cellH))
+                    }
+                    return@drawBehind
+                }
                 for (c in 0 until columns) {
                     val idx = first + c
                     if (idx >= photos.size) break
