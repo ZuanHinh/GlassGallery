@@ -189,7 +189,7 @@ private fun vk(
 ) = VmKey(f, l, t, r, b, rtl, rtr, rbr, rbl, ca, cb, cs, cty)
 
 private const val VM_OPEN_END = 31f
-private const val VM_CLOSE_END = 18f
+private const val VM_CLOSE_END = 30f
 private const val VM_LIFT = 14f
 
 /** Measured from a recording of the menu, one frame per unit: a drop under the button, a round blob, then the menu. */
@@ -232,8 +232,12 @@ private val VM_CLOSE = arrayOf(
     vk(13f, 512f, 86f, 628f, 245f, 125f, 34f, 57f, 48f, 0f, 10f, 1f),
     vk(14f, 530f, 83f, 633f, 224f, 91f, 37f, 60f, 42f, 0f, 10f, 1f),
     vk(15f, 553f, 83f, 639f, 194f, 48f, 40f, 60f, 37f, 0f, 10f, 1f),
-    vk(17f, 558f, 85f, 643f, 178f, 42f, 40f, 48f, 46f, 0f, 10f, 1f),
-    vk(18f, 558f, 86f, 646f, 174f, 48f, 48f, 48f, 48f, 0f, 10f, 1f)
+    vk(17f, 558f, 85f, 643f, 178f, 70f, 70f, 80f, 80f, 0f, 10f, 1f),
+    vk(18f, 559f, 87f, 645f, 175f, 120f, 120f, 120f, 120f, 0f, 10f, 1f),
+    vk(20f, 558f, 91f, 646f, 181f, 120f, 120f, 120f, 120f, 0f, 10f, 1f),
+    vk(23f, 558f, 94f, 646f, 184f, 120f, 120f, 120f, 120f, 0f, 10f, 1f),
+    vk(26f, 558f, 96f, 646f, 185f, 120f, 120f, 120f, 120f, 0f, 10f, 1f),
+    vk(30f, 558f, 97f, 646f, 185f, 120f, 120f, 120f, 120f, 0f, 10f, 1f)
 )
 
 private fun vmLine(keys: Array<VmKey>, f: Float): VmKey {
@@ -499,9 +503,6 @@ internal fun ViewerMenu(
                 phase = 4
             }
             tauC.animateTo(VM_CLOSE_END, tween((VM_CLOSE_END / 30f * 1000f / speed).toInt().coerceAtLeast(1), easing = LinearEasing))
-            settle.snapTo(-VM_LIFT)
-            phase = 0
-            settle.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = (260f * speed * speed).coerceIn(50f, 4000f)))
         }
     }
 
@@ -514,8 +515,9 @@ internal fun ViewerMenu(
             btnLift = 0f
         }
         4 -> {
-            btnAlpha = ((tauC.value - 15f) / 3f).coerceIn(0f, 1f)
-            btnLift = -VM_LIFT * ((tauC.value - 8f) / 2f).coerceIn(0f, 1f)
+            btnAlpha = ((tauC.value - 23f) / 4f).coerceIn(0f, 1f)
+            // under the glass it sinks along with the drop
+            btnLift = if (tauC.value < 18f) -11f else (vmAt(VM_CLOSE, tauC.value, 0.9f).t - 97f).coerceAtMost(0f)
         }
         else -> {
             btnAlpha = 1f
@@ -559,7 +561,7 @@ internal fun ViewerMenu(
     val wide = (VM_W * density / kPx - 88f) / (646f - 152f - 88f)
     val tall = (vmHeight(motion) * density / kPx - 88f) / (513f - 97f - 88f)
     left = anchorRight - (88f + (646f - s.l - 88f) * wide) * kPx
-    bottom = anchorTop + (88f + (s.b - 97f - 88f) * tall) * kPx
+    bottom = anchorTop + (s.t - 97f + 88f + (s.b - s.t - 88f) * tall) * kPx
     val away = when (phase) {
         4 -> 1f - (tauC.value / 8f).coerceIn(0f, 1f)
         3 -> 1f
@@ -655,7 +657,7 @@ internal fun ViewerMenu(
     }
     // While it moves the rim bends light (and the text) much more than when it rests
     var moving = when (phase) {
-        4 -> ramp(tauC.value / 2f)
+        4 -> ramp(tauC.value / 2f) * (1f - ramp((tauC.value - 18f) / 8f))
         3 -> 0f
         else -> 1f - ramp((tau.value - 9f) / 12f)
     }
@@ -664,13 +666,13 @@ internal fun ViewerMenu(
         .copyInto(shown)
     val refract = DockSettings.holdMenuRefractPercent / 100f * DockSettings.vmGlassBend / 100f
     val dots = when (phase) {
-        4 -> ramp((tauC.value - 8f) / 3f) * (1f - ramp((tauC.value - 15f) / 3f))
+        4 -> ramp((tauC.value - 8f) / 3f) * (1f - ramp((tauC.value - 26f) / 4f))
         3 -> 0f
         else -> 1f - ramp(tau.value / 2.5f)
     }
     touch.origin[0] = nodeLeft
     touch.origin[1] = nodeTop
-    val glassAlpha = if (phase == 4) 1f - ((tauC.value - 15f) / 3f).coerceIn(0f, 1f) else 1f
+    val glassAlpha = if (phase == 4) 1f - ((tauC.value - 26f) / 4f).coerceIn(0f, 1f) else 1f
     // At first the glass is lighter, then it darkens to its resting colour (dark theme)
     val boost = if (dark && phase != 4) 0.04f * (1f - (tau.value / 13f).coerceIn(0f, 1f)) else 0f
     val blurPx = s.cb * kPx * (DockSettings.viewerMenuBlurPercent / 100f)
@@ -884,12 +886,20 @@ internal fun ViewerMenu(
         }
         if (dots > 0.01f) {
             val icon = DockSettings.viewerIconMore
+            var dotsX = buttonX
+            var dotsY = buttonY
+            if (phase == 4) {
+                val t = tauC.value
+                dotsX -= 16f * (1f - ramp((t - 10f) / 8f)) * kPx
+                val drop = if (t < 18f) -21f + 10f * ramp((t - 13f) / 5f) else (s.t - 97f).coerceAtMost(0f)
+                dotsY = anchorTop + anchorSize / 2f + drop * kPx
+            }
             Box(
                 Modifier
                     .offset {
                         IntOffset(
-                            (buttonX - icon * density / 2f).roundToInt(),
-                            (buttonY - icon * density / 2f).roundToInt()
+                            (dotsX - icon * density / 2f).roundToInt(),
+                            (dotsY - icon * density / 2f).roundToInt()
                         )
                     }
                     .size(icon.dp)
