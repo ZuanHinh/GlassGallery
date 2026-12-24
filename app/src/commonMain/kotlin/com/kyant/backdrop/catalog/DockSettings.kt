@@ -406,7 +406,8 @@ object DockSettings {
     var viewerMenuLightPercent by mutableFloatStateOf(15f)
     var viewerMenuLightRadiusPercent by mutableFloatStateOf(150f)
     /** How fast the more menu opens and closes (100 = as in the recording it follows). */
-    var viewerMenuSpeedPercent by mutableFloatStateOf(200f)
+    var viewerMenuSpeedPercent by mutableFloatStateOf(160f)
+    var viewerMenuClosePercent by mutableFloatStateOf(200f)
     /** How blurred the text is while the menu opens and closes (100 = as in the recording). */
     var viewerMenuBlurPercent by mutableFloatStateOf(100f)
     /** How long the button shows its pressed look before the menu starts to come out. */

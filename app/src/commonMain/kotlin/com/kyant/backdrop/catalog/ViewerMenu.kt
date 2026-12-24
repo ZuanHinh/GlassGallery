@@ -190,29 +190,63 @@ private fun vk(
 
 private const val VM_OPEN_END = 31f
 private const val VM_CLOSE_END = 26f
-private const val VM_LIFT = 14f
+
+// Closing, measured frame by frame from the iOS recording (60 per second). Lengths are in button
+// diameters from the button's centre. First the menu sinks a little and shrinks into a round blob:
+// how far along it is, and how far it has sunk.
+private val VM_FOLD = floatArrayOf(0f, 0.08f, 0.24f, 0.39f, 0.51f, 0.62f, 0.78f, 1f)
+private val VM_SINK = floatArrayOf(0f, 0.34f, 0.55f, 0.6f, 0.52f, 0.46f, 0.23f, 0f)
+// Then, from frame 7 on, the blob flies into the button as one drop: centre x, centre y, half
+// width and half height of the round body, then centre x, centre y and radius of the tip.
+private val VM_DROP = arrayOf(
+    floatArrayOf(-1.05f, 1.3f, 1.39f, 1.28f, -0.45f, 0.6f, 0.2f),
+    floatArrayOf(-0.64f, 0.62f, 0.93f, 0.98f, -0.17f, -0.19f, 0.29f),
+    floatArrayOf(-0.49f, 0.47f, 0.8f, 0.81f, -0.13f, -0.23f, 0.33f),
+    floatArrayOf(-0.36f, 0.33f, 0.69f, 0.7f, -0.08f, -0.23f, 0.36f),
+    floatArrayOf(-0.21f, 0.19f, 0.57f, 0.6f, -0.03f, -0.23f, 0.39f),
+    floatArrayOf(-0.09f, 0.05f, 0.48f, 0.52f, -0.02f, -0.19f, 0.42f),
+    floatArrayOf(-0.02f, -0.08f, 0.49f, 0.5f, -0.01f, -0.12f, 0.46f),
+    floatArrayOf(0f, -0.1f, 0.5f, 0.5f, 0f, -0.1f, 0.48f)
+)
+// the three dots ride in the tip
+private val VM_DOTS_X = floatArrayOf(-0.16f, -0.16f, -0.13f, -0.09f, -0.07f, -0.03f, -0.02f, 0f)
+private val VM_DOTS_Y = floatArrayOf(-0.16f, -0.16f, -0.18f, -0.19f, -0.18f, -0.14f, -0.12f, -0.1f)
+
+private fun tableAt(values: FloatArray, f: Float): Float {
+    val i = f.toInt().coerceIn(0, values.size - 2)
+    return values[i] + (values[i + 1] - values[i]) * (f - i).coerceIn(0f, 1f)
+}
+
+private fun dropAt(i: Int, f: Float): Float {
+    val x = (f - 7f).coerceIn(0f, VM_DROP.size - 1f)
+    val k = x.toInt().coerceAtMost(VM_DROP.size - 2)
+    return VM_DROP[k][i] + (VM_DROP[k + 1][i] - VM_DROP[k][i]) * (x - k)
+}
+
+/** How far below (negative: above) its place the glass is, in button diameters, once it is round. */
+private fun restDrop(f: Float): Float = if (f < 14f) dropAt(1, f) else -0.1f * (1f - ((f - 14f) / 11f).coerceIn(0f, 1f))
 
 /** Measured from a recording of the menu, one frame per unit: a drop under the button, a round blob, then the menu. */
 private val VM_OPEN = arrayOf(
     vk(0f, 551f, 136f, 611f, 203f, 48f, 17f, 37f, 22f, 0f, 14f, 1.14f),
-    vk(3f, 429f, 166f, 621f, 352f, 85f, 88f, 88f, 85f, 0.28f, 13.33f, 1.14f),
-    vk(4.5f, 370f, 180f, 627f, 421f, 114f, 114f, 114f, 117f, 0.4f, 12f, 1.14f),
-    vk(6f, 273f, 190f, 634f, 513f, 153f, 153f, 153f, 153f, 0.5f, 11f, 1.14f),
-    vk(8.67f, 236f, 184f, 636f, 537f, 170f, 168f, 165f, 168f, 0.58f, 10f, 1.13f),
-    vk(10f, 184f, 162f, 641f, 554f, 170f, 170f, 170f, 170f, 0.67f, 8f, 1.14f),
-    vk(11.25f, 166f, 148f, 644f, 553f, 168f, 170f, 168f, 165f, 0.75f, 6f, 1.15f),
-    vk(12.5f, 146f, 125f, 646f, 542f, 128f, 128f, 128f, 128f, 0.86f, 4.33f, 1.13f),
-    vk(14.83f, 142f, 116f, 647f, 537f, 114f, 114f, 114f, 114f, 1f, 1.2f, 1.08f),
-    vk(16f, 140f, 103f, 647f, 526f, 88f, 88f, 85f, 85f, 1f, 0.4f, 1.06f),
-    vk(18f, 142f, 97f, 647f, 518f, 71f, 71f, 71f, 68f, 1f, 0f, 1.03f),
-    vk(19f, 143f, 95f, 647f, 516f, 65f, 65f, 68f, 65f, 1f, 0f, 1.03f),
-    vk(20f, 144f, 94f, 646f, 514f, 62f, 60f, 62f, 62f, 1f, 0f, 1.02f),
-    vk(20.83f, 145f, 94f, 646f, 514f, 60f, 60f, 62f, 60f, 1f, 0f, 1.01f),
-    vk(22.5f, 148f, 94f, 646f, 512f, 57f, 57f, 57f, 57f, 1f, 0f, 1.01f),
-    vk(23.5f, 149f, 95f, 646f, 512f, 57f, 57f, 57f, 57f, 1f, 0f, 1f),
-    vk(24.5f, 150f, 95f, 646f, 511f, 60f, 57f, 57f, 57f, 1f, 0f, 1f),
-    vk(25.5f, 151f, 96f, 646f, 511f, 60f, 57f, 60f, 57f, 1f, 0f, 1f),
-    vk(26.5f, 152f, 97f, 646f, 513f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
+    vk(2f, 429f, 166f, 621f, 352f, 85f, 88f, 88f, 85f, 0.28f, 13.33f, 1.14f),
+    vk(3f, 370f, 180f, 627f, 421f, 114f, 114f, 114f, 117f, 0.4f, 12f, 1.14f),
+    vk(4f, 273f, 190f, 634f, 513f, 153f, 153f, 153f, 153f, 0.5f, 11f, 1.14f),
+    vk(6f, 236f, 184f, 636f, 537f, 170f, 168f, 165f, 168f, 0.58f, 10f, 1.13f),
+    vk(7f, 184f, 162f, 641f, 554f, 170f, 170f, 170f, 170f, 0.67f, 8f, 1.14f),
+    vk(8f, 166f, 148f, 644f, 553f, 168f, 170f, 168f, 165f, 0.75f, 6f, 1.15f),
+    vk(9f, 146f, 125f, 646f, 542f, 128f, 128f, 128f, 128f, 0.86f, 4.33f, 1.13f),
+    vk(11f, 142f, 116f, 647f, 537f, 114f, 114f, 114f, 114f, 1f, 1.2f, 1.08f),
+    vk(12f, 140f, 103f, 647f, 526f, 88f, 88f, 85f, 85f, 1f, 0.4f, 1.06f),
+    vk(14f, 142f, 97f, 647f, 518f, 71f, 71f, 71f, 68f, 1f, 0f, 1.03f),
+    vk(15f, 143f, 95f, 647f, 516f, 65f, 65f, 68f, 65f, 1f, 0f, 1.03f),
+    vk(16f, 144f, 94f, 646f, 514f, 62f, 60f, 62f, 62f, 1f, 0f, 1.02f),
+    vk(17f, 145f, 94f, 646f, 514f, 60f, 60f, 62f, 60f, 1f, 0f, 1.01f),
+    vk(19f, 148f, 94f, 646f, 512f, 57f, 57f, 57f, 57f, 1f, 0f, 1.01f),
+    vk(20f, 149f, 95f, 646f, 512f, 57f, 57f, 57f, 57f, 1f, 0f, 1f),
+    vk(21f, 150f, 95f, 646f, 511f, 60f, 57f, 57f, 57f, 1f, 0f, 1f),
+    vk(22f, 151f, 96f, 646f, 511f, 60f, 57f, 60f, 57f, 1f, 0f, 1f),
+    vk(23f, 152f, 97f, 646f, 513f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
     vk(31f, 152f, 97f, 646f, 513f, 60f, 60f, 60f, 60f, 1f, 0f, 1f)
 )
 
@@ -442,6 +476,7 @@ internal fun ViewerMenu(
 ) {
     val density = LocalDensity.current.density
     val speed = (DockSettings.viewerMenuSpeedPercent / 100f).coerceIn(0.1f, 5f)
+    val closeSpeed = (DockSettings.viewerMenuClosePercent / 100f).coerceIn(0.1f, 5f)
     // 0 not shown · 1 finger is down, the button still shows · 2 the drop grows into the menu
     // 3 open · 4 closing · 5 backing out of a half-open menu
     var phase by remember { mutableIntStateOf(0) }
@@ -502,7 +537,7 @@ internal fun ViewerMenu(
                 tauC.snapTo(0f)
                 phase = 4
             }
-            tauC.animateTo(VM_CLOSE_END, tween((VM_CLOSE_END / 30f * 1000f / speed).toInt().coerceAtLeast(1), easing = LinearEasing))
+            tauC.animateTo(VM_CLOSE_END, tween((VM_CLOSE_END / 30f * 1000f / closeSpeed).toInt().coerceAtLeast(1), easing = LinearEasing))
         }
     }
 
@@ -517,7 +552,7 @@ internal fun ViewerMenu(
         4 -> {
             btnAlpha = ((tauC.value - 19f) / 4f).coerceIn(0f, 1f)
             // under the glass it sinks along with the drop
-            btnLift = if (tauC.value < 15f) -11f else (vmAt(VM_CLOSE, tauC.value, 0.9f).t - 97f).coerceAtMost(0f)
+            btnLift = restDrop(tauC.value) * 88f
         }
         else -> {
             btnAlpha = 1f
@@ -572,6 +607,36 @@ internal fun ViewerMenu(
     left += shiftX * away
     bottom += shiftY * away
     val rs = DockSettings.vmCorner * density / 60f
+    val midX = anchorRight - anchorSize / 2f
+    val midY = anchorTop + anchorSize / 2f
+    if (phase == 4) {
+        val t = tauC.value
+        val d = anchorSize
+        val radius: Float
+        if (t < 7f) {
+            // from the finished menu towards the blob
+            val p = tableAt(VM_FOLD, t)
+            val sink = tableAt(VM_SINK, t) * d
+            left = lerp(finalLeft + shiftX, midX + (dropAt(0, 7f) - dropAt(2, 7f)) * d, p)
+            right = lerp(anchorRight + shiftX, midX + (dropAt(0, 7f) + dropAt(2, 7f)) * d, p)
+            top = lerp(anchorTop + shiftY, midY + (dropAt(1, 7f) - dropAt(3, 7f)) * d, p) + sink
+            bottom = lerp(finalBottom + shiftY, midY + (dropAt(1, 7f) + dropAt(3, 7f)) * d, p) + sink
+            radius = lerp(60f * rs, 1.15f * d, p)
+        } else {
+            val cx = midX + dropAt(0, t) * d
+            val cy = midY + (if (t < 14f) dropAt(1, t) else restDrop(t)) * d
+            val hw = dropAt(2, t) * d
+            val hh = dropAt(3, t) * d
+            left = cx - hw
+            right = cx + hw
+            top = cy - hh
+            bottom = cy + hh
+            radius = minOf(hw, hh) * (0.9f + 0.1f * (t - 7f).coerceIn(0f, 1f))
+        }
+        // one radius for all four corners: unequal ones bent the outline out of shape
+        val r = radius.coerceAtMost(minOf(right - left, bottom - top) / 2f) / rs.coerceAtLeast(0.001f)
+        s = VmKey(s.f, s.l, s.t, s.r, s.b, r, r, r, r, s.ca, s.cb, s.cs, s.cty)
+    }
     // 1 right after a change of direction, fading to 0
     val carry = (1f - blend.value).let { it * it * (3f - 2f * it) }.coerceIn(0f, 1f)
     fun carried(i: Int, value: Float) = value + (from[i] - value) * carry
@@ -594,26 +659,27 @@ internal fun ViewerMenu(
     var hold: Float
     when (phase) {
         4 -> {
-            toTip = 1f - ramp((tauC.value - 6f) / 3f)
-            hold = ramp((tauC.value - 8.3f) / 1f) * (1f - ramp((tauC.value - 12.5f) / 2f))
+            toTip = 0f
+            hold = ramp(tauC.value - 7f) * (1f - ramp((tauC.value - 13f) / 1.5f))
         }
         3 -> {
             toTip = 1f
             hold = 0f
         }
         else -> {
-            toTip = ramp((tau.value - 0.5f) / 2f)
-            hold = 1f - ramp((tau.value - 2.5f) / 2.5f)
+            toTip = ramp((tau.value - 0.5f) / 1.5f)
+            hold = 1f - ramp((tau.value - 2f) / 3f)
         }
     }
     hold = carried(11, hold)
     val buttonX = anchorRight - anchorSize / 2f
-    val buttonY = anchorTop + anchorSize / 2f - (if (phase == 4) VM_LIFT * kPx else 0f)
-    val buttonR = anchorSize / 2f * (if (phase == 4) 0.78f else 1.1f)
-    val circleX = lerp(buttonX, right - 0.2f * (right - left), toTip)
-    val circleY = lerp(buttonY, top + 6f * kPx, toTip)
-    val circleR = lerp(buttonR, 11f * kPx * hold, toTip)
-    val neckK = lerp(55f, 42f, toTip) * kPx * hold * (DockSettings.viewerMenuNeckPercent / 100f)
+    val buttonY = anchorTop + anchorSize / 2f
+    val buttonR = anchorSize / 2f * 1.1f
+    // closing, the second circle is the tip of the drop
+    val circleX = if (phase == 4) buttonX + dropAt(4, tauC.value) * anchorSize else lerp(buttonX, right - 0.2f * (right - left), toTip)
+    val circleY = if (phase == 4) buttonY + dropAt(5, tauC.value) * anchorSize else lerp(buttonY, top + 6f * kPx, toTip)
+    val circleR = if (phase == 4) dropAt(6, tauC.value) * anchorSize else lerp(buttonR, 11f * kPx * hold, toTip)
+    val neckK = (if (phase == 4) 0.45f * anchorSize else lerp(55f, 42f, toTip) * kPx) * hold * (DockSettings.viewerMenuNeckPercent / 100f)
     val gooey = neckK > 1f
     // The node covers the menu, and the button too while they are joined
     val margin = if (gooey) 12f * kPx else 0f
@@ -666,7 +732,7 @@ internal fun ViewerMenu(
         .copyInto(shown)
     val refract = DockSettings.holdMenuRefractPercent / 100f * DockSettings.vmGlassBend / 100f
     val dots = when (phase) {
-        4 -> ramp((tauC.value - 8f) / 3f) * (1f - ramp((tauC.value - 22f) / 4f))
+        4 -> ramp((tauC.value - 7.3f) / 1.5f) * (1f - ramp((tauC.value - 22f) / 4f))
         3 -> 0f
         else -> 1f - ramp(tau.value / 2.5f)
     }
@@ -890,9 +956,12 @@ internal fun ViewerMenu(
             var dotsY = buttonY
             if (phase == 4) {
                 val t = tauC.value
-                dotsX -= 16f * (1f - ramp((t - 10f) / 8f)) * kPx
-                val drop = if (t < 15f) -21f + 10f * ramp((t - 11f) / 4f) else (s.t - 97f).coerceAtMost(0f)
-                dotsY = anchorTop + anchorSize / 2f + drop * kPx
+                if (t < 14f) {
+                    dotsX += tableAt(VM_DOTS_X, t - 7f) * anchorSize
+                    dotsY += tableAt(VM_DOTS_Y, t - 7f) * anchorSize
+                } else {
+                    dotsY += restDrop(t) * anchorSize
+                }
             }
             Box(
                 Modifier
