@@ -359,6 +359,31 @@ private class PathShape(private val path: Path) : Shape {
         Outline.Generic(path)
 }
 
+/** Distance to the shape of two circles and the straight sides touching both: a drop. */
+private fun dropDistance(x: Float, y: Float, ax: Float, ay: Float, ra: Float, bx: Float, by: Float, rb: Float): Float {
+    val dx = bx - ax
+    val dy = by - ay
+    val h = dx * dx + dy * dy
+    val diff = ra - rb
+    val px = x - ax
+    val py = y - ay
+    if (h <= diff * diff + 0.01f) {
+        val ex = x - bx
+        val ey = y - by
+        return minOf(sqrt(px * px + py * py) - ra, sqrt(ex * ex + ey * ey) - rb)
+    }
+    val qx = abs(px * dy - py * dx) / h
+    val qy = (px * dx + py * dy) / h
+    val cx = sqrt(h - diff * diff)
+    val k = cx * qy - diff * qx
+    val n = qx * qx + qy * qy
+    return when {
+        k < 0f -> sqrt(h * n) - ra
+        k > cx -> sqrt(h * maxOf(n + 1f - 2f * qy, 0f)) - rb
+        else -> cx * qx + diff * qy - ra
+    }
+}
+
 /** Distance from (x, y) to the edge of a box with its own rounding per corner; negative inside. */
 private fun boxDistance(
     x: Float, y: Float, l: Float, t: Float, r: Float, b: Float,
@@ -550,7 +575,7 @@ internal fun ViewerMenu(
             btnLift = 0f
         }
         4 -> {
-            btnAlpha = ((tauC.value - 19f) / 4f).coerceIn(0f, 1f)
+            btnAlpha = ((tauC.value - 19f) / 2f).coerceIn(0f, 1f)
             // under the glass it sinks along with the drop
             btnLift = restDrop(tauC.value) * 88f
         }
@@ -571,6 +596,7 @@ internal fun ViewerMenu(
     val dark = isSystemInDarkTheme()
     val fg = if (dark) Color.White else Color.Black
     val veil = !isRuntimeShaderSupported()
+    val rimDark = DockSettings.buttonDarkRim / 100f * (if (dark) 1f else DockSettings.lightRimScale / 100f)
     val gray = ((if (dark) DockSettings.holdMenuDarkGray else DockSettings.holdMenuLightGray) / 100f * DockSettings.vmGlassGray / 100f).coerceIn(0f, 1f)
     val surface = Color(gray, gray, gray, ((if (veil) 0.8f else 0.5f) * DockSettings.vmGlassAlpha / 100f).coerceIn(0f, 1f))
 
@@ -660,7 +686,7 @@ internal fun ViewerMenu(
     when (phase) {
         4 -> {
             toTip = 0f
-            hold = ramp(tauC.value - 7f) * (1f - ramp((tauC.value - 13f) / 1.5f))
+            hold = 0f
         }
         3 -> {
             toTip = 1f
@@ -679,8 +705,10 @@ internal fun ViewerMenu(
     val circleX = if (phase == 4) buttonX + dropAt(4, tauC.value) * anchorSize else lerp(buttonX, right - 0.2f * (right - left), toTip)
     val circleY = if (phase == 4) buttonY + dropAt(5, tauC.value) * anchorSize else lerp(buttonY, top + 6f * kPx, toTip)
     val circleR = if (phase == 4) dropAt(6, tauC.value) * anchorSize else lerp(buttonR, 11f * kPx * hold, toTip)
-    val neckK = (if (phase == 4) 0.45f * anchorSize else lerp(55f, 42f, toTip) * kPx) * hold * (DockSettings.viewerMenuNeckPercent / 100f)
-    val gooey = neckK > 1f
+    val neckK = lerp(55f, 42f, toTip) * kPx * hold * (DockSettings.viewerMenuNeckPercent / 100f)
+    // closing, the drop is one convex shape: adding the two up swelled it and left bumps on its sides
+    val drop = if (phase == 4 && tauC.value < 14f && DockSettings.viewerMenuNeckPercent > 0) (tauC.value - 7f).coerceIn(0f, 1f) else 0f
+    val gooey = neckK > 1f || drop > 0f
     // The node covers the menu, and the button too while they are joined
     val margin = if (gooey) 12f * kPx else 0f
     val nodeLeft = if (gooey) minOf(left, circleX - circleR) - margin else left
@@ -700,7 +728,8 @@ internal fun ViewerMenu(
         left - nodeLeft, top - nodeTop, right - nodeLeft, bottom - nodeTop,
         s.rtl * rs * fit, s.rtr * rs * fit, s.rbr * rs * fit, s.rbl * rs * fit,
         circleX - nodeLeft, circleY - nodeTop, circleR,
-        if (gooey) neckK else 0f
+        if (neckK > 1f) neckK else 0f,
+        drop
     )
     val shape: Shape = if (gooey) {
         PathShape(
@@ -709,11 +738,22 @@ internal fun ViewerMenu(
                     x, y, outline.left, outline.top, outline.right, outline.bottom,
                     outline.topLeft, outline.topRight, outline.bottomRight, outline.bottomLeft
                 )
-                val cx = x - outline.circleX
-                val cy = y - outline.circleY
-                val other = sqrt(cx * cx + cy * cy) - outline.circleRadius
-                val m = maxOf(neckK - abs(menu - other), 0f) / neckK
-                minOf(menu, other) - m * m * neckK / 4f
+                if (drop > 0f) {
+                    lerp(
+                        menu,
+                        dropDistance(
+                            x, y, (outline.left + outline.right) / 2f, (outline.top + outline.bottom) / 2f, (boxW + boxH) / 4f,
+                            outline.circleX, outline.circleY, outline.circleRadius
+                        ),
+                        drop
+                    )
+                } else {
+                    val cx = x - outline.circleX
+                    val cy = y - outline.circleY
+                    val other = sqrt(cx * cx + cy * cy) - outline.circleRadius
+                    val m = maxOf(neckK - abs(menu - other), 0f) / neckK
+                    minOf(menu, other) - m * m * neckK / 4f
+                }
             }
         )
     } else {
@@ -732,13 +772,13 @@ internal fun ViewerMenu(
         .copyInto(shown)
     val refract = DockSettings.holdMenuRefractPercent / 100f * DockSettings.vmGlassBend / 100f
     val dots = when (phase) {
-        4 -> ramp((tauC.value - 7.3f) / 1.5f) * (1f - ramp((tauC.value - 22f) / 4f))
+        4 -> ramp((tauC.value - 7.3f) / 1.5f) * (1f - ramp((tauC.value - 19f) / 2f))
         3 -> 0f
         else -> 1f - ramp(tau.value / 2.5f)
     }
     touch.origin[0] = nodeLeft
     touch.origin[1] = nodeTop
-    val glassAlpha = if (phase == 4) 1f - ((tauC.value - 22f) / 4f).coerceIn(0f, 1f) else 1f
+    val glassAlpha = if (phase == 4) 1f - ((tauC.value - 19f) / 2f).coerceIn(0f, 1f) else 1f
     // At first the glass is lighter, then it darkens to its resting colour (dark theme)
     val boost = if (dark && phase != 4) 0.04f * (1f - (tau.value / 13f).coerceIn(0f, 1f)) else 0f
     val blurPx = s.cb * kPx * (DockSettings.viewerMenuBlurPercent / 100f)
@@ -853,8 +893,8 @@ internal fun ViewerMenu(
                         }
                     },
                     highlight = { glassHighlight(DockSettings.holdMenuHlPercent / 100f * DockSettings.vmGlassRim / 100f) },
-                    darkHighlight = { glassDarkRim(DockSettings.buttonDarkRim / 100f) },
-                    darkHighlight2 = { glassDarkRimTop(DockSettings.buttonDarkRim / 100f) },
+                    darkHighlight = { glassDarkRim(rimDark) },
+                    darkHighlight2 = { glassDarkRimTop(rimDark) },
                     layerBlock = {
                         // The whole menu (and its text) stretches towards the finger and slides a little
                         val width = size.width

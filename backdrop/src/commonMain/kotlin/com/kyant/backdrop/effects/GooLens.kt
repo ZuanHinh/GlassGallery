@@ -11,6 +11,8 @@ import org.intellij.lang.annotations.Language
 /**
  * A rounded box melted together with a circle, in pixels of the node it is drawn on.
  * [smooth] is how far apart the two still hold on to each other; 0 leaves the box alone.
+ * [drop] 0..1 turns the box into a circle joined to the other one by straight tangents, like a
+ * falling drop.
  */
 class GooOutline(
     val left: Float,
@@ -24,7 +26,8 @@ class GooOutline(
     val circleX: Float,
     val circleY: Float,
     val circleRadius: Float,
-    val smooth: Float
+    val smooth: Float,
+    val drop: Float = 0f
 )
 
 @Language("AGSL")
@@ -36,8 +39,31 @@ uniform float4 box;
 uniform float4 radii;
 uniform float3 circle;
 uniform float smoothing;
+uniform float drop;
 uniform float refractionHeight;
 uniform float refractionAmount;
+
+// two circles and the straight sides touching both
+float cone(float2 p, float2 a, float ra, float2 b, float rb) {
+    float2 ba = b - a;
+    float h = dot(ba, ba);
+    float diff = ra - rb;
+    if (h <= diff * diff + 0.01) {
+        return min(length(p - a) - ra, length(p - b) - rb);
+    }
+    float2 pa = p - a;
+    float2 q = float2(abs(dot(pa, float2(ba.y, -ba.x))), dot(pa, ba)) / h;
+    float2 c = float2(sqrt(h - diff * diff), diff);
+    float k = c.x * q.y - c.y * q.x;
+    float n = dot(q, q);
+    if (k < 0.0) {
+        return sqrt(h * n) - ra;
+    }
+    if (k > c.x) {
+        return sqrt(h * max(n + 1.0 - 2.0 * q.y, 0.0)) - rb;
+    }
+    return dot(c, q) - ra;
+}
 
 float sdf(float2 p) {
     float2 halfSize = (box.zw - box.xy) * 0.5;
@@ -46,7 +72,9 @@ float sdf(float2 p) {
     radius = min(radius, min(halfSize.x, halfSize.y));
     float2 q = abs(c) - halfSize + radius;
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-    if (smoothing > 0.5) {
+    if (drop > 0.0) {
+        d = mix(d, cone(p, (box.xy + box.zw) * 0.5, (halfSize.x + halfSize.y) * 0.5, circle.xy, circle.z), drop);
+    } else if (smoothing > 0.5) {
         float other = length(p - circle.xy) - circle.z;
         float m = max(smoothing - abs(d - other), 0.0) / smoothing;
         d = min(d, other) - m * m * smoothing * 0.25;
@@ -83,6 +111,7 @@ private fun RuntimeShader.setGoo(outline: GooOutline, origin: Float, height: Flo
     setFloatUniform("radii", outline.topLeft, outline.topRight, outline.bottomRight, outline.bottomLeft)
     setFloatUniform("circle", outline.circleX, outline.circleY, outline.circleRadius)
     setFloatUniform("smoothing", outline.smooth)
+    setFloatUniform("drop", outline.drop)
     setFloatUniform("refractionHeight", height)
     setFloatUniform("refractionAmount", amount)
 }
