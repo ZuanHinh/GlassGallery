@@ -192,50 +192,48 @@ private const val VM_OPEN_END = 31f
 private const val VM_CLOSE_END = 18f
 private const val VM_LIFT = 14f
 
-/** Frame 0 is the moment the drop shows up: a small drop below the button, then it bursts open into the menu and settles. */
+/** Measured from a recording of the menu, one frame per unit: a drop under the button, a round blob, then the menu. */
 private val VM_OPEN = arrayOf(
-    vk(0f, 500f, 120f, 640f, 300f, 70f, 40f, 70f, 70f, 0.0f, 14f, 1.14f),
-    vk(1.5f, 426f, 172f, 624f, 395f, 100f, 28f, 100f, 100f, 0.22f, 14f, 1.14f),
-    vk(3f, 271f, 203f, 639f, 614f, 165f, 100f, 200f, 165f, 0.40f, 12f, 1.14f),
-    vk(4f, 236f, 198f, 641f, 663f, 160f, 100f, 190f, 160f, 0.50f, 11f, 1.14f),
-    vk(6f, 205f, 184f, 643f, 695f, 135f, 95f, 165f, 135f, 0.58f, 10f, 1.13f),
-    vk(8f, 164f, 150f, 645f, 720f, 100f, 80f, 115f, 100f, 0.75f, 6f, 1.145f),
-    vk(9.5f, 146f, 119f, 646f, 730f, 85f, 70f, 90f, 85f, 0.92f, 3.5f, 1.123f),
-    vk(11f, 140f, 112f, 647f, 720f, 72f, 64f, 68f, 72f, 1f, 1.2f, 1.082f),
-    vk(12f, 138f, 104f, 647f, 714f, 66f, 62f, 64f, 66f, 1f, 0.4f, 1.06f),
-    vk(13f, 137f, 98f, 647f, 710f, 62f, 60f, 62f, 62f, 1f, 0f, 1.046f),
-    vk(14f, 137f, 95f, 647f, 704f, 60f, 60f, 60f, 60f, 1f, 0f, 1.035f),
-    vk(15f, 140f, 92f, 647f, 702f, 60f, 60f, 60f, 60f, 1f, 0f, 1.028f),
-    vk(16f, 141f, 91f, 647f, 697f, 60f, 60f, 60f, 60f, 1f, 0f, 1.02f),
-    vk(17f, 144f, 91f, 647f, 695f, 60f, 60f, 60f, 60f, 1f, 0f, 1.014f),
-    vk(19f, 145f, 91f, 647f, 692f, 60f, 60f, 60f, 60f, 1f, 0f, 1.008f),
-    vk(20f, 147f, 92f, 647f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1.004f),
-    vk(22f, 149f, 93f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
-    vk(24f, 150f, 94f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
-    vk(26f, 151f, 95f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
-    vk(31f, 152f, 97f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f)
+    vk(0f, 551f, 136f, 611f, 203f, 48f, 17f, 37f, 22f, 0f, 14f, 1.14f),
+    vk(2f, 429f, 166f, 621f, 352f, 85f, 88f, 88f, 85f, 0.28f, 13.33f, 1.14f),
+    vk(3f, 370f, 180f, 627f, 421f, 114f, 114f, 114f, 117f, 0.4f, 12f, 1.14f),
+    vk(4f, 273f, 190f, 634f, 513f, 153f, 153f, 153f, 153f, 0.5f, 11f, 1.14f),
+    vk(6f, 236f, 184f, 636f, 537f, 170f, 168f, 165f, 168f, 0.58f, 10f, 1.13f),
+    vk(7f, 184f, 162f, 641f, 554f, 170f, 170f, 170f, 170f, 0.67f, 8f, 1.14f),
+    vk(8f, 166f, 148f, 644f, 553f, 168f, 170f, 168f, 165f, 0.75f, 6f, 1.15f),
+    vk(9f, 146f, 125f, 646f, 542f, 128f, 128f, 128f, 128f, 0.86f, 4.33f, 1.13f),
+    vk(11f, 142f, 116f, 647f, 537f, 114f, 114f, 114f, 114f, 1f, 1.2f, 1.08f),
+    vk(12f, 140f, 103f, 647f, 526f, 88f, 88f, 85f, 85f, 1f, 0.4f, 1.06f),
+    vk(14f, 142f, 97f, 647f, 518f, 71f, 71f, 71f, 68f, 1f, 0f, 1.03f),
+    vk(15f, 143f, 95f, 647f, 516f, 65f, 65f, 68f, 65f, 1f, 0f, 1.03f),
+    vk(16f, 144f, 94f, 646f, 514f, 62f, 60f, 62f, 62f, 1f, 0f, 1.02f),
+    vk(17f, 145f, 94f, 646f, 514f, 60f, 60f, 62f, 60f, 1f, 0f, 1.01f),
+    vk(19f, 148f, 94f, 646f, 512f, 57f, 57f, 57f, 57f, 1f, 0f, 1.01f),
+    vk(20f, 149f, 95f, 646f, 512f, 57f, 57f, 57f, 57f, 1f, 0f, 1f),
+    vk(21f, 150f, 95f, 646f, 511f, 60f, 57f, 57f, 57f, 1f, 0f, 1f),
+    vk(22f, 151f, 96f, 646f, 511f, 60f, 57f, 60f, 57f, 1f, 0f, 1f),
+    vk(23f, 152f, 97f, 646f, 513f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
+    vk(31f, 152f, 97f, 646f, 513f, 60f, 60f, 60f, 60f, 1f, 0f, 1f)
 )
 
 /** Frame 0 is the finished menu; it sinks, loses its text, turns into a drop, and the button takes the drop in. */
 private val VM_CLOSE = arrayOf(
-    vk(0f, 152f, 97f, 646f, 689f, 60f, 60f, 60f, 60f, 1f, 0f, 1f, 0f),
-    vk(1f, 159f, 121f, 646f, 706f, 62f, 62f, 62f, 62f, 0.80f, 1f, 1.01f, 20f),
-    vk(2f, 183f, 166f, 645f, 714f, 72f, 72f, 72f, 72f, 0.38f, 5f, 1.02f, 50f),
-    vk(3.5f, 251f, 203f, 641f, 659f, 112f, 112f, 112f, 112f, 0.10f, 8f, 1f, 55f),
-    vk(5f, 291f, 203f, 639f, 605f, 115f, 100f, 120f, 120f, 0.03f, 10f, 1f, 55f),
-    vk(6f, 331f, 198f, 633f, 548f, 115f, 95f, 120f, 120f, 0f, 10f, 1f, 55f),
-    vk(7f, 367f, 188f, 631f, 487f, 120f, 85f, 115f, 120f, 0f, 10f, 1f, 55f),
-    vk(8f, 403f, 172f, 629f, 430f, 115f, 45f, 105f, 115f, 0f, 10f, 1f, 55f),
-    vk(9f, 437f, 150f, 626f, 377f, 100f, 30f, 100f, 100f, 0f, 10f, 1f, 55f),
-    vk(10f, 466f, 160f, 626f, 332f, 80f, 40f, 80f, 80f, 0f, 10f, 1f, 55f),
-    vk(11f, 492f, 158f, 625f, 292f, 66f, 40f, 66f, 66f, 0f, 10f, 1f, 55f),
-    vk(12f, 512f, 157f, 624f, 259f, 55f, 40f, 55f, 55f, 0f, 10f, 1f, 55f),
-    vk(13f, 530f, 157f, 620f, 232f, 48f, 40f, 48f, 48f, 0f, 10f, 1f, 55f),
-    vk(14f, 548f, 140f, 632f, 212f, 48f, 44f, 48f, 48f, 0f, 10f, 1f, 55f),
-    vk(15f, 557f, 104f, 641f, 196f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f),
-    vk(16f, 558f, 90f, 645f, 184f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f),
-    vk(17f, 558f, 83f, 646f, 169f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f),
-    vk(18f, 558f, 83f, 646f, 169f, 48f, 48f, 48f, 48f, 0f, 10f, 1f, 55f)
+    vk(0f, 152f, 97f, 646f, 513f, 60f, 60f, 60f, 60f, 1f, 0f, 1f),
+    vk(1f, 160f, 123f, 646f, 532f, 71f, 68f, 71f, 68f, 0.8f, 1f, 1.01f),
+    vk(2f, 183f, 162f, 644f, 553f, 85f, 85f, 85f, 85f, 0.38f, 5f, 1.02f),
+    vk(3f, 252f, 196f, 640f, 536f, 102f, 102f, 102f, 102f, 0.19f, 7f, 1.01f),
+    vk(4f, 293f, 196f, 637f, 504f, 102f, 102f, 102f, 102f, 0.08f, 8.67f, 1f),
+    vk(5f, 332f, 187f, 635f, 464f, 102f, 99f, 99f, 99f, 0.03f, 10f, 1f),
+    vk(7f, 369f, 176f, 632f, 420f, 94f, 94f, 94f, 94f, 0f, 10f, 1f),
+    vk(8f, 405f, 165f, 629f, 377f, 85f, 85f, 85f, 85f, 0f, 10f, 1f),
+    vk(9f, 437f, 155f, 628f, 337f, 80f, 77f, 77f, 80f, 0f, 10f, 1f),
+    vk(10f, 465f, 99f, 626f, 301f, 159f, 51f, 68f, 68f, 0f, 10f, 1f),
+    vk(11f, 491f, 90f, 626f, 271f, 148f, 40f, 60f, 57f, 0f, 10f, 1f),
+    vk(13f, 512f, 86f, 628f, 245f, 125f, 34f, 57f, 48f, 0f, 10f, 1f),
+    vk(14f, 530f, 83f, 633f, 224f, 91f, 37f, 60f, 42f, 0f, 10f, 1f),
+    vk(15f, 553f, 83f, 639f, 194f, 48f, 40f, 60f, 37f, 0f, 10f, 1f),
+    vk(17f, 558f, 85f, 643f, 178f, 42f, 40f, 48f, 46f, 0f, 10f, 1f),
+    vk(18f, 558f, 86f, 646f, 174f, 48f, 48f, 48f, 48f, 0f, 10f, 1f)
 )
 
 private fun vmLine(keys: Array<VmKey>, f: Float): VmKey {
@@ -487,7 +485,7 @@ internal fun ViewerMenu(
             phase = 3
         } else if (phase == 1) {
             phase = 0
-        } else if (phase == 5 || (phase == 2 && tau.value < 6f)) {
+        } else if (phase == 5 || (phase == 2 && tau.value < 4f)) {
             // Still only a drop: it goes back the way it came
             carryOn()
             phase = 5
@@ -552,19 +550,16 @@ internal fun ViewerMenu(
     var top: Float
     var right: Float
     var bottom: Float
-    if (phase == 4) {
-        s = vmAt(VM_CLOSE, tauC.value, 0.9f * soft)
-        val btnLeft = anchorRight - anchorSize
-        val btnBottom = anchorTop + anchorSize - VM_LIFT * kPx
-        left = finalLeft + (s.l - 152f) / (558f - 152f) * (btnLeft - finalLeft)
-        bottom = finalBottom + (689f - s.b) / (689f - 169f) * (btnBottom - finalBottom)
+    s = if (phase == 4) {
+        vmAt(VM_CLOSE, tauC.value, 0.9f * soft)
     } else {
-        s = vmAt(VM_OPEN, if (phase == 3) VM_OPEN_END else tau.value, 1.1f * soft).springy(DockSettings.vmElastic / 100f)
-        val blobLeft = anchorRight + (426f - 646f) * kPx
-        val blobBottom = anchorTop + (395f - 97f) * kPx
-        left = blobLeft + (426f - s.l) / (426f - 152f) * (finalLeft - blobLeft)
-        bottom = blobBottom + (s.b - 395f) / (689f - 395f) * (finalBottom - blobBottom)
+        vmAt(VM_OPEN, if (phase == 3) VM_OPEN_END else tau.value, 1.1f * soft).springy(DockSettings.vmElastic / 100f)
     }
+    // The recording's menu is stretched to the size of this one; a button-sized shape is left alone
+    val wide = (VM_W * density / kPx - 88f) / (646f - 152f - 88f)
+    val tall = (vmHeight(motion) * density / kPx - 88f) / (513f - 97f - 88f)
+    left = anchorRight - (88f + (646f - s.l - 88f) * wide) * kPx
+    bottom = anchorTop + (88f + (s.b - 97f - 88f) * tall) * kPx
     val away = when (phase) {
         4 -> 1f - (tauC.value / 8f).coerceIn(0f, 1f)
         3 -> 1f
@@ -598,15 +593,15 @@ internal fun ViewerMenu(
     when (phase) {
         4 -> {
             toTip = 1f - ramp((tauC.value - 6f) / 3f)
-            hold = ramp((tauC.value - 2f) / 3f) * (1f - ramp((tauC.value - 13f) / 3f))
+            hold = ramp((tauC.value - 8f) / 2f) * (1f - ramp((tauC.value - 15f) / 2f))
         }
         3 -> {
             toTip = 1f
             hold = 0f
         }
         else -> {
-            toTip = ramp((tau.value - 0.5f) / 2.5f)
-            hold = 1f - ramp((tau.value - 7f) / 6f)
+            toTip = ramp((tau.value - 0.5f) / 1.5f)
+            hold = 1f - ramp((tau.value - 2f) / 3f)
         }
     }
     hold = carried(11, hold)
@@ -626,9 +621,16 @@ internal fun ViewerMenu(
     val nodeBottom = if (gooey) maxOf(bottom, circleY + circleR) + margin else bottom
     val w = (nodeRight - nodeLeft).coerceAtLeast(2f)
     val h = (nodeBottom - nodeTop).coerceAtLeast(2f)
+    val boxW = (right - left).coerceAtLeast(1f)
+    val boxH = (bottom - top).coerceAtLeast(1f)
+    val fit = minOf(
+        1f,
+        boxW / ((s.rtl + s.rtr) * rs).coerceAtLeast(1f), boxW / ((s.rbl + s.rbr) * rs).coerceAtLeast(1f),
+        boxH / ((s.rtl + s.rbl) * rs).coerceAtLeast(1f), boxH / ((s.rtr + s.rbr) * rs).coerceAtLeast(1f)
+    )
     val outline = GooOutline(
         left - nodeLeft, top - nodeTop, right - nodeLeft, bottom - nodeTop,
-        s.rtl * rs, s.rtr * rs, s.rbr * rs, s.rbl * rs,
+        s.rtl * rs * fit, s.rtr * rs * fit, s.rbr * rs * fit, s.rbl * rs * fit,
         circleX - nodeLeft, circleY - nodeTop, circleR,
         if (gooey) neckK else 0f
     )
