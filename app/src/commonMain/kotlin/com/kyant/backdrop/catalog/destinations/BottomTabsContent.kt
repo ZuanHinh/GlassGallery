@@ -433,47 +433,38 @@ private fun BottomTabsContentInner() {
                         .paint(tickPainter, colorFilter = ColorFilter.tint(Color.White), contentScale = ContentScale.Fit)
                 )
             }
-        } else if (selectedTabIndex == 1) {
-            // Two separate buttons here, so the three dots can turn into the menu on their own
-            if (CollectionsState.page == null) Row(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                @Composable
-                fun CircleButton(onClick: () -> Unit, painter: androidx.compose.ui.graphics.painter.Painter) {
-                    LiquidButton(
-                        onClick = onClick,
-                        backdrop = topButtonsBackdrop,
-                        modifier = Modifier.size(btn.dp),
-                        surfaceColor = topButtonSurface,
-                        horizontalPadding = 0.dp,
-                        blurDp = DockSettings.topButtonBlurDp,
-                        highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
-                        refraction = DockSettings.buttonRefractionPercent / 100f,
-                        dampingRatio = DockSettings.buttonDampingRatio,
-                        dragLimit = DockSettings.buttonDragLimitDp.dp
-                    ) {
-                        Box(
-                            Modifier.size((20f * btnScale).dp)
-                                .paint(painter, colorFilter = ColorFilter.tint(titleColor), contentScale = ContentScale.Fit)
-                        )
-                    }
+        } else if (selectedTabIndex == 0 || CollectionsState.page == null)
+        LiquidButtonPair(
+            backdrop = topButtonsBackdrop,
+            height = btn.dp,
+            onFirstClick = { /* menu comes later */ },
+            onSecondClick = { if (selectedTabIndex == 1) accountOpen = true /* selection mode comes later */ },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
+            secondHorizontalPadding = if (selectedTabIndex == 0) (16f * btnScale).dp else 0f.dp,
+            surfaceColor = topButtonSurface,
+            darkProgress = { topDark },
+            blurDp = DockSettings.topButtonBlurDp,
+            highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
+            refraction = DockSettings.buttonRefractionPercent / 100f,
+            dampingRatio = DockSettings.buttonDampingRatio,
+            dragLimit = DockSettings.buttonDragLimitDp.dp,
+            // On Collections the three dots turn into the menu
+            firstShown = { if (selectedTabIndex == 1) collAnim.buttonAlpha else 1f },
+            firstShiftPx = { if (selectedTabIndex == 1) collAnim.buttonShiftDp * menuDensity else 0f },
+            firstScale = { if (selectedTabIndex == 1) collAnim.buttonScale else 1f },
+            firstModifier = if (selectedTabIndex != 1) Modifier else Modifier
+                .onGloballyPositioned { collMore = it.boundsInRoot() }
+                .graphicsLayer {
+                    alpha = collAnim.buttonAlpha
+                    translationY = collAnim.buttonShiftDp * menuDensity
+                    scaleX = collAnim.buttonScale
+                    scaleY = collAnim.buttonScale
                 }
-                Box(
-                    Modifier
-                        .size(btn.dp)
-                        .onGloballyPositioned { collMore = it.boundsInRoot() }
-                        .graphicsLayer {
-                            alpha = collAnim.buttonAlpha
-                            translationY = collAnim.buttonShiftDp * menuDensity
-                            scaleX = collAnim.buttonScale
-                            scaleY = collAnim.buttonScale
-                        }
                         // Press opens; a finger that stays down can slide onto an entry
-                        .pointerInput(Unit) {
+                        .pointerInput(collTouch) {
                             awaitPointerEventScope {
                                 while (true) {
                                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -505,39 +496,22 @@ private fun BottomTabsContentInner() {
                                     collTouch.release()
                                 }
                             }
-                        }
-                ) { CircleButton({}, ellipsisPainter) }
-                CircleButton({ accountOpen = true }, personPainter)
-            }
-        } else
-        LiquidButtonPair(
-            backdrop = topButtonsBackdrop,
-            height = btn.dp,
-            onFirstClick = { /* menu comes later */ },
-            onSecondClick = { /* selection mode comes later */ },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
-            secondHorizontalPadding = (16f * btnScale).dp,
-            surfaceColor = topButtonSurface,
-            darkProgress = { topDark },
-            blurDp = DockSettings.topButtonBlurDp,
-            highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
-            refraction = DockSettings.buttonRefractionPercent / 100f,
-            dampingRatio = DockSettings.buttonDampingRatio,
-            dragLimit = DockSettings.buttonDragLimitDp.dp,
-            firstContent = { iconBox(selectPainter) },
+                        },
+            firstContent = { iconBox(if (selectedTabIndex == 0) selectPainter else ellipsisPainter) },
             secondContent = {
-                BasicText(
-                    AppStrings.pick("Chọn", "Select"),
-                    style = TextStyle(
-                        titleColor,
-                        (16f * btnScale).sp,
-                        fontFamily = AppFonts.family(DockSettings.selectWeight),
-                        fontSynthesis = FontSynthesis.None
+                if (selectedTabIndex == 0) {
+                    BasicText(
+                        AppStrings.pick("Chọn", "Select"),
+                        style = TextStyle(
+                            titleColor,
+                            (16f * btnScale).sp,
+                            fontFamily = AppFonts.family(DockSettings.selectWeight),
+                            fontSynthesis = FontSynthesis.None
+                        )
                     )
-                )
+                } else {
+                    iconBox(personPainter)
+                }
             }
         )
 

@@ -95,6 +95,12 @@ fun LiquidButtonPair(
     dampingRatio: Float = 0.5f,
     /** The most (dp) a button may slide away from its place while dragged. */
     dragLimit: Dp = 14.dp,
+    /** Added to the first button's touch area. */
+    firstModifier: Modifier = Modifier,
+    /** For a first button that turns into something else: 0..1 shown, its shift down (px) and size. */
+    firstShown: () -> Float = { 1f },
+    firstShiftPx: () -> Float = { 0f },
+    firstScale: () -> Float = { 1f },
     firstContent: @Composable BoxScope.() -> Unit,
     secondContent: @Composable BoxScope.() -> Unit
 ) {
@@ -102,6 +108,9 @@ fun LiquidButtonPair(
     val first = remember(scope, dampingRatio) { InteractiveHighlight(scope, dampingRatio) }
     val second = remember(scope, dampingRatio) { InteractiveHighlight(scope, dampingRatio) }
     val geometry = remember { PairGeometry() }
+    geometry.firstShown = firstShown
+    geometry.firstShiftPx = firstShiftPx
+    geometry.firstScale = firstScale
     val systemDark = isSystemInDarkTheme()
     val needsVeil = !isRuntimeShaderSupported()
     val veilAlpha = 0.6f
@@ -179,6 +188,7 @@ fun LiquidButtonPair(
                 Modifier
                     .height(height)
                     .defaultMinSize(minWidth = height)
+                    .then(firstModifier)
                     .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onFirstClick)
                     .then(first.gestureModifier),
                 contentAlignment = Alignment.Center
@@ -258,6 +268,10 @@ private class PairGeometry {
         this.bump = bump
     }
 
+    var firstShown: () -> Float = { 1f }
+    var firstShiftPx: () -> Float = { 0f }
+    var firstScale: () -> Float = { 1f }
+
     fun heightOnly() = height
     fun rightWidthPx() = max(rightWidth, height)
 
@@ -303,7 +317,10 @@ private class PairGeometry {
         // The glass neck: starts once a button is pressed, wide enough to bridge the gap
         val press = max(first.pressProgress, second.pressProgress)
         val k = (max(surfaceGap, 0f) * 2f + 10f) * press * 1.2f
-        return PairShape(c1x, c1y, h1x, h1y, c2x, c2y, h2x, h2y, k)
+        // Gone (as the menu's drop): only the second button is left, with no neck
+        if (firstShown() < 0.5f) return PairShape(-10000f, c1y, 0f, 0f, c2x, c2y, h2x, h2y, 0f)
+        val s1 = firstScale()
+        return PairShape(c1x, c1y + firstShiftPx(), h1x * s1, h1y * s1, c2x, c2y, h2x, h2y, k)
     }
 }
 
