@@ -1,5 +1,6 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -52,6 +53,15 @@ object CollectionsState {
     val allIds = listOf("utilities", "pinned", "albums", "people", "trips", "media", "wallpapers")
     val order = mutableStateListOf<String>().apply { addAll(allIds) }
     var editing by mutableStateOf(false)
+    /** The section opened as a page, or null. */
+    var page by mutableStateOf<String?>(null)
+    /** 0 = the list, 1 = the page fully in. */
+    val pageAnim = Animatable(0f)
+    /** How far the back gesture has pulled the page away. */
+    var pageBack by mutableFloatStateOf(0f)
+    val pageShown: Float get() = (pageAnim.value - pageBack).coerceIn(0f, 1f)
+    /** Rows whose arrow points down. */
+    val expanded = mutableStateListOf<String>()
     var persist: (String) -> Unit = {}
     private var backup: List<String> = allIds
 
@@ -132,6 +142,12 @@ fun CollectionsPage(topPadding: Dp, bottomPadding: Dp, modifier: Modifier = Modi
                             }
                         }
                         .background(if (dragging) pageBg else Color.Transparent, RoundedCornerShape(14.dp))
+                        // Anywhere but the arrow opens the section as a page
+                        .then(
+                            if (!editing) Modifier.clickable(interactionSource = null, indication = null) {
+                                CollectionsState.page = id
+                            } else Modifier
+                        )
                 ) {
                     BasicText(
                         CollectionsState.title(id),
@@ -143,12 +159,21 @@ fun CollectionsPage(topPadding: Dp, bottomPadding: Dp, modifier: Modifier = Modi
                         )
                     )
                     if (!editing) {
+                        val open = id in CollectionsState.expanded
+                        val turn by animateFloatAsState(if (open) 90f else 0f, tween(220))
+                        // The arrow has its own, wider, place to tap: it only turns the arrow
+                        Box(
+                            Modifier.align(Alignment.CenterEnd).width(72.dp).height(rowH)
+                                .clickable(interactionSource = null, indication = null) {
+                                    if (open) CollectionsState.expanded.remove(id) else CollectionsState.expanded.add(id)
+                                }
+                        )
                         Box(
                             Modifier.align(Alignment.CenterEnd).padding(end = 20.dp).size(28.dp)
                                 .background(if (dark) Color(0x33FFFFFF) else Color(0x1F767680), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Canvas(Modifier.size(28.dp)) {
+                            Canvas(Modifier.size(28.dp).graphicsLayer { rotationZ = turn }) {
                                 val p = Path().apply {
                                     moveTo(size.width * 0.41f, size.height * 0.30f)
                                     lineTo(size.width * 0.60f, size.height * 0.50f)

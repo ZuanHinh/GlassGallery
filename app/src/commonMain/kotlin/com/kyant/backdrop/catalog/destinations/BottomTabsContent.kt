@@ -1,5 +1,18 @@
 package com.kyant.backdrop.catalog.destinations
 
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.geometry.Rect
+import com.kyant.backdrop.catalog.rememberHaptic
+import com.kyant.backdrop.catalog.viewerMenuIndexFor
+import com.kyant.backdrop.catalog.ViewerMenuTouch
+import com.kyant.backdrop.catalog.ViewerMenuAnim
+import com.kyant.backdrop.catalog.ViewerMenu
+import com.kyant.backdrop.catalog.CollectionDetail
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -231,6 +244,10 @@ private fun BottomTabsContentInner() {
                     topPadding = statusBarHeight + 72.dp,
                     bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp
                 )
+                CollectionDetail(
+                    statusTop = statusBarHeight,
+                    bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp
+                )
             }
         }
 
@@ -346,7 +363,24 @@ private fun BottomTabsContentInner() {
         val topTransparency = DockSettings.topButtonTransparencyPercent +
             (100f - DockSettings.topButtonTransparencyPercent) * buttonsAtTop
         // Light theme: once photos scroll behind the title buttons they take the dark glass style, like the dock
-        LaunchedEffect(selectedTabIndex) { if (selectedTabIndex != 1) CollectionsState.cancel() }
+        // The three-dot menu of Collections: the same movement as the photo viewer's
+        var collMenu by remember { mutableStateOf(false) }
+        var collHover by remember { mutableIntStateOf(-1) }
+        var collMore by remember { mutableStateOf(Rect.Zero) }
+        val menuScope = rememberCoroutineScope()
+        val menuDensity = LocalDensity.current.density
+        val collAnim = remember { ViewerMenuAnim() }
+        val collTouch = remember(DockSettings.viewerMenuBounce) { ViewerMenuTouch(menuScope, 1f - 0.8f * DockSettings.viewerMenuBounce / 100f) }
+        val menuHaptic = rememberHaptic()
+        LaunchedEffect(selectedTabIndex) {
+            if (selectedTabIndex != 1) {
+                CollectionsState.cancel()
+                CollectionsState.page = null
+                CollectionsState.pageBack = 0f
+                CollectionsState.pageAnim.snapTo(0f)
+                collMenu = false
+            }
+        }
         val topDark by animateFloatAsState(
             if (isLightTheme && selectedTabIndex == 0 && !photoController.atTop) 1f else 0f,
             tween(AnimCurves.dockColor.durationMs, easing = AnimCurves.dockColor.easing())
@@ -399,17 +433,93 @@ private fun BottomTabsContentInner() {
                         .paint(tickPainter, colorFilter = ColorFilter.tint(Color.White), contentScale = ContentScale.Fit)
                 )
             }
+        } else if (selectedTabIndex == 1) {
+            // Two separate buttons here, so the three dots can turn into the menu on their own
+            if (CollectionsState.page == null) Row(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                @Composable
+                fun CircleButton(onClick: () -> Unit, painter: androidx.compose.ui.graphics.painter.Painter) {
+                    LiquidButton(
+                        onClick = onClick,
+                        backdrop = topButtonsBackdrop,
+                        modifier = Modifier.size(btn.dp),
+                        surfaceColor = topButtonSurface,
+                        horizontalPadding = 0.dp,
+                        blurDp = DockSettings.topButtonBlurDp,
+                        highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
+                        refraction = DockSettings.buttonRefractionPercent / 100f,
+                        dampingRatio = DockSettings.buttonDampingRatio,
+                        dragLimit = DockSettings.buttonDragLimitDp.dp
+                    ) {
+                        Box(
+                            Modifier.size((20f * btnScale).dp)
+                                .paint(painter, colorFilter = ColorFilter.tint(titleColor), contentScale = ContentScale.Fit)
+                        )
+                    }
+                }
+                Box(
+                    Modifier
+                        .size(btn.dp)
+                        .onGloballyPositioned { collMore = it.boundsInRoot() }
+                        .graphicsLayer {
+                            alpha = collAnim.buttonAlpha
+                            translationY = collAnim.buttonShiftDp * menuDensity
+                            scaleX = collAnim.buttonScale
+                            scaleY = collAnim.buttonScale
+                        }
+                        // Press opens; a finger that stays down can slide onto an entry
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    val b0 = collMore
+                                    val start = b0.topLeft + down.position
+                                    var moved = false
+                                    collMenu = true
+                                    collHover = -1
+                                    collTouch.press(start)
+                                    menuHaptic(DockSettings.viewerHapticPercent)
+                                    while (true) {
+                                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                        val pos = b0.topLeft + ch.position
+                                        collTouch.move(pos)
+                                        if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
+                                        collHover = if (moved) viewerMenuIndexFor(
+                                            pos.x, pos.y, b0.right + DockSettings.vmX * menuDensity, b0.top + DockSettings.vmY * menuDensity,
+                                            menuDensity, true, true
+                                        ) else -1
+                                        if (moved) ch.consume()
+                                        if (!ch.pressed) {
+                                            // the entries do nothing yet
+                                            if (moved && collHover >= 0) collMenu = false
+                                            collHover = -1
+                                            break
+                                        }
+                                    }
+                                    collTouch.release()
+                                }
+                            }
+                        }
+                ) { CircleButton({}, ellipsisPainter) }
+                CircleButton({ accountOpen = true }, personPainter)
+            }
         } else
         LiquidButtonPair(
             backdrop = topButtonsBackdrop,
             height = btn.dp,
             onFirstClick = { /* menu comes later */ },
-            onSecondClick = { if (selectedTabIndex == 1) accountOpen = true /* selection mode comes later */ },
+            onSecondClick = { /* selection mode comes later */ },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
-            secondHorizontalPadding = if (selectedTabIndex == 0) (16f * btnScale).dp else 0f.dp,
+            secondHorizontalPadding = (16f * btnScale).dp,
             surfaceColor = topButtonSurface,
             darkProgress = { topDark },
             blurDp = DockSettings.topButtonBlurDp,
@@ -417,21 +527,17 @@ private fun BottomTabsContentInner() {
             refraction = DockSettings.buttonRefractionPercent / 100f,
             dampingRatio = DockSettings.buttonDampingRatio,
             dragLimit = DockSettings.buttonDragLimitDp.dp,
-            firstContent = { iconBox(if (selectedTabIndex == 0) selectPainter else ellipsisPainter) },
+            firstContent = { iconBox(selectPainter) },
             secondContent = {
-                if (selectedTabIndex == 0) {
-                    BasicText(
-                        AppStrings.pick("Chọn", "Select"),
-                        style = TextStyle(
-                            titleColor,
-                            (16f * btnScale).sp,
-                            fontFamily = AppFonts.family(DockSettings.selectWeight),
-                            fontSynthesis = FontSynthesis.None
-                        )
+                BasicText(
+                    AppStrings.pick("Chọn", "Select"),
+                    style = TextStyle(
+                        titleColor,
+                        (16f * btnScale).sp,
+                        fontFamily = AppFonts.family(DockSettings.selectWeight),
+                        fontSynthesis = FontSynthesis.None
                     )
-                } else {
-                    iconBox(personPainter)
-                }
+                )
             }
         )
 
@@ -441,6 +547,7 @@ private fun BottomTabsContentInner() {
                 .align(Alignment.TopStart)
                 .statusBarsPadding()
                 .padding(start = 20f.dp, top = 16f.dp)
+                .graphicsLayer { alpha = if (selectedTabIndex == 1) 1f - CollectionsState.pageShown else 1f }
         ) {
             BasicText(
                 storeTabs[selectedTabIndex].title,
@@ -502,7 +609,10 @@ private fun BottomTabsContentInner() {
             darkProgress = { dockDark },
             selectedIconFade = { iconFade },
             selectedTabIndex = { selectedTabIndex },
-            onTabSelected = { selectedTabIndex = it },
+            onTabSelected = {
+                if (it == 1) CollectionsState.page = null
+                selectedTabIndex = it
+            },
             backdrop = glassBackdrop,
             tabsCount = storeTabs.size,
             modifier = Modifier
@@ -595,6 +705,24 @@ private fun BottomTabsContentInner() {
             photoController.totalCount - photoController.videoCount,
             photoController.videoCount
         ) { accountOpen = false }
+
+        if (selectedTabIndex == 1 && collMore.width > 1f) ViewerMenu(
+            backdrop = topButtonsBackdrop,
+            anchorRight = collMore.right,
+            anchorTop = collMore.top,
+            anchorSize = collMore.width,
+            open = collMenu,
+            hover = collHover,
+            touch = collTouch,
+            anim = collAnim,
+            motion = true,
+            onHover = { collHover = it },
+            onPick = { collMenu = false; collHover = -1 },
+            onDismiss = { collMenu = false; collHover = -1 },
+            collections = true,
+            dotsDp = 20f * btnScale
+        )
+        com.kyant.backdrop.catalog.SheetBackHandler(collMenu, onProgress = {}, onCommit = { collMenu = false }, onCancel = {})
 
         photoController.holdOverlay?.invoke(glassBackdrop)
 
