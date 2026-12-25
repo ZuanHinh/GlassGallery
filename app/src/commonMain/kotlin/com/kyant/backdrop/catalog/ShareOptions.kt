@@ -116,9 +116,14 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
         TextStyle(c, size.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
 
     val btn = DockSettings.topButtonSizeDp.dp
+    // What scrolls (with the page colour) is recorded for the blurred bar
+    val body = rememberLayerBackdrop()
+    val scroll = rememberScrollState()
+    val under = sheetBarAmount(scroll.value > 0)
     Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().layerBackdrop(body).background(sheetBg)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp),
         ) {
             Spacer(Modifier.height(16.dp + btn + 28.dp))
             // Include
@@ -214,8 +219,10 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
             )
             Spacer(Modifier.height(48.dp))
         }
+        }
         // The header floats over the scrolling content: button on the left, title in the middle
-        Box(Modifier.fillMaxWidth().height(16.dp + btn + 12.dp).background(sheetBg.copy(alpha = 0.92f))) {
+        Box(Modifier.fillMaxWidth().height(16.dp + btn + 12.dp).sheetBar(body, sheetBg) { under }) {
+            SheetBarLine()
             Box(Modifier.align(Alignment.TopCenter).padding(top = 16.dp).height(btn), contentAlignment = Alignment.Center) {
                 BasicText(
                     AppStrings.pick("Tùy chọn chia sẻ", "Share Options"),

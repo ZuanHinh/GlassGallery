@@ -674,11 +674,18 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SHARE_ROW_GAP, 0, 60, "dp"
         ),
         SettingSpec(
-            KEY_SHARE_FADE,
-            AppStrings.pick("Độ dài lớp làm mờ dưới tiêu đề", "Fade length under the header"),
-            AppStrings.pick("mờ dưới tiêu đề", "mờ dưới tiêu đề"),
-            AppStrings.pick("Khi cuộn, nội dung trườn lên dưới nút đóng mờ dần trong khoảng này. 0 là cắt thẳng.", "When you scroll, content sliding under the header fades out over this length. 0 is a hard cut."),
-            DockSettings.DEFAULT_SHARE_FADE, 0, 80, "dp"
+            "sheetbar_blur",
+            AppStrings.pick("Độ mờ thanh trên của các bảng", "Blur of the sheets' top bar"),
+            AppStrings.pick("mờ thanh bảng", "sheet bar blur"),
+            AppStrings.pick("Áp dụng cho bảng chia sẻ và các trang trong bảng tài khoản khi cuộn.", "For the share sheet and the pages of the account sheet, once scrolled."),
+            com.kyant.backdrop.catalog.SheetBar.DEFAULT_BLUR, 0, 60, "dp"
+        ),
+        SettingSpec(
+            "sheetbar_tint",
+            AppStrings.pick("Độ đục thanh trên khi đã cuộn", "How solid the top bar is once scrolled"),
+            AppStrings.pick("đục thanh bảng", "sheet bar tint"),
+            AppStrings.pick("100% là đặc hẳn, càng nhỏ càng thấy rõ nội dung mờ phía sau.", "100% is solid; lower shows more of the blurred content."),
+            com.kyant.backdrop.catalog.SheetBar.DEFAULT_TINT, 0, 100, "%"
         ),
         SettingSpec(
             KEY_SHARE_OPT_TOP,
@@ -2190,7 +2197,7 @@ class SettingsActivity : ComponentActivity() {
         SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, KEY_SHARE_FADE, KEY_SHARE_CARD_CORNER, KEY_SHARE_OPT_TOP, KEY_SHARE_OPT_BACK_SCALE, KEY_SHARE_OPT_DIM)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, "sheetbar_blur", "sheetbar_tint", KEY_SHARE_CARD_CORNER, KEY_SHARE_OPT_TOP, KEY_SHARE_OPT_BACK_SCALE, KEY_SHARE_OPT_DIM)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),

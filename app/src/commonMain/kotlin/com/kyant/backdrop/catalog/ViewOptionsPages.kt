@@ -148,10 +148,13 @@ private fun PageHeader(
     c: PageColors,
     title: String,
     onBack: () -> Unit,
+    body: Backdrop = backdrop,
+    under: Float = 0f,
     trailing: (@Composable () -> Unit)? = null
 ) {
     val btn = DockSettings.topButtonSizeDp.dp
-    Box(Modifier.fillMaxWidth().height(16.dp + btn + 12.dp).background(c.sheetBg.copy(alpha = 0.92f))) {
+    Box(Modifier.fillMaxWidth().height(16.dp + btn + 12.dp).sheetBar(body, c.sheetBg) { under }) {
+        SheetBarLine()
         Box(Modifier.align(Alignment.TopCenter).padding(top = 16.dp).height(btn), contentAlignment = Alignment.Center) {
             BasicText(title, style = pageText(c.fg, 600).copy(textAlign = TextAlign.Center))
         }
@@ -215,8 +218,12 @@ fun ViewOptionsContent(backdrop: Backdrop, onBack: () -> Unit, onKeywords: () ->
     val inset = DockSettings.accountTextInset.dp
     val btn = DockSettings.topButtonSizeDp.dp
 
+    val body = rememberLayerBackdrop()
+    val scroll = rememberScrollState()
+    val under = sheetBarAmount(scroll.value > 0)
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Box(Modifier.fillMaxSize().layerBackdrop(body).background(c.sheetBg)) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(16.dp + btn + 28.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(c.card)) {
                 val rows = listOf(
@@ -269,7 +276,8 @@ fun ViewOptionsContent(backdrop: Backdrop, onBack: () -> Unit, onKeywords: () ->
             }
             Spacer(Modifier.height(48.dp))
         }
-        PageHeader(backdrop, c, AppStrings.pick("Tùy chọn xem", "View Options"), onBack)
+        }
+        PageHeader(backdrop, c, AppStrings.pick("Tùy chọn xem", "View Options"), onBack, body, under)
     }
 }
 
@@ -303,6 +311,8 @@ fun KeywordsContent(backdrop: Backdrop, api: KeywordApi, onBack: () -> Unit, onA
     val contentBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
 
+    val scroll = rememberScrollState()
+    val under = sheetBarAmount(scroll.value > 0)
     fun endSelect() { selecting = false; selected.clear() }
     fun favourSelected() {
         val add = selected.filter { it !in favs }
@@ -362,8 +372,8 @@ fun KeywordsContent(backdrop: Backdrop, api: KeywordApi, onBack: () -> Unit, onA
             .onGloballyPositioned { rootOrigin = it.positionInRoot() }
             .onSizeChanged { rootSize = it }
     ) {
-        Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop)) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop).background(c.sheetBg)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(16.dp + btn + 28.dp))
                 BasicText(
                     AppStrings.pick("Mục ưa thích", "Favourites"),
@@ -434,6 +444,7 @@ fun KeywordsContent(backdrop: Backdrop, api: KeywordApi, onBack: () -> Unit, onA
         }
         PageHeader(
             backdrop, c, AppStrings.pick("Quản lý từ khoá", "Manage Keywords"), onBack,
+            body = contentBackdrop, under = under,
             trailing = {
                 GlassBtn(
                     onClick = { if (selecting) endSelect() else selecting = true },

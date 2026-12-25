@@ -78,9 +78,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.effects.blur
-import androidx.compose.ui.graphics.RectangleShape
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.components.LiquidButton
 import kotlinx.coroutines.launch
@@ -253,7 +251,6 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
             val picked = ShareSheetState.picked
             val dragY = drag * p
             val headerPx = with(density) { (pad * 2 + closeSize * 2).toPx() }
-            val fadePx = with(density) { DockSettings.shareFade.dp.toPx() }
             val maxS = (contentH - sheetH).coerceAtLeast(0f)
             val scrollPx = raw.coerceIn(0f, maxS)
             val overPx = (raw - maxS).coerceIn(0f, 800f) * 0.5f
@@ -321,7 +318,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                     .graphicsLayer { compositingStrategy = if (st > 0.5f) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
                     .drawWithContent {
                         drawContent()
-                        if (st > 0.5f) fadeTop(sheetTop + headerPx, fadePx)
+                        if (st > 0.5f) fadeTop(sheetTop + headerPx - 2f, 1f)
                     }
                     .layerBackdrop(contentBackdrop)
             ) {
@@ -610,38 +607,17 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
             }
             }
 
-            // Blurred content under the header (the same blur as the Library's title), only while scrolled
-            if (st > 0.5f) {
-                val bandH = headerPx + fadePx
-                val bandA = (st / with(density) { 24.dp.toPx() }).coerceIn(0f, 1f)
+            // The bar under the header: the same blurred bar as the pages of the account sheet
+            val barUnder = sheetBarAmount(st > 0.5f)
+            if (st > 0.5f || barUnder > 0.01f) {
                 Box(
                     Modifier
                         .offset { IntOffset(0, sheetTop.roundToInt()) }
-                        .size(with(density) { root.width.toDp() }, with(density) { bandH.toDp() })
-                        .graphicsLayer { alpha = bandA; compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            drawRect(
-                                Brush.verticalGradient(
-                                    0f to Color.Black,
-                                    (headerPx / bandH) to Color.Black,
-                                    1f to Color.Transparent
-                                ),
-                                blendMode = BlendMode.DstIn
-                            )
-                        }
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .drawPlainBackdrop(
-                                backdrop = contentBackdrop,
-                                shape = { RectangleShape },
-                                effects = { blur(DockSettings.headerBlurDp.dp.toPx()) }
-                            )
-                    )
-                    Box(Modifier.fillMaxSize().background(sheetBg.copy(alpha = 0.25f)))
-                }
+                        .size(with(density) { root.width.toDp() }, with(density) { headerPx.toDp() })
+                        .clip(RoundedCornerShape(topStart = sr.dp, topEnd = sr.dp))
+                        .background(sheetBg)
+                        .sheetBar(contentBackdrop, sheetBg) { barUnder }
+                ) { SheetBarLine() }
             }
 
             // The header stays still: close button, picked photo, count and Options
