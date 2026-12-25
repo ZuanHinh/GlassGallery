@@ -154,7 +154,7 @@ private fun PageHeader(
 ) {
     val btn = DockSettings.topButtonSizeDp.dp
     Box(Modifier.fillMaxWidth().height(16.dp + btn + 12.dp).sheetBar(body, c.sheetBg) { under }) {
-        SheetBarLine()
+        SheetBarLine { under }
         Box(Modifier.align(Alignment.TopCenter).padding(top = 16.dp).height(btn), contentAlignment = Alignment.Center) {
             BasicText(title, style = pageText(c.fg, 600).copy(textAlign = TextAlign.Center))
         }
@@ -220,9 +220,10 @@ fun ViewOptionsContent(backdrop: Backdrop, onBack: () -> Unit, onKeywords: () ->
 
     val body = rememberLayerBackdrop()
     val scroll = rememberScrollState()
-    val under = sheetBarAmount(scroll.value > 0)
+    val pull = remember { SheetPull() }
+    val under = sheetBarAmount(scroll.value - pull.px > sheetBarStart(16.dp, 16.dp + DockSettings.topButtonSizeDp.dp + 12.dp))
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().layerBackdrop(body).background(c.sheetBg)) {
+        SheetBarBody(body, c.sheetBg, pull) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(16.dp + btn + 28.dp))
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(c.card)) {
@@ -312,7 +313,8 @@ fun KeywordsContent(backdrop: Backdrop, api: KeywordApi, onBack: () -> Unit, onA
     val density = LocalDensity.current
 
     val scroll = rememberScrollState()
-    val under = sheetBarAmount(scroll.value > 0)
+    val pull = remember { SheetPull() }
+    val under = sheetBarAmount(scroll.value - pull.px > sheetBarStart(16.dp, 16.dp + DockSettings.topButtonSizeDp.dp + 12.dp))
     fun endSelect() { selecting = false; selected.clear() }
     fun favourSelected() {
         val add = selected.filter { it !in favs }
@@ -372,7 +374,7 @@ fun KeywordsContent(backdrop: Backdrop, api: KeywordApi, onBack: () -> Unit, onA
             .onGloballyPositioned { rootOrigin = it.positionInRoot() }
             .onSizeChanged { rootSize = it }
     ) {
-        Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop).background(c.sheetBg)) {
+        SheetBarBody(contentBackdrop, c.sheetBg, pull) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(16.dp + btn + 28.dp))
                 BasicText(

@@ -207,7 +207,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
     SideEffect { ShareSheetState.progress = p }
     if (p <= 0.001f && (drag != 0f || raw != 0f)) { drag = 0f; raw = 0f }
 
-    val sheetBg = if (light) Color(0xFFF2F2F7) else Color(0xFF1C1C1E)
+    val sheetBg = if (light) Color(0xFFF3F4F2) else Color(0xFF1C1C1E)
     val fg = if (light) Color.Black else Color.White
     val sheetBackdrop = rememberLayerBackdrop()
     val contentBackdrop = rememberLayerBackdrop()
@@ -351,7 +351,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                             .then(dragMod)
                     ) {
                         // Room for the header and the big pictures (they are drawn on their own)
-                        Spacer(Modifier.height(pad * 2 + closeSize * 2 + DockSettings.shareImgH.dp + DockSettings.shareAppTop.dp))
+                        Spacer(Modifier.height(pad * 3 + closeSize * 2 + DockSettings.shareImgH.dp + DockSettings.shareAppTop.dp))
                         Box(Modifier.padding(horizontal = pad).fillMaxWidth().height(thick).background(fg.copy(alpha = 0.12f)))
                         Spacer(Modifier.height(rowGap))
                         if (ShareSheetState.apps.isNotEmpty()) {
@@ -472,7 +472,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                 val headPx = with(density) { (closeSize * 2).toPx() }
                 val hPx = with(density) { DockSettings.shareImgH.dp.toPx() }
                 val maxW = root.width - 2f * padPx
-                val fyFinal = topPx + padPx + headPx + padPx
+                val fyFinal = topPx + padPx + headPx + padPx * 2
                 val start = ShareSheetState.start
                 // From the viewer the picture flies into the sheet when it opens; any other time, and
                 // always when it closes, the row of pictures simply rides with the sheet
@@ -608,7 +608,8 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
             }
 
             // The bar under the header: the same blurred bar as the pages of the account sheet
-            val barUnder = sheetBarAmount(st > 0.5f)
+            // content starts one margin under the header
+            val barUnder = sheetBarAmount(st > sheetBarStart(pad, pad * 2 + closeSize * 2))
             if (st > 0.5f || barUnder > 0.01f) {
                 Box(
                     Modifier
@@ -617,7 +618,7 @@ fun ShareSheetHost(content: @Composable BoxScope.() -> Unit) {
                         .clip(RoundedCornerShape(topStart = sr.dp, topEnd = sr.dp))
                         .background(sheetBg)
                         .sheetBar(contentBackdrop, sheetBg) { barUnder }
-                ) { SheetBarLine() }
+                ) { SheetBarLine { barUnder } }
             }
 
             // The header stays still: close button, picked photo, count and Options

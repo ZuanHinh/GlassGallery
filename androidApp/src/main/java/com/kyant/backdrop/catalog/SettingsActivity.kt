@@ -674,6 +674,41 @@ class SettingsActivity : ComponentActivity() {
             DockSettings.DEFAULT_SHARE_ROW_GAP, 0, 60, "dp"
         ),
         SettingSpec(
+            "sheetbar_start",
+            AppStrings.pick("Thanh trên hiện sau khi trườn lên", "Top bar shows after sliding under"),
+            AppStrings.pick("Thanh trên hiện sau khi trườn lên", "Top bar shows after sliding under"),
+            AppStrings.pick("Tính theo % chiều cao thanh.", "In % of the bar height."),
+            com.kyant.backdrop.catalog.SheetBar.DEFAULT_START, 0, 100, "%"
+        ),
+        SettingSpec(
+            "sheetbar_line_r",
+            AppStrings.pick("Đỏ (R) — đường ngăn", "Red (R) — divider line"),
+            AppStrings.pick("Đỏ (R) — đường ngăn", "Red (R) — divider line"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            com.kyant.backdrop.catalog.SheetBar.DEFAULT_LINE_GREY, 0, 255, ""
+        ),
+        SettingSpec(
+            "sheetbar_line_g",
+            AppStrings.pick("Xanh lá (G) — đường ngăn", "Green (G) — divider line"),
+            AppStrings.pick("Xanh lá (G) — đường ngăn", "Green (G) — divider line"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            com.kyant.backdrop.catalog.SheetBar.DEFAULT_LINE_GREY, 0, 255, ""
+        ),
+        SettingSpec(
+            "sheetbar_line_b",
+            AppStrings.pick("Xanh dương (B) — đường ngăn", "Blue (B) — divider line"),
+            AppStrings.pick("Xanh dương (B) — đường ngăn", "Blue (B) — divider line"),
+            AppStrings.pick("0 đến 255.", "0 to 255."),
+            com.kyant.backdrop.catalog.SheetBar.DEFAULT_LINE_GREY, 0, 255, ""
+        ),
+        SettingSpec(
+            "sheetbar_line_a",
+            AppStrings.pick("Độ đặc (A) — đường ngăn", "Opacity (A) — divider line"),
+            AppStrings.pick("Độ đặc (A) — đường ngăn", "Opacity (A) — divider line"),
+            AppStrings.pick("0% là ẩn đường ngăn.", "0% hides the line."),
+            com.kyant.backdrop.catalog.SheetBar.DEFAULT_LINE_A, 0, 100, "%"
+        ),
+        SettingSpec(
             "sheetbar_blur",
             AppStrings.pick("Độ mờ thanh trên của các bảng", "Blur of the sheets' top bar"),
             AppStrings.pick("mờ thanh bảng", "sheet bar blur"),
@@ -2195,9 +2230,17 @@ class SettingsActivity : ComponentActivity() {
             listOf(KEY_I_GAP, KEY_I_DIV1, KEY_I_DIV2, KEY_I_DIV3, KEY_I_GAP_DATE, KEY_I_GAP_LENS, KEY_I_ADD_SIZE, KEY_I_CAP_H, KEY_I_CAP_R, KEY_I_CAP_SIZE, KEY_I_CARD_R, KEY_I_ROW_X, KEY_I_ROW_Y, KEY_I_SIZE1, KEY_I_SIZE2, KEY_I_WEIGHT, KEY_I_BADGE, KEY_I_CLEAR, KEY_I_FILL_T, KEY_I_STAT_SIZE, KEY_I_STAT_W, KEY_I_PANEL_R)
         ),
         SettingsGroup(
+            AppStrings.pick("Thanh trên của các bảng", "Top bar of the sheets"),
+            AppStrings.pick("Độ mờ, độ đục và đường ngăn của bảng chia sẻ, bảng tài khoản", "Blur, solidity and divider of the share and account sheets"),
+            listOf("sheetbar_blur", "sheetbar_tint", "sheetbar_start", "sheetbar_line_r", "sheetbar_line_g", "sheetbar_line_b", "sheetbar_line_a"),
+            colorPickers = listOf(
+                ColorPickerSpec(AppStrings.pick("Đường ngăn", "Divider line"), "sheetbar_line_r", "sheetbar_line_g", "sheetbar_line_b", "sheetbar_line_a")
+            )
+        ),
+        SettingsGroup(
             AppStrings.pick("Bảng chia sẻ", "Share sheet"),
             AppStrings.pick("Bảng chia sẻ khi bấm nút chia sẻ: bo góc, lề, cỡ nút đóng và ảnh đã chọn", "The share sheet: corners, margin, close button and picked photo sizes"),
-            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, "sheetbar_blur", "sheetbar_tint", KEY_SHARE_CARD_CORNER, KEY_SHARE_OPT_TOP, KEY_SHARE_OPT_BACK_SCALE, KEY_SHARE_OPT_DIM)
+            listOf(KEY_SHARE_TOP, KEY_SHARE_SHEET_CORNER, KEY_SHARE_PAD, KEY_SHARE_BACK_PULL, KEY_SHARE_CLOSE_ICON, KEY_SHARE_OPT_H, KEY_SHARE_THUMB_R, KEY_SHARE_IMG_H, KEY_SHARE_IMG_GAP, KEY_SHARE_APP_ICON, KEY_SHARE_APP_GAP, KEY_SHARE_APP_TOP, KEY_SHARE_APP_LABEL, KEY_SHARE_APP_CORNER, KEY_SHARE_LABEL_WEIGHT, KEY_SHARE_LABEL_LIGHT, KEY_SHARE_DIV_THICK, KEY_SHARE_ROW_GAP, KEY_SHARE_CARD_CORNER, KEY_SHARE_OPT_TOP, KEY_SHARE_OPT_BACK_SCALE, KEY_SHARE_OPT_DIM)
         ),
         SettingsGroup(
             AppStrings.pick("Rung", "Haptics"),

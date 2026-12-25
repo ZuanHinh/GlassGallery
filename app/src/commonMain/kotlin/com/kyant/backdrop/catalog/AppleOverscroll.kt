@@ -1,5 +1,6 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -38,6 +39,21 @@ fun WithAppleOverscroll(content: @Composable () -> Unit) {
     )
 }
 
+/** The same rubber band for one page, which can tell how far it is pulled. */
+@OptIn(ExperimentalFoundationApi::class)
+class SheetPull : OverscrollFactory {
+    private var effect by mutableStateOf<RubberBandOverscrollEffect?>(null)
+
+    /** Px the content is moved past its end; negative = up. */
+    val px: Float get() = effect?.pulled ?: 0f
+
+    override fun createOverscrollEffect(): OverscrollEffect = RubberBandOverscrollEffect().also { effect = it }
+
+    override fun hashCode(): Int = 2
+
+    override fun equals(other: Any?): Boolean = other === this
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 private object AppleOverscrollFactory : OverscrollFactory {
     override fun createOverscrollEffect(): OverscrollEffect = RubberBandOverscrollEffect()
@@ -51,6 +67,7 @@ private class RubberBandOverscrollEffect : OverscrollEffect {
     /** How far the content is pulled past the end, in px. Positive = past the top. */
     private var offset by mutableFloatStateOf(0f)
     private var extent = 1f
+    val pulled: Float get() = offset
 
     /** Bumped whenever a finger drags again, which stops a running settle animation. */
     private var dragId = 0

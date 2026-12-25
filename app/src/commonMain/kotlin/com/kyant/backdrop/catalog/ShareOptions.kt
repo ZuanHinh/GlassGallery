@@ -103,7 +103,8 @@ private fun OptIco(icon: ImageVector, size: Dp, tint: Color) {
 @Composable
 fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val sheetBg = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    // over the share sheet it takes that sheet's light colour
+    val sheetBg = if (dark) Color(0xFF1C1C1E) else if (backArrow) Color(0xFFF2F2F7) else Color(0xFFF3F4F2)
     val card = if (dark) Color(0xFF2C2C2E) else Color.White
     val fg = if (dark) Color.White else Color.Black
     val gray = Color(0xFF8E8E93)
@@ -119,9 +120,10 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
     // What scrolls (with the page colour) is recorded for the blurred bar
     val body = rememberLayerBackdrop()
     val scroll = rememberScrollState()
-    val under = sheetBarAmount(scroll.value > 0)
+    val pull = remember { SheetPull() }
+    val under = sheetBarAmount(scroll.value - pull.px > sheetBarStart(16.dp, 16.dp + btn + 12.dp))
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().layerBackdrop(body).background(sheetBg)) {
+        SheetBarBody(body, sheetBg, pull) {
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp),
         ) {
@@ -222,7 +224,7 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
         }
         // The header floats over the scrolling content: button on the left, title in the middle
         Box(Modifier.fillMaxWidth().height(16.dp + btn + 12.dp).sheetBar(body, sheetBg) { under }) {
-            SheetBarLine()
+            SheetBarLine { under }
             Box(Modifier.align(Alignment.TopCenter).padding(top = 16.dp).height(btn), contentAlignment = Alignment.Center) {
                 BasicText(
                     AppStrings.pick("Tùy chọn chia sẻ", "Share Options"),
@@ -259,7 +261,7 @@ fun ShareOptionsContent(backdrop: Backdrop, backArrow: Boolean, onLeft: () -> Un
 @Composable
 fun ShareOptionsSheet(open: Boolean, onClose: () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val sheetBg = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val sheetBg = if (dark) Color(0xFF1C1C1E) else Color(0xFFF3F4F2)
     val cv = AnimCurves.shareOptions
     val p by androidx.compose.animation.core.animateFloatAsState(
         if (open) 1f else 0f,
