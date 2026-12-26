@@ -722,6 +722,8 @@ private fun BottomTabsContentInner() {
         val collLeaving by remember { derivedStateOf { collAnim.buttonAlpha < 0.99f } }
         if (selectedTabIndex == 1 && collLeaving && collMore.width > 1f) Box(
             Modifier
+                // the screen's Box centres its children: the offset is from the top left corner
+                .align(Alignment.TopStart)
                 .zIndex(9f)
                 .offset { IntOffset(collMore.left.roundToInt(), collMore.top.roundToInt()) }
                 .size(with(LocalDensity.current) { collMore.width.toDp() })
@@ -743,9 +745,11 @@ private fun BottomTabsContentInner() {
             collections = true,
             dotsDp = 20f * btnScale,
             buttonColor = {
+                // Dark: the menu's own paint already matches the button on screen (measured from a
+                // recording); painting the drop with the surface colour made it dip darker: a blink
                 glassButtonColorMix(if (isLightTheme) 0f else 1f) ?: if (isLightTheme) {
                     topButtonSurface.compositeOver(glassLightTint())
-                } else topButtonSurface
+                } else Color.Unspecified
             }
         )
         com.kyant.backdrop.catalog.SheetBackHandler(collMenu, onProgress = {}, onCommit = { collMenu = false }, onCancel = {})
