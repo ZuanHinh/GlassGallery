@@ -1,6 +1,13 @@
 package com.kyant.backdrop.catalog
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -70,35 +77,44 @@ private val utilities: List<UtilEntry> by lazy {
 
 /** A Collections section opened as a page: it slides in from the right, the dock stays on top of it. */
 @Composable
-fun CollectionDetail(statusTop: Dp, bottomPadding: Dp) {
+fun CollectionDetail(statusTop: Dp, bottomPadding: Dp, backdrop: LayerBackdrop) {
     val anim = CollectionsState.pageAnim
     var shown by remember { mutableStateOf(CollectionsState.page) }
     val scope = rememberCoroutineScope()
     val wanted = CollectionsState.page
+    val ms = CollLook["page_ms"].toInt()
+    // fast at first, then a long soft landing
+    val curve = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
     LaunchedEffect(wanted) {
         if (wanted != null) {
             shown = wanted
-            anim.animateTo(1f, tween(350, easing = FastOutSlowInEasing))
+            anim.animateTo(1f, tween(ms, easing = curve))
         } else {
-            anim.animateTo(0f, tween(300, easing = FastOutSlowInEasing))
+            // what is left of the way, when a finger already took it part of the way
+            anim.animateTo(0f, tween((ms * (0.35f + 0.65f * anim.value)).toInt(), easing = curve))
             shown = null
+        }
+    }
+    // Let go: carry on away from where the finger left it, or spring back
+    fun leave() {
+        scope.launch {
+            anim.snapTo(CollectionsState.pageShown)
+            CollectionsState.pageBack = 0f
+            CollectionsState.page = null
+        }
+    }
+    fun stay() {
+        scope.launch {
+            animate(CollectionsState.pageBack, 0f, animationSpec = tween(ms * 3 / 4, easing = curve)) { v, _ ->
+                CollectionsState.pageBack = v
+            }
         }
     }
     SheetBackHandler(
         wanted != null,
         onProgress = { CollectionsState.pageBack = it },
-        onCommit = {
-            scope.launch {
-                anim.snapTo(CollectionsState.pageShown)
-                CollectionsState.pageBack = 0f
-                CollectionsState.page = null
-            }
-        },
-        onCancel = {
-            scope.launch {
-                animate(CollectionsState.pageBack, 0f, animationSpec = tween(200)) { v, _ -> CollectionsState.pageBack = v }
-            }
-        }
+        onCommit = { leave() },
+        onCancel = { stay() }
     )
     val id = shown ?: return
 
@@ -117,36 +133,70 @@ fun CollectionDetail(statusTop: Dp, bottomPadding: Dp) {
     fun ts(c: Color, size: Int, w: Int) =
         TextStyle(c, size.sp, fontFamily = AppFonts.family(w), fontSynthesis = FontSynthesis.None)
 
+    // What lies underneath darkens as the page comes over it
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            drawRect(Color.Black.copy(alpha = CollLook["page_dim"] / 100f * CollectionsState.pageShown))
+        }
+    )
     Box(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { translationX = size.width * (1f - CollectionsState.pageShown) }
+            .graphicsLayer {
+                val p = CollectionsState.pageShown
+                translationX = size.width * (1f - p)
+                if (p < 0.999f) {
+                    val r = CollLook["page_corner"].dp
+                    shape = RoundedCornerShape(topStart = r, bottomStart = r)
+                    clip = true
+                }
+            }
+            .layerBackdrop(backdrop)
             .background(pageBg)
+            // a swipe to the right pulls the page away, as the back gesture does
+            .pointerInput(wanted) {
+                if (wanted == null) return@pointerInput
+                val velocity = VelocityTracker()
+                var dragged = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { dragged = 0f; velocity.resetTracking() },
+                    onDragEnd = {
+                        val v = velocity.calculateVelocity().x
+                        if (v > 700.dp.toPx() || (dragged > size.width * 0.4f && v > -200.dp.toPx())) leave() else stay()
+                    },
+                    onDragCancel = { stay() }
+                ) { change, amount ->
+                    change.consume()
+                    dragged = (dragged + amount).coerceIn(0f, size.width.toFloat())
+                    velocity.addPosition(change.uptimeMillis, Offset(dragged, 0f))
+                    CollectionsState.pageBack = dragged / size.width
+                }
+            }
             // nothing of the list underneath can be touched
             .clickable(interactionSource = null, indication = null) {}
     ) {
         SheetBarBody(body, pageBg, pull) {
-            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)) {
-                Spacer(Modifier.height(bar + 12.dp))
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = CollLook["util_side"].dp)) {
+                Spacer(Modifier.height(bar + CollLook["util_top"].dp))
                 // Only Utilities has its list so far
                 if (id == "utilities") {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(card)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(CollLook["util_corner"].dp)).background(card)) {
                         utilities.forEachIndexed { i, e ->
-                            Box(Modifier.fillMaxWidth().height(54.dp)) {
+                            Box(Modifier.fillMaxWidth().height(CollLook["util_row"].dp)) {
                                 Row(
-                                    Modifier.fillMaxSize().padding(start = 12.dp, end = 16.dp),
+                                    Modifier.fillMaxSize().padding(start = CollLook["util_start"].dp, end = CollLook["util_end"].dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Glyph(e.icon, 23.dp, fg)
-                                    Spacer(Modifier.width(14.dp))
+                                    Glyph(e.icon, CollLook["util_icon"].dp, fg)
+                                    Spacer(Modifier.width(CollLook["util_gap"].dp))
                                     BasicText(
                                         AppStrings.pick(e.vi, e.en), Modifier.weight(1f),
-                                        style = ts(fg, 17, 400), maxLines = 1
+                                        style = ts(fg, CollLook["util_text"].toInt(), CollLook["util_weight"].toInt()), maxLines = 1
                                     )
-                                    if (e.locked) Glyph(UtilLockIcon, 18.dp, gray)
+                                    if (e.locked) Glyph(UtilLockIcon, CollLook["util_lock"].dp, gray)
                                 }
                                 if (i < utilities.lastIndex) Box(
-                                    Modifier.align(Alignment.BottomStart).padding(start = 49.dp)
+                                    Modifier.align(Alignment.BottomStart).padding(start = (CollLook["util_start"] + CollLook["util_icon"] + CollLook["util_gap"]).dp)
                                         .fillMaxWidth().height(0.5.dp).background(sep)
                                 )
                             }

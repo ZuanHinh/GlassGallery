@@ -111,33 +111,60 @@ private val VM_ROW: Float get() = DockSettings.vmRow
 private val VM_H: Float get() = VM_PAD + VM_TOP_ROW + VM_DIV + VM_ROW * 2 + VM_PAD
 
 /** A Live / Motion Photo has one more entry, "save as video", with a line under it. */
-private fun vmHeight(motion: Boolean) = if (motion) VM_H + VM_ROW + VM_DIV else VM_H
+private fun vmHeight(motion: Boolean, z: VmLook = VmLook(false)): Float {
+    val h = z.pad + z.topRow + z.div + z.row * 2 + z.pad
+    return if (motion) h + z.row + z.div else h
+}
+
+/** The sizes of one of the two menus; Collections adds its own settings to the viewer's. */
+private class VmLook(val coll: Boolean) {
+    private fun add(key: String) = if (coll) CollLook[key] else 0f
+    val w get() = VM_W + add("coll_menu_w")
+    val pad get() = (VM_PAD + add("coll_menu_pad")).coerceAtLeast(0f)
+    val topRow get() = VM_TOP_ROW + add("coll_menu_top")
+    val div get() = (VM_DIV + add("coll_menu_div")).coerceAtLeast(1f)
+    val row get() = VM_ROW + add("coll_menu_row")
+    val corner get() = (DockSettings.vmCorner + add("coll_menu_corner")).coerceAtLeast(0f)
+    val x get() = DockSettings.vmX + add("coll_menu_x")
+    val y get() = DockSettings.vmY + add("coll_menu_y")
+    val text get() = DockSettings.vmRowText + add("coll_menu_text")
+    val weight get() = (DockSettings.vmRowWeight + add("coll_menu_weight")).coerceIn(100f, 900f)
+    val indent get() = (DockSettings.vmSide + DockSettings.vmRowPad + add("coll_menu_indent")).coerceAtLeast(0f)
+    val divPad get() = (DockSettings.vmDivPad + add("coll_menu_divpad")).coerceAtLeast(0f)
+    val icon get() = (DockSettings.viewerMenuIconDp + add("coll_menu_icon")).coerceAtLeast(4f)
+    val square get() = (DockSettings.vmSquare + add("coll_menu_square")).coerceAtLeast(8f)
+}
 
 /** Which entry is at this place (dp, from the top-left of the finished menu), or -1. */
 fun viewerMenuIndexAt(x: Float, y: Float, motion: Boolean, coll: Boolean = false): Int {
-    if (x < 0f || x > VM_W || y < 0f || y > vmHeight(motion)) return -1
-    val topRowEnd = VM_PAD + VM_TOP_ROW
-    if (y >= VM_PAD && y < topRowEnd) return (x / (VM_W / 3f)).toInt().coerceIn(0, 2)
-    var rowsTop = topRowEnd + VM_DIV
+    val z = VmLook(coll)
+    if (x < 0f || x > z.w || y < 0f || y > vmHeight(motion, z)) return -1
+    val topRowEnd = z.pad + z.topRow
+    if (y >= z.pad && y < topRowEnd) return (x / (z.w / 3f)).toInt().coerceIn(0, 2)
+    var rowsTop = topRowEnd + z.div
     // The Collections menu: two rows, a line, one row
     if (coll) return when {
-        y >= rowsTop && y < rowsTop + VM_ROW -> VMENU_ADD
-        y >= rowsTop + VM_ROW && y < rowsTop + VM_ROW * 2 -> VMENU_ADJUST
-        y >= rowsTop + VM_ROW * 2 + VM_DIV && y < rowsTop + VM_ROW * 3 + VM_DIV -> VMENU_SAVE_VIDEO
+        y >= rowsTop && y < rowsTop + z.row -> VMENU_ADD
+        y >= rowsTop + z.row && y < rowsTop + z.row * 2 -> VMENU_ADJUST
+        y >= rowsTop + z.row * 2 + z.div && y < rowsTop + z.row * 3 + z.div -> VMENU_SAVE_VIDEO
         else -> -1
     }
     if (motion) {
-        if (y >= rowsTop && y < rowsTop + VM_ROW) return VMENU_SAVE_VIDEO
-        rowsTop += VM_ROW + VM_DIV
+        if (y >= rowsTop && y < rowsTop + z.row) return VMENU_SAVE_VIDEO
+        rowsTop += z.row + z.div
     }
-    if (y >= rowsTop && y < rowsTop + VM_ROW) return VMENU_ADD
-    if (y >= rowsTop + VM_ROW && y < rowsTop + VM_ROW * 2) return VMENU_ADJUST
+    if (y >= rowsTop && y < rowsTop + z.row) return VMENU_ADD
+    if (y >= rowsTop + z.row && y < rowsTop + z.row * 2) return VMENU_ADJUST
     return -1
 }
 
 /** Whether a finger is over the menu at all (px), given where its top-right corner is. */
-fun viewerMenuContains(px: Float, py: Float, right: Float, top: Float, density: Float, motion: Boolean): Boolean =
-    px >= right - VM_W * density && px <= right && py >= top && py <= top + vmHeight(motion) * density
+fun viewerMenuContains(
+    px: Float, py: Float, right: Float, top: Float, density: Float, motion: Boolean, coll: Boolean = false
+): Boolean {
+    val z = VmLook(coll)
+    return px >= right - z.w * density && px <= right && py >= top && py <= top + vmHeight(motion, z) * density
+}
 
 /**
  * What follows a finger on the menu: the stretch and the light. Positions are in the screen's space;
@@ -160,7 +187,7 @@ class ViewerMenuTouch(scope: CoroutineScope, damping: Float) {
 /** The menu index under a finger, given where the menu's top-right corner is (px). */
 fun viewerMenuIndexFor(
     px: Float, py: Float, right: Float, top: Float, density: Float, motion: Boolean, coll: Boolean = false
-): Int = viewerMenuIndexAt((px - (right - VM_W * density)) / density, (py - top) / density, motion, coll)
+): Int = viewerMenuIndexAt((px - (right - VmLook(coll).w * density)) / density, (py - top) / density, motion, coll)
 
 /**
  * What the "more" button does while the menu comes and goes: it is gone while the drop is out and
@@ -511,6 +538,7 @@ internal fun ViewerMenu(
     dotsDp: Float = DockSettings.viewerIconMore
 ) {
     val density = LocalDensity.current.density
+    val z = VmLook(collections)
     val speed = (DockSettings.viewerMenuSpeedPercent / 100f).coerceIn(0.1f, 5f)
     val closeSpeed = (DockSettings.viewerMenuClosePercent / 100f).coerceIn(0.1f, 5f)
     // 0 not shown · 1 finger is down, the button still shows · 2 the drop grows into the menu
@@ -615,10 +643,10 @@ internal fun ViewerMenu(
     // finished menu; top and right stay tied to the button's top-right corner.
     val kPx = anchorSize / 88f
     val soft = (DockSettings.vmSoft / 100f).coerceIn(0f, 3f)
-    val shiftX = DockSettings.vmX * density
-    val shiftY = DockSettings.vmY * density
-    val finalLeft = anchorRight - VM_W * density
-    val finalBottom = anchorTop + vmHeight(motion) * density
+    val shiftX = z.x * density
+    val shiftY = z.y * density
+    val finalLeft = anchorRight - z.w * density
+    val finalBottom = anchorTop + vmHeight(motion, z) * density
     var s: VmKey
     var left: Float
     var top: Float
@@ -630,8 +658,8 @@ internal fun ViewerMenu(
         vmAt(VM_OPEN, if (phase == 3) VM_OPEN_END else tau.value, 1.1f * soft).springy(DockSettings.vmElastic / 100f)
     }
     // The recording's menu is stretched to the size of this one; a button-sized shape is left alone
-    val wide = (VM_W * density / kPx - 88f) / (646f - 152f - 88f)
-    val tall = (vmHeight(motion) * density / kPx - 88f) / (513f - 97f - 88f)
+    val wide = (z.w * density / kPx - 88f) / (646f - 152f - 88f)
+    val tall = (vmHeight(motion, z) * density / kPx - 88f) / (513f - 97f - 88f)
     left = anchorRight - (88f + (646f - s.l - 88f) * wide) * kPx
     bottom = anchorTop + (s.t - 97f + 88f + (s.b - s.t - 88f) * tall) * kPx
     val away = when (phase) {
@@ -643,7 +671,7 @@ internal fun ViewerMenu(
     right = anchorRight + (s.r - 646f) * kPx + shiftX * away
     left += shiftX * away
     bottom += shiftY * away
-    val rs = DockSettings.vmCorner * density / 60f
+    val rs = z.corner * density / 60f
     val midX = anchorRight - anchorSize / 2f
     val midY = anchorTop + anchorSize / 2f
     if (phase == 4) {
@@ -796,35 +824,35 @@ internal fun ViewerMenu(
     val contentAlpha = s.ca
     val contentStretch = s.cs
     // The text shrinks and grows with the glass, staying centred under its top edge
-    val contentScale = (0.85f + 0.15f * (((right - left) / (VM_W * density) + (bottom - top) / (vmHeight(motion) * density)) / 2f))
+    val contentScale = (0.85f + 0.15f * (((right - left) / (z.w * density) + (bottom - top) / (vmHeight(motion, z) * density)) / 2f))
         .coerceAtMost(1.03f)
-    val contentShiftX = if (phase == 3) 0f else (left + right) / 2f - (finalLeft + shiftX + VM_W * density / 2f)
+    val contentShiftX = if (phase == 3) 0f else (left + right) / 2f - (finalLeft + shiftX + z.w * density / 2f)
     val contentShiftY = if (phase == 3) 0f else top - anchorTop - shiftY
 
     // The dark pad under the finger glides from entry to entry: a wide pill on the rows, drawing
     // itself into a rounded square on the three actions on top.
     var lastPad by remember { mutableIntStateOf(0) }
     if (hover >= 0) lastPad = hover
-    val cellW = (VM_W - 12f) / 3f
-    val square = DockSettings.vmSquare
+    val cellW = (z.w - 12f) / 3f
+    val square = z.square
     val side = DockSettings.vmSide
-    val rowsTop = (VM_PAD + VM_TOP_ROW + VM_DIV).toFloat()
-    val extra = if (motion) (VM_ROW + VM_DIV).toFloat() else 0f
+    val rowsTop = (z.pad + z.topRow + z.div).toFloat()
+    val extra = if (motion) (z.row + z.div).toFloat() else 0f
     val onTop = lastPad <= VMENU_HIDE
-    val padW = if (onTop) square else VM_W - side * 2f
-    val padH = if (onTop) square else VM_ROW
+    val padW = if (onTop) square else z.w - side * 2f
+    val padH = if (onTop) square else z.row
     val padX = if (onTop) 6f + cellW * (lastPad + 0.5f) - padW / 2f else side
     val padY = if (collections && !onTop) {
         rowsTop + when (lastPad) {
             VMENU_ADD -> 0f
-            VMENU_ADJUST -> VM_ROW.toFloat()
-            else -> (VM_ROW * 2 + VM_DIV).toFloat()
+            VMENU_ADJUST -> z.row.toFloat()
+            else -> (z.row * 2 + z.div).toFloat()
         }
     } else when (lastPad) {
         VMENU_SAVE_VIDEO -> rowsTop
         VMENU_ADD -> rowsTop + extra
-        VMENU_ADJUST -> rowsTop + extra + VM_ROW
-        else -> VM_PAD + (VM_TOP_ROW - square) / 2f
+        VMENU_ADJUST -> rowsTop + extra + z.row
+        else -> z.pad + (z.topRow - square) / 2f
     }
     val padAlpha by animateFloatAsState(if (hover >= 0) 1f else 0f, tween(AnimCurves.holdPill.durationMs, easing = AnimCurves.holdPill.easing()))
     val glide: AnimationSpec<Float> = if (padAlpha < 0.05f) snap() else spring(stiffness = 800f)
@@ -847,7 +875,7 @@ internal fun ViewerMenu(
                             val d = awaitFirstDown(requireUnconsumed = false)
                             d.consume()
                             var last = d.position
-                            fun inside(p: Offset) = viewerMenuContains(p.x, p.y, anchorRight + shiftX, anchorTop + shiftY, density, motion)
+                            fun inside(p: Offset) = viewerMenuContains(p.x, p.y, anchorRight + shiftX, anchorTop + shiftY, density, motion, collections)
                             fun at(p: Offset) = viewerMenuIndexFor(p.x, p.y, anchorRight + shiftX, anchorTop + shiftY, density, motion, collections)
                             val startedInside = inside(d.position)
                             onHover(at(last))
@@ -951,7 +979,7 @@ internal fun ViewerMenu(
                         } else null
                     }
                     .layout { m, c ->
-                    val p = m.measure(Constraints.fixed((VM_W * density).roundToInt(), (vmHeight(motion) * density).roundToInt()))
+                    val p = m.measure(Constraints.fixed((z.w * density).roundToInt(), (vmHeight(motion, z) * density).roundToInt()))
                     layout(c.maxWidth, c.maxHeight) {
                         p.place((finalLeft + shiftX - nodeLeft).roundToInt(), (anchorTop + shiftY - nodeTop).roundToInt())
                     }
@@ -977,24 +1005,24 @@ internal fun ViewerMenu(
                                 cornerRadius = CornerRadius(DockSettings.vmPadCorner.dp.toPx())
                             )
                         }
-                        .padding(vertical = VM_PAD.dp)
+                        .padding(vertical = z.pad.dp)
                 ) {
                     if (collections) {
-                        CollectionsMenu(fg)
+                        CollectionsMenu(fg, z)
                     } else {
-                        Row(Modifier.fillMaxWidth().height(VM_TOP_ROW.dp).padding(horizontal = 6.dp)) {
+                        Row(Modifier.fillMaxWidth().height(z.topRow.dp).padding(horizontal = 6.dp)) {
                             TopCell(MenuCopyFillIcon, AppStrings.pick("Sao chép", "Copy"), fg, Modifier.weight(1f))
                             TopCell(MenuDuplicateFillIcon, AppStrings.pick("Nhân bản", "Duplicate"), fg, Modifier.weight(1f))
                             TopCell(MenuHideFillIcon, AppStrings.pick("Ẩn", "Hide"), fg, Modifier.weight(1f))
                         }
                         Box(
-                            Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = DockSettings.vmDivPad.dp),
+                            Modifier.fillMaxWidth().height(z.div.dp).padding(horizontal = DockSettings.vmDivPad.dp),
                             contentAlignment = Alignment.Center
                         ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = DockSettings.vmDivAlpha / 100f))) }
                         if (motion) {
                             MenuRow(MenuVideoIcon, AppStrings.pick("Lưu thành video", "Save as video"), fg)
                             Box(
-                                Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = DockSettings.vmDivPad.dp),
+                                Modifier.fillMaxWidth().height(z.div.dp).padding(horizontal = DockSettings.vmDivPad.dp),
                                 contentAlignment = Alignment.Center
                             ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = DockSettings.vmDivAlpha / 100f))) }
                         }
@@ -1044,24 +1072,24 @@ internal fun ViewerMenu(
 
 /** The entries of the Collections menu: three layouts on top, then plain rows. They do nothing yet. */
 @Composable
-private fun CollectionsMenu(fg: Color) {
+private fun CollectionsMenu(fg: Color, z: VmLook) {
     val line: @Composable () -> Unit = {
         Box(
-            Modifier.fillMaxWidth().height(VM_DIV.dp).padding(horizontal = DockSettings.vmDivPad.dp),
+            Modifier.fillMaxWidth().height(z.div.dp).padding(horizontal = z.divPad.dp),
             contentAlignment = Alignment.Center
         ) { Box(Modifier.fillMaxWidth().height(1.dp).background(fg.copy(alpha = DockSettings.vmDivAlpha / 100f))) }
     }
-    Row(Modifier.fillMaxWidth().height(VM_TOP_ROW.dp).padding(horizontal = 6.dp)) {
+    Row(Modifier.fillMaxWidth().height(z.topRow.dp).padding(horizontal = 6.dp)) {
         listOf(MenuGridFeatureIcon, MenuGrid3Icon, MenuGrid2Icon).forEachIndexed { i, icon ->
             Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
                 // the layout in use
                 if (i == 0) Box(
-                    Modifier.size(DockSettings.vmSquare.dp).background(
+                    Modifier.size(z.square.dp).background(
                         fg.copy(alpha = DockSettings.vmPadAlpha / 100f), RoundedCornerShape(DockSettings.vmPadCorner.dp)
                     )
                 )
                 Box(
-                    Modifier.size(DockSettings.viewerMenuIconDp.dp).paint(
+                    Modifier.size(z.icon.dp).paint(
                         rememberVectorPainter(icon), colorFilter = ColorFilter.tint(fg), contentScale = ContentScale.Fit
                     )
                 )
@@ -1069,21 +1097,21 @@ private fun CollectionsMenu(fg: Color) {
         }
     }
     line()
-    PlainRow(AppStrings.pick("Hiển thị tất cả", "Expand All"), fg)
-    PlainRow(AppStrings.pick("Thu nhỏ tất cả", "Collapse All"), fg)
+    PlainRow(AppStrings.pick("Hiển thị tất cả", "Expand All"), fg, z)
+    PlainRow(AppStrings.pick("Thu nhỏ tất cả", "Collapse All"), fg, z)
     line()
-    PlainRow(AppStrings.pick("Sắp xếp lại", "Reorder"), fg)
+    PlainRow(AppStrings.pick("Sắp xếp lại", "Reorder"), fg, z)
 }
 
 @Composable
-private fun PlainRow(label: String, fg: Color) {
+private fun PlainRow(label: String, fg: Color, z: VmLook) {
     Box(
-        Modifier.fillMaxWidth().height(VM_ROW.dp).padding(horizontal = (DockSettings.vmSide + DockSettings.vmRowPad).dp),
+        Modifier.fillMaxWidth().height(z.row.dp).padding(horizontal = z.indent.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         BasicText(
             label, maxLines = 1,
-            style = TextStyle(fg, DockSettings.vmRowText.sp, fontFamily = AppFonts.family(DockSettings.vmRowWeight.toInt()), fontSynthesis = FontSynthesis.None)
+            style = TextStyle(fg, z.text.sp, fontFamily = AppFonts.family(z.weight.toInt()), fontSynthesis = FontSynthesis.None)
         )
     }
 }

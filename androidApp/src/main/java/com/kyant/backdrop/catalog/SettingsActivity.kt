@@ -14,7 +14,7 @@ import androidx.core.view.WindowCompat
  */
 class SettingsActivity : ComponentActivity() {
 
-    private fun buildSpecs() = animCurveSpecs() + listOf(
+    private fun buildSpecs() = animCurveSpecs() + collSpecs() + listOf(
         SettingSpec(
             KEY_DOCK_TRANSPARENCY,
             AppStrings.pick("Độ trong suốt của thanh dock", "Dock transparency"),
@@ -2082,6 +2082,11 @@ class SettingsActivity : ComponentActivity() {
         ),
     )
 
+    private fun collSpecs(): List<SettingSpec> = com.kyant.backdrop.catalog.CollLook.specs.map {
+        val label = AppStrings.pick(it.vi, it.en)
+        SettingSpec(it.key, label, label, label, it.def, it.min, it.max, it.unit)
+    }
+
     private fun animCurveSpecs(): List<SettingSpec> = AnimCurves.all.flatMap { c ->
         listOf(
             Triple(c.keyX1, "x1", c.x1d), Triple(c.keyY1, "y1", c.y1d),
@@ -2116,6 +2121,21 @@ class SettingsActivity : ComponentActivity() {
     )
 
     private fun buildGroups() = listOf(
+        SettingsGroup(
+            AppStrings.pick("Bộ sưu tập: menu ba chấm", "Collections: more menu"),
+            AppStrings.pick("Chỉnh riêng so với menu của trình xem ảnh; 0 là giống nhau", "On top of the viewer's menu; 0 is the same"),
+            com.kyant.backdrop.catalog.CollLook.menu.map { it.key }
+        ),
+        SettingsGroup(
+            AppStrings.pick("Bộ sưu tập: trang Tiện ích", "Collections: Utilities page"),
+            AppStrings.pick("Lề, khoảng cách, cỡ chữ và icon", "Margins, spacing, text and icon sizes"),
+            com.kyant.backdrop.catalog.CollLook.utilities.map { it.key }
+        ),
+        SettingsGroup(
+            AppStrings.pick("Bộ sưu tập: chuyển trang", "Collections: page movement"),
+            AppStrings.pick("Thời lượng, độ tối, độ trượt của trang sau", "Duration, dim and parallax"),
+            com.kyant.backdrop.catalog.CollLook.page.map { it.key }
+        ),
         SettingsGroup(
             AppStrings.pick("Liquid Glass", "Liquid Glass"),
             AppStrings.pick("Chọn kiểu iOS 26 hoặc iOS 27, chỉnh viền sáng, viền đen, khúc xạ", "Pick the iOS 26 or iOS 27 look, tune light rim, dark rim and refraction"),

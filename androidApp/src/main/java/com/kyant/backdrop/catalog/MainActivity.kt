@@ -345,6 +345,9 @@ class MainActivity : ComponentActivity() {
         DockSettings.shareDivThick = prefs.getInt(SettingsActivity.KEY_SHARE_DIV_THICK, DockSettings.DEFAULT_SHARE_DIV_THICK).toFloat()
         DockSettings.shareRowGap = prefs.getInt(SettingsActivity.KEY_SHARE_ROW_GAP, DockSettings.DEFAULT_SHARE_ROW_GAP).toFloat()
         com.kyant.backdrop.catalog.SheetBar.blur = prefs.getInt("sheetbar_blur", com.kyant.backdrop.catalog.SheetBar.DEFAULT_BLUR).toFloat()
+        com.kyant.backdrop.catalog.CollLook.specs.forEach {
+            com.kyant.backdrop.catalog.CollLook.values[it.key] = prefs.getInt(it.key, it.def).toFloat()
+        }
         com.kyant.backdrop.catalog.SheetBar.tint = prefs.getInt("sheetbar_tint", com.kyant.backdrop.catalog.SheetBar.DEFAULT_TINT).toFloat()
         com.kyant.backdrop.catalog.SheetBar.start = prefs.getInt("sheetbar_start", com.kyant.backdrop.catalog.SheetBar.DEFAULT_START).toFloat()
         com.kyant.backdrop.catalog.SheetBar.lineR = prefs.getInt("sheetbar_line_r", com.kyant.backdrop.catalog.SheetBar.DEFAULT_LINE_GREY).toFloat()

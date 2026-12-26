@@ -1,5 +1,8 @@
 package com.kyant.backdrop.catalog.destinations
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import com.kyant.backdrop.catalog.CollLook
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -203,6 +206,13 @@ private fun BottomTabsContentInner() {
         val glassBackdrop = rememberCombinedBackdrop(backdrop, contentBackdrop)
         // Content + the header blur together, so the two top buttons also pick up the blur
         val topBackdrop = rememberLayerBackdrop()
+        val detailBackdrop = rememberLayerBackdrop()
+        val detailDock = rememberCombinedBackdrop(glassBackdrop, detailBackdrop)
+        // How far (part of the width) what lies under an opened Collections page slides away
+        var listWidth by remember { mutableFloatStateOf(0f) }
+        fun screenWidth() = listWidth
+        fun pageParallax() =
+            if (selectedTabIndex == 1) CollLook["page_parallax"] / 100f * CollectionsState.pageShown else 0f
         val topButtonsBackdrop = rememberCombinedBackdrop(backdrop, topBackdrop)
 
         val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -241,11 +251,10 @@ private fun BottomTabsContentInner() {
         } else {
             Box(Modifier.fillMaxSize().layerBackdrop(contentBackdrop)) {
                 CollectionsPage(
+                    modifier = Modifier
+                        .onSizeChanged { listWidth = it.width.toFloat() }
+                        .graphicsLayer { translationX = -size.width * pageParallax() },
                     topPadding = statusBarHeight + 72.dp,
-                    bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp
-                )
-                CollectionDetail(
-                    statusTop = statusBarHeight,
                     bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp
                 )
             }
@@ -433,7 +442,7 @@ private fun BottomTabsContentInner() {
                         .paint(tickPainter, colorFilter = ColorFilter.tint(Color.White), contentScale = ContentScale.Fit)
                 )
             }
-        } else if (selectedTabIndex == 0 || CollectionsState.page == null)
+        } else
         LiquidButtonPair(
             backdrop = topButtonsBackdrop,
             height = btn.dp,
@@ -442,7 +451,8 @@ private fun BottomTabsContentInner() {
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
+                .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp)
+                .graphicsLayer { translationX = -screenWidth() * pageParallax() },
             secondHorizontalPadding = if (selectedTabIndex == 0) (16f * btnScale).dp else 0f.dp,
             surfaceColor = topButtonSurface,
             darkProgress = { topDark },
@@ -482,7 +492,8 @@ private fun BottomTabsContentInner() {
                                         collTouch.move(pos)
                                         if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
                                         collHover = if (moved) viewerMenuIndexFor(
-                                            pos.x, pos.y, b0.right + DockSettings.vmX * menuDensity, b0.top + DockSettings.vmY * menuDensity,
+                                            pos.x, pos.y, b0.right + (DockSettings.vmX + CollLook["coll_menu_x"]) * menuDensity,
+                                            b0.top + (DockSettings.vmY + CollLook["coll_menu_y"]) * menuDensity,
                                             menuDensity, true, true
                                         ) else -1
                                         if (moved) ch.consume()
@@ -521,7 +532,7 @@ private fun BottomTabsContentInner() {
                 .align(Alignment.TopStart)
                 .statusBarsPadding()
                 .padding(start = 20f.dp, top = 16f.dp)
-                .graphicsLayer { alpha = if (selectedTabIndex == 1) 1f - CollectionsState.pageShown else 1f }
+                .graphicsLayer { translationX = -screenWidth() * pageParallax() }
         ) {
             BasicText(
                 storeTabs[selectedTabIndex].title,
@@ -562,6 +573,14 @@ private fun BottomTabsContentInner() {
             )
         }
 
+        // A Collections section as a page: over the list and its title, under the dock
+        if (selectedTabIndex == 1) CollectionDetail(
+            statusTop = statusBarHeight,
+            bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp,
+            backdrop = detailBackdrop
+        )
+        val dockBackdrop = if (selectedTabIndex == 1 && CollectionsState.page != null) detailDock else glassBackdrop
+
         // Light mode: once photos pass behind the dock it fades into the dark glass style, and the
         // blue selected icon becomes slightly see-through so bright photos lift it.
         val photosUnderDock by remember {
@@ -587,7 +606,7 @@ private fun BottomTabsContentInner() {
                 if (it == 1) CollectionsState.page = null
                 selectedTabIndex = it
             },
-            backdrop = glassBackdrop,
+            backdrop = dockBackdrop,
             tabsCount = storeTabs.size,
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -650,7 +669,7 @@ private fun BottomTabsContentInner() {
         val searchPainter = rememberVectorPainter(SearchIcon)
         LiquidButton(
             onClick = { searchOpen = true },
-            backdrop = glassBackdrop,
+            backdrop = dockBackdrop,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
