@@ -1,5 +1,8 @@
 package com.kyant.backdrop.catalog.destinations
 
+import com.kyant.backdrop.catalog.glassButtonColorMix
+import com.kyant.backdrop.catalog.glassLightTint
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onSizeChanged
@@ -723,7 +726,12 @@ private fun BottomTabsContentInner() {
             onPick = { collMenu = false; collHover = -1 },
             onDismiss = { collMenu = false; collHover = -1 },
             collections = true,
-            dotsDp = 20f * btnScale
+            dotsDp = 20f * btnScale,
+            buttonColor = {
+                glassButtonColorMix(if (isLightTheme) 0f else 1f) ?: if (isLightTheme) {
+                    topButtonSurface.compositeOver(glassLightTint())
+                } else topButtonSurface
+            }
         )
         com.kyant.backdrop.catalog.SheetBackHandler(collMenu, onProgress = {}, onCommit = { collMenu = false }, onCancel = {})
 

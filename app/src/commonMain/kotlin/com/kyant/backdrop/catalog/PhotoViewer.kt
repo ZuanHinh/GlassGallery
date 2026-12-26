@@ -1,5 +1,6 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDecay
@@ -900,6 +901,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
     var menuHover by remember(req) { mutableIntStateOf(-1) }
     var moreBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val menuDensity = LocalDensity.current.density
+    val menuSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val menuAnim = remember { ViewerMenuAnim() }
     val menuTouch = remember(req, DockSettings.viewerMenuBounce) { ViewerMenuTouch(scope, 1f - 0.8f * DockSettings.viewerMenuBounce / 100f) }
     val menuPick: (Int) -> Unit = { i ->
@@ -1847,7 +1849,17 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
             motion = curItem.isMotion,
             onHover = { menuHover = it },
             onPick = menuPick,
-            onDismiss = { menuOpen = false; menuHover = -1 }
+            onDismiss = { menuOpen = false; menuHover = -1 },
+            // the same paint as GlassButton
+            buttonColor = {
+                val dk = if (dark || menuSystemDark) 1f else im.coerceIn(0f, 1f)
+                glassCloseColorMix(dk) ?: run {
+                    if (menuSystemDark) surface else {
+                        val lt = glassLightTint()
+                        surface.compositeOver(lt.copy(alpha = lt.alpha * (1f - dk)))
+                    }
+                }
+            }
         )
 
         // Bottom: the strip of every photo, then share, three joined buttons, delete

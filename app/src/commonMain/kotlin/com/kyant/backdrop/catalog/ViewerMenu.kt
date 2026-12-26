@@ -1,5 +1,8 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -535,7 +538,9 @@ internal fun ViewerMenu(
     onDismiss: () -> Unit,
     /** The Collections tab's entries instead of the viewer's. Needs [motion] = true (same height). */
     collections: Boolean = false,
-    dotsDp: Float = DockSettings.viewerIconMore
+    dotsDp: Float = DockSettings.viewerIconMore,
+    /** What the button's glass is painted with; the drop has this colour when it leaves or returns. */
+    buttonColor: () -> Color = { Color.Unspecified }
 ) {
     val density = LocalDensity.current.density
     val z = VmLook(collections)
@@ -811,7 +816,7 @@ internal fun ViewerMenu(
         .copyInto(shown)
     val refract = DockSettings.holdMenuRefractPercent / 100f * DockSettings.vmGlassBend / 100f
     val dots = when (phase) {
-        4 -> ramp((tauC.value - 7.3f) / 1.5f) * (1f - ramp((tauC.value - 19f) / 2f))
+        4 -> ramp((tauC.value - 7.3f) / 1.5f) * (1f - ramp(tauC.value - 21f))
         3 -> 0f
         else -> 1f - ramp(tau.value / 2.5f)
     }
@@ -956,14 +961,17 @@ internal fun ViewerMenu(
                         scaleY = scale + maxDragScale * abs(sin(offsetAngle) * offset.y / size.maxDimension) * (height / width).fastCoerceAtMost(1f)
                     },
                     onDrawSurface = {
-                        val custom = glassButtonColor(dark)
-                        if (custom != null) {
-                            drawRect(custom)
-                        } else {
-                            if (!dark) drawRect(glassLightTint())
-                            drawRect(surface)
+                        // 0 = painted like the button, 1 = like the menu
+                        val own = when (phase) {
+                            3 -> 1f
+                            4 -> 1f - ramp((tauC.value - 6f) / 11f)
+                            else -> ramp((tau.value - 2f) / 9f)
                         }
-                        if (boost > 0.003f) drawRect(Color.White.copy(alpha = boost))
+                        val menuColor = glassButtonColor(dark)
+                            ?: if (dark) surface else surface.compositeOver(glassLightTint())
+                        val button = buttonColor()
+                        drawRect(if (button.isSpecified) lerp(button, menuColor, own) else menuColor)
+                        if (boost * own > 0.003f) drawRect(Color.White.copy(alpha = boost * own))
                     }
                 )
                 .then(touch.hl.modifier)
