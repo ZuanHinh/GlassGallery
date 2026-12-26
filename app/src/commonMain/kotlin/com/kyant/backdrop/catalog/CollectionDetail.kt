@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -123,7 +124,7 @@ fun CollectionDetail(statusTop: Dp, bottomPadding: Dp) {
     val card = if (dark) Color(0xFF1C1C1E) else Color(0xFFEEEEEE)
     val sep = if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
     val btn = DockSettings.topButtonSizeDp.dp
-    val bar = statusTop + 8.dp + btn + 12.dp
+    val bar = statusTop + 8.dp + maxOf(btn, DockSettings.viewerButtonDp.dp) + 12.dp
     val body = rememberLayerBackdrop()
     val scroll = rememberScrollState()
     val pull = remember { SheetPull() }
@@ -206,17 +207,22 @@ fun CollectionDetail(statusTop: Dp, bottomPadding: Dp) {
         Box(Modifier.fillMaxWidth().height(bar).sheetBar(body, pageBg) { under }) {
             SheetBarLine { under }
             Box(Modifier.fillMaxSize().padding(top = statusTop + 8.dp, start = 20.dp, end = 20.dp, bottom = 12.dp)) {
+                // The same button as the photo viewer's back: size, glass and icon
+                val gray8 = (if (dark) DockSettings.viewerDarkGray else DockSettings.viewerLightGray) / 100f
                 LiquidButton(
                     onClick = { CollectionsState.page = null },
                     backdrop = body,
-                    modifier = Modifier.align(Alignment.CenterStart).size(btn),
+                    modifier = Modifier.align(Alignment.CenterStart).size(DockSettings.viewerButtonDp.dp),
+                    surfaceColor = Color(gray8, gray8, gray8, (1f - DockSettings.viewerTransparencyPercent / 100f) * 0.8f),
+                    customTint = false,
+                    darkProgress = { if (dark) 1f else 0f },
                     horizontalPadding = 0.dp,
-                    blurDp = DockSettings.topButtonBlurDp,
-                    highlightBrightness = DockSettings.buttonHighlightBrightness / 100f,
-                    refraction = DockSettings.buttonRefractionPercent / 100f,
+                    blurDp = DockSettings.viewerBlurDp,
+                    highlightBrightness = DockSettings.viewerHighlightBrightness / 100f,
+                    refraction = DockSettings.viewerRefractionPercent / 100f,
                     dampingRatio = DockSettings.buttonDampingRatio,
-                    dragLimit = DockSettings.buttonDragLimitDp.dp
-                ) { Glyph(ViewerBackIcon, DockSettings.viewerIconMore.dp, fg) }
+                    dragLimit = DockSettings.viewerDragLimitDp.dp
+                ) { Glyph(ViewerBackIcon, DockSettings.viewerBackDp.dp, fg, (-1).dp) }
                 BasicText(
                     CollectionsState.title(id), Modifier.align(Alignment.Center), style = ts(fg, 17, 600)
                 )
@@ -237,9 +243,9 @@ fun CollectionDetail(statusTop: Dp, bottomPadding: Dp) {
 }
 
 @Composable
-private fun Glyph(icon: ImageVector, size: Dp, tint: Color) {
+private fun Glyph(icon: ImageVector, size: Dp, tint: Color, shift: Dp = 0.dp) {
     Box(
-        Modifier.size(size).paint(
+        Modifier.offset(x = shift).size(size).paint(
             rememberVectorPainter(icon), colorFilter = ColorFilter.tint(tint), contentScale = ContentScale.Fit
         )
     )
