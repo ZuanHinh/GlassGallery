@@ -24,11 +24,11 @@ object CollLook {
         CollSpec("coll_menu_square", "Ô chọn icon (±)", "Icon highlight size (±)", 0, -20, 30, "dp")
     )
     val utilities = listOf(
-        CollSpec("util_side", "Lề hai bên bảng", "Card side margin", 16, 0, 48, "dp"),
+        CollSpec("util_side", "Lề hai bên bảng", "Card side margin", 20, 0, 48, "dp"),
         CollSpec("util_top", "Cách thanh tiêu đề", "Gap under the title bar", 12, 0, 60, "dp"),
         CollSpec("util_corner", "Bo góc bảng", "Card corner", 26, 0, 48, "dp"),
         CollSpec("util_row", "Chiều cao mỗi hàng", "Row height", 54, 36, 90, "dp"),
-        CollSpec("util_start", "Lề trái icon", "Left inset", 12, 0, 40, "dp"),
+        CollSpec("util_start", "Lề trái icon", "Left inset", 14, 0, 40, "dp"),
         CollSpec("util_end", "Lề phải", "Right inset", 16, 0, 40, "dp"),
         CollSpec("util_icon", "Cỡ icon", "Icon size", 23, 12, 40, "dp"),
         CollSpec("util_gap", "Khoảng cách icon và chữ", "Icon to text gap", 14, 0, 40, "dp"),

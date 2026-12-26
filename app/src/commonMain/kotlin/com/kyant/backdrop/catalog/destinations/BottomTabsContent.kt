@@ -1,5 +1,6 @@
 package com.kyant.backdrop.catalog.destinations
 
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onSizeChanged
 import com.kyant.backdrop.catalog.CollLook
@@ -206,11 +207,8 @@ private fun BottomTabsContentInner() {
         val glassBackdrop = rememberCombinedBackdrop(backdrop, contentBackdrop)
         // Content + the header blur together, so the two top buttons also pick up the blur
         val topBackdrop = rememberLayerBackdrop()
-        val detailBackdrop = rememberLayerBackdrop()
-        val detailDock = rememberCombinedBackdrop(glassBackdrop, detailBackdrop)
         // How far (part of the width) what lies under an opened Collections page slides away
         var listWidth by remember { mutableFloatStateOf(0f) }
-        fun screenWidth() = listWidth
         fun pageParallax() =
             if (selectedTabIndex == 1) CollLook["page_parallax"] / 100f * CollectionsState.pageShown else 0f
         val topButtonsBackdrop = rememberCombinedBackdrop(backdrop, topBackdrop)
@@ -255,6 +253,11 @@ private fun BottomTabsContentInner() {
                         .onSizeChanged { listWidth = it.width.toFloat() }
                         .graphicsLayer { translationX = -size.width * pageParallax() },
                     topPadding = statusBarHeight + 72.dp,
+                    bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp
+                )
+                // A section opened as a page: inside what is recorded, so the dock's glass follows it
+                CollectionDetail(
+                    statusTop = statusBarHeight,
                     bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp
                 )
             }
@@ -416,6 +419,21 @@ private fun BottomTabsContentInner() {
                     )
             )
         }
+        // The title and its buttons lie under an opened page: they slide with the list and are cut
+        // off at the page's edge
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val p = if (selectedTabIndex == 1) CollectionsState.pageShown else 0f
+                if (p > 0.001f) {
+                    val slid = listWidth * pageParallax()
+                    translationX = -slid
+                    val edge = listWidth * (1f - p) + slid
+                    shape = GenericShape { size, _ -> addRect(Rect(0f, 0f, edge, size.height)) }
+                    clip = true
+                    alpha = 1f - CollLook["page_dim"] / 100f * p
+                }
+            }
+        ) {
         if (selectedTabIndex == 1 && CollectionsState.editing) {
             // Rearranging: one blue tick button keeps the new order
             val tickPainter = rememberVectorPainter(ViewerCheckIcon)
@@ -451,8 +469,7 @@ private fun BottomTabsContentInner() {
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp)
-                .graphicsLayer { translationX = -screenWidth() * pageParallax() },
+                .padding(top = (16f + 41f / 2f - btn / 2f).coerceAtLeast(0f).dp, end = 20f.dp),
             secondHorizontalPadding = if (selectedTabIndex == 0) (16f * btnScale).dp else 0f.dp,
             surfaceColor = topButtonSurface,
             darkProgress = { topDark },
@@ -532,7 +549,6 @@ private fun BottomTabsContentInner() {
                 .align(Alignment.TopStart)
                 .statusBarsPadding()
                 .padding(start = 20f.dp, top = 16f.dp)
-                .graphicsLayer { translationX = -screenWidth() * pageParallax() }
         ) {
             BasicText(
                 storeTabs[selectedTabIndex].title,
@@ -559,6 +575,8 @@ private fun BottomTabsContentInner() {
             }
         }
 
+        }
+
         // Tap just above the title (the status bar strip) to jump to the oldest photo.
         // It ends above the title text, so tapping "Thư viện" itself does nothing.
         if (selectedTabIndex == 0) {
@@ -572,14 +590,6 @@ private fun BottomTabsContentInner() {
                     }
             )
         }
-
-        // A Collections section as a page: over the list and its title, under the dock
-        if (selectedTabIndex == 1) CollectionDetail(
-            statusTop = statusBarHeight,
-            bottomPadding = navBottom + DockBottomMargin + DockHeight + 8.dp,
-            backdrop = detailBackdrop
-        )
-        val dockBackdrop = if (selectedTabIndex == 1 && CollectionsState.page != null) detailDock else glassBackdrop
 
         // Light mode: once photos pass behind the dock it fades into the dark glass style, and the
         // blue selected icon becomes slightly see-through so bright photos lift it.
@@ -606,7 +616,7 @@ private fun BottomTabsContentInner() {
                 if (it == 1) CollectionsState.page = null
                 selectedTabIndex = it
             },
-            backdrop = dockBackdrop,
+            backdrop = glassBackdrop,
             tabsCount = storeTabs.size,
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -669,7 +679,7 @@ private fun BottomTabsContentInner() {
         val searchPainter = rememberVectorPainter(SearchIcon)
         LiquidButton(
             onClick = { searchOpen = true },
-            backdrop = dockBackdrop,
+            backdrop = glassBackdrop,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()

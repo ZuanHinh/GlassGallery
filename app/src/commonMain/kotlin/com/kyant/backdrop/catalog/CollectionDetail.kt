@@ -1,7 +1,5 @@
 package com.kyant.backdrop.catalog
 
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.LayerBackdrop
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
@@ -77,7 +75,7 @@ private val utilities: List<UtilEntry> by lazy {
 
 /** A Collections section opened as a page: it slides in from the right, the dock stays on top of it. */
 @Composable
-fun CollectionDetail(statusTop: Dp, bottomPadding: Dp, backdrop: LayerBackdrop) {
+fun CollectionDetail(statusTop: Dp, bottomPadding: Dp) {
     val anim = CollectionsState.pageAnim
     var shown by remember { mutableStateOf(CollectionsState.page) }
     val scope = rememberCoroutineScope()
@@ -151,7 +149,6 @@ fun CollectionDetail(statusTop: Dp, bottomPadding: Dp, backdrop: LayerBackdrop) 
                     clip = true
                 }
             }
-            .layerBackdrop(backdrop)
             .background(pageBg)
             // a swipe to the right pulls the page away, as the back gesture does
             .pointerInput(wanted) {
