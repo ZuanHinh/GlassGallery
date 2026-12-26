@@ -1,5 +1,7 @@
 package com.kyant.backdrop.catalog
 
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
@@ -918,6 +920,42 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
         menuOpen = false
         menuHover = -1
     }
+    val morePress = Modifier.pointerInput(editing, req, menuTouch) {
+                        if (editing) return@pointerInput
+                        awaitPointerEventScope {
+                            while (true) {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val b0 = moreBounds
+                                val start = b0.topLeft + down.position
+                                var moved = false
+                                menuOpen = true
+                                menuHover = -1
+                                menuTouch.press(start)
+                                req.haptic(DockSettings.viewerHapticPercent)
+                                while (true) {
+                                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                    val pos = b0.topLeft + ch.position
+                                    menuTouch.move(pos)
+                                    if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
+                                    val isMotion = req.item(index).isMotion
+                                    menuHover = if (moved) viewerMenuIndexFor(
+                                        pos.x, pos.y, b0.right + DockSettings.vmX * menuDensity, b0.top + DockSettings.vmY * menuDensity,
+                                        menuDensity, isMotion
+                                    ) else -1
+                                    // The drag belongs to the menu: nothing under it may swipe or close it
+                                    if (moved) ch.consume()
+                                    if (!ch.pressed) {
+                                        val h = menuHover
+                                        if (moved && h >= 0) menuPick(h)
+                                        menuHover = -1
+                                        break
+                                    }
+                                }
+                                menuTouch.release()
+                            }
+                        }
+                    }
     LaunchedEffect(index, closing, info > 0.5f, topAlpha < 0.5f) {
         menuOpen = false
         menuHover = -1
@@ -1785,42 +1823,7 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                         scaleX = if (editing) 1f else menuAnim.buttonScale
                         scaleY = if (editing) 1f else menuAnim.buttonScale
                     }
-                    .pointerInput(editing) {
-                        if (editing) return@pointerInput
-                        awaitPointerEventScope {
-                            while (true) {
-                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                val b0 = moreBounds
-                                val start = b0.topLeft + down.position
-                                var moved = false
-                                menuOpen = true
-                                menuHover = -1
-                                menuTouch.press(start)
-                                req.haptic(DockSettings.viewerHapticPercent)
-                                while (true) {
-                                    val ev = awaitPointerEvent(PointerEventPass.Initial)
-                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                    val pos = b0.topLeft + ch.position
-                                    menuTouch.move(pos)
-                                    if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
-                                    val isMotion = req.item(index).isMotion
-                                    menuHover = if (moved) viewerMenuIndexFor(
-                                        pos.x, pos.y, b0.right + DockSettings.vmX * menuDensity, b0.top + DockSettings.vmY * menuDensity,
-                                        menuDensity, isMotion
-                                    ) else -1
-                                    // The drag belongs to the menu: nothing under it may swipe or close it
-                                    if (moved) ch.consume()
-                                    if (!ch.pressed) {
-                                        val h = menuHover
-                                        if (moved && h >= 0) menuPick(h)
-                                        menuHover = -1
-                                        break
-                                    }
-                                }
-                                menuTouch.release()
-                            }
-                        }
-                    }
+                    .then(morePress)
             ) {
                 GlassButton(
                     Modifier.size(btn.dp),
@@ -1837,6 +1840,16 @@ fun PhotoViewerOverlay(controller: PhotoGridController) {
                 }
             }
         }
+        // While the menu is still leaving, the button's own glass is cut away and may not take touches:
+        // this stands in its place, so it can be pressed again at once
+        val moreLeaving by remember { derivedStateOf { menuAnim.buttonAlpha < 0.99f } }
+        if (!editing && topAlpha > 0.5f && moreLeaving && moreBounds.width > 1f) Box(
+            Modifier
+                .zIndex(9f)
+                .offset { IntOffset(moreBounds.left.roundToInt(), moreBounds.top.roundToInt()) }
+                .size(with(LocalDensity.current) { moreBounds.width.toDp() })
+                .then(morePress)
+        )
         if (!editing && moreBounds.width > 1f && topAlpha > 0.01f) ViewerMenu(
             backdrop = pageBackdrop,
             anchorRight = moreBounds.right,

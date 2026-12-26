@@ -1,5 +1,8 @@
 package com.kyant.backdrop.catalog.destinations
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
 import com.kyant.backdrop.catalog.glassButtonColorMix
 import com.kyant.backdrop.catalog.glassLightTint
 import androidx.compose.ui.graphics.compositeOver
@@ -422,6 +425,41 @@ private fun BottomTabsContentInner() {
                     )
             )
         }
+        val collPress = Modifier.pointerInput(collTouch) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    val b0 = collMore
+                                    val start = b0.topLeft + down.position
+                                    var moved = false
+                                    collMenu = true
+                                    collHover = -1
+                                    collTouch.press(start)
+                                    menuHaptic(DockSettings.viewerHapticPercent)
+                                    while (true) {
+                                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                                        val pos = b0.topLeft + ch.position
+                                        collTouch.move(pos)
+                                        if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
+                                        collHover = if (moved) viewerMenuIndexFor(
+                                            pos.x, pos.y, b0.right + (DockSettings.vmX + CollLook["coll_menu_x"]) * menuDensity,
+                                            b0.top + (DockSettings.vmY + CollLook["coll_menu_y"]) * menuDensity,
+                                            menuDensity, true, true
+                                        ) else -1
+                                        if (moved) ch.consume()
+                                        if (!ch.pressed) {
+                                            // the entries do nothing yet
+                                            if (moved && collHover >= 0) collMenu = false
+                                            collHover = -1
+                                            break
+                                        }
+                                    }
+                                    collTouch.release()
+                                }
+                            }
+                        }
+
         // The title and its buttons lie under an opened page: they slide with the list and are cut
         // off at the page's edge
         Box(
@@ -494,40 +532,7 @@ private fun BottomTabsContentInner() {
                     scaleY = collAnim.buttonScale
                 }
                         // Press opens; a finger that stays down can slide onto an entry
-                        .pointerInput(collTouch) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                    val b0 = collMore
-                                    val start = b0.topLeft + down.position
-                                    var moved = false
-                                    collMenu = true
-                                    collHover = -1
-                                    collTouch.press(start)
-                                    menuHaptic(DockSettings.viewerHapticPercent)
-                                    while (true) {
-                                        val ev = awaitPointerEvent(PointerEventPass.Initial)
-                                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                        val pos = b0.topLeft + ch.position
-                                        collTouch.move(pos)
-                                        if (!moved && (pos - start).getDistance() > viewConfiguration.touchSlop) moved = true
-                                        collHover = if (moved) viewerMenuIndexFor(
-                                            pos.x, pos.y, b0.right + (DockSettings.vmX + CollLook["coll_menu_x"]) * menuDensity,
-                                            b0.top + (DockSettings.vmY + CollLook["coll_menu_y"]) * menuDensity,
-                                            menuDensity, true, true
-                                        ) else -1
-                                        if (moved) ch.consume()
-                                        if (!ch.pressed) {
-                                            // the entries do nothing yet
-                                            if (moved && collHover >= 0) collMenu = false
-                                            collHover = -1
-                                            break
-                                        }
-                                    }
-                                    collTouch.release()
-                                }
-                            }
-                        },
+                        .then(collPress),
             firstContent = { iconBox(if (selectedTabIndex == 0) selectPainter else ellipsisPainter) },
             secondContent = {
                 if (selectedTabIndex == 0) {
@@ -712,6 +717,16 @@ private fun BottomTabsContentInner() {
             photoController.videoCount
         ) { accountOpen = false }
 
+        // While the menu is still leaving, the button's own glass is cut away and may not take touches:
+        // this stands in its place, so it can be pressed again at once
+        val collLeaving by remember { derivedStateOf { collAnim.buttonAlpha < 0.99f } }
+        if (selectedTabIndex == 1 && collLeaving && collMore.width > 1f) Box(
+            Modifier
+                .zIndex(9f)
+                .offset { IntOffset(collMore.left.roundToInt(), collMore.top.roundToInt()) }
+                .size(with(LocalDensity.current) { collMore.width.toDp() })
+                .then(collPress)
+        )
         if (selectedTabIndex == 1 && collMore.width > 1f) ViewerMenu(
             backdrop = topButtonsBackdrop,
             anchorRight = collMore.right,
